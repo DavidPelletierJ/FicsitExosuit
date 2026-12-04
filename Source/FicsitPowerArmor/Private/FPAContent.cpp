@@ -64,6 +64,9 @@ UFPADesc_PowerArmor::UFPADesc_PowerArmor()
 		"A powered body suit with its own energy cell. The cell slowly charges itself while worn.\n\n"
 		"Takes the Body slot, in place of the Hazmat Suit.");
 	mStackSize = EStackSize::SS_ONE;
+	// Normally computed from mStackSize in PostLoad, which never runs for a C++-only item (no asset).
+	// Left at 0, the item fits in no inventory slot ("Not Enough Space in Inventory").
+	mCachedStackSize = 1;
 	mForm = EResourceForm::RF_SOLID;
 	mEquipmentClass = AFPAPowerArmor::StaticClass();
 }
