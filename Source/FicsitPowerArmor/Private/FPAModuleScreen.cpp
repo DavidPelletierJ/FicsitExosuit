@@ -318,9 +318,19 @@ void UFPAModuleScreen::Refresh(bool bForce)
 	}
 
 	const FFPASuitStats Stats = SuitPtr->GetStats();
-	StatsText->SetText(FText::Format(LOCTEXT("ScreenStats", "Energy {0} / {1} MJ    Recharge {2} MJ/s    Drain {3} MJ/s"),
+	FText StatsLine = FText::Format(LOCTEXT("ScreenStats", "Energy {0} / {1} MJ    Recharge {2} MJ/s    Drain {3} MJ/s"),
 		FormatNumber(FMath::FloorToFloat(SuitPtr->GetEnergy()), 0), FormatNumber(Stats.MaxEnergy, 0),
-		FormatNumber(Stats.RechargeRate, 2), FormatNumber(Stats.Drain, 2)));
+		FormatNumber(Stats.RechargeRate, 2), FormatNumber(Stats.Drain, 2));
+	if (Stats.GeneratorRate > 0.f)
+	{
+		const TSubclassOf<UFGItemDescriptor> Fuel = SuitPtr->GetBurningFuel();
+		const FText GeneratorLine = Fuel
+			? FText::Format(LOCTEXT("GeneratorBurning", "Fuel Generator: burning {0} (up to {1} MJ/s)"),
+				UFGItemDescriptor::GetItemName(Fuel), FormatNumber(Stats.GeneratorRate, 1))
+			: LOCTEXT("GeneratorIdle", "Fuel Generator: idle (suit full, or no Leaves, Mycelia, Wood, Biomass, Solid Biofuel or Coal in your inventory)");
+		StatsLine = FText::Format(LOCTEXT("StatsWithGenerator", "{0}\n{1}"), StatsLine, GeneratorLine);
+	}
+	StatsText->SetText(StatsLine);
 
 	const FString Signature = MakeSignature();
 	if (!bForce && Signature == LastSignature)

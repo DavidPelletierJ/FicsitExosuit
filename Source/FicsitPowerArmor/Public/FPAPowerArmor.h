@@ -19,6 +19,10 @@ struct FICSITPOWERARMOR_API FFPAPowerArmorItemState
 	/** Installed module per slot; empty slots are null. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "ItemState|PowerArmor")
 	TArray<TSubclassOf<UFPAModuleDescriptor>> Modules;
+
+	/** Energy left from the fuel item the Fuel Generator last burned, in MJ. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "ItemState|PowerArmor")
+	float FuelBuffer = 0.f;
 };
 
 /** The suit's numbers after adding up its installed modules. */
@@ -35,6 +39,16 @@ struct FICSITPOWERARMOR_API FFPASuitStats
 
 	UPROPERTY(BlueprintReadOnly, Category = "PowerArmor")
 	float Drain = 0.f;
+
+	float GeneratorRate = 0.f;
+	float SprintSpeedBonus = 0.f;
+	float DrainWhileSprinting = 0.f;
+	float JumpVelocityBonus = 0.f;
+	float EnergyPerJump = 0.f;
+	float ZiplineSpeedBonus = 0.f;
+	float DrainWhileZiplining = 0.f;
+	bool bPreventsFallDamage = false;
+	float EnergyPerFallBlocked = 0.f;
 };
 
 /**
@@ -58,6 +72,15 @@ public:
 	virtual void UnEquip() override;
 	virtual void LoadFromItemState_Implementation(const FFGDynamicStruct& ItemState) override;
 	virtual FFGDynamicStruct SaveToItemState_Implementation() const override;
+	virtual float AdjustDamage_Implementation(const float DamageAmount, const class UDamageType* DamageType,
+		class AController* InstigatedBy, AActor* DamageCauser) override;
+
+	/** True while the suit has energy, so modules that need power work. */
+	UFUNCTION(BlueprintPure, Category = "PowerArmor")
+	bool IsPowered() const { return Energy > 0.01f; }
+
+	/** The fuel the Fuel Generator is burning now, or null. */
+	TSubclassOf<class UFGItemDescriptor> GetBurningFuel() const { return BurningFuel; }
 
 	UFUNCTION(BlueprintPure, Category = "PowerArmor")
 	float GetEnergy() const { return Energy; }
@@ -113,9 +136,43 @@ protected:
 	UPROPERTY(Replicated, SaveGame)
 	TArray<TSubclassOf<UFPAModuleDescriptor>> Modules;
 
+	/** Fuel item currently feeding the generator (for the module screen). */
+	UPROPERTY(Replicated)
+	TSubclassOf<class UFGItemDescriptor> BurningFuel;
+
+	UPROPERTY(SaveGame)
+	float FuelBuffer = 0.f;
+
 private:
 	/** Makes Modules exactly NumModuleSlots long. */
 	void NormalizeSlots();
+
+	/** Server: energy in and out for this frame. */
+	void TickEnergy(float DeltaSeconds, const FFPASuitStats& Stats);
+
+	/** Server: turns fuel from the wearer's inventory into energy. Returns MJ added. */
+	float RunGenerator(float DeltaSeconds, float Rate, float Room);
+
+	/**
+	 * Server and wearer's client: adds our sprint, jump and zipline bonuses to the movement component as deltas, so
+	 * other things changing the same values (like Blade Runners) keep working. Pass bActive = false to take them off.
+	 */
+	void ApplyMovementBonuses(bool bActive, const FFPASuitStats& Stats);
+
+	class UFGCharacterMovementComponent* GetWearerMovement() const;
+
+	/** Movement bonuses currently added, and the component they were added to. */
+	TWeakObjectPtr<class UFGCharacterMovementComponent> BonusTarget;
+	float AppliedSprintDelta = 0.f;
+	float AppliedJumpDelta = 0.f;
+	float AppliedZiplineDelta = 0.f;
+	float AppliedZiplineSprintDelta = 0.f;
+
+	/** Last jump time seen on the movement component, to charge Jump Boosters once per jump. */
+	float LastSeenJumpTime = -1.f;
+
+	/** Whether powered module effects are on (see the hysteresis in Tick). */
+	bool bModulesOnline = true;
 
 	class APlayerController* GetLocalWearerController() const;
 	void UpdateLocalUi();

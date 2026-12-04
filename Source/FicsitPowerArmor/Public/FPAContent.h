@@ -40,6 +40,42 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Module")
 	float PassiveDrain = 0.f;
 
+	/** Fuel generator: MJ per second it can feed into the suit, burning fuel items from the wearer's inventory. */
+	UPROPERTY(EditDefaultsOnly, Category = "Module|Power")
+	float GeneratorRate = 0.f;
+
+	/** Sprint speed bonus as a fraction of the base sprint speed (0.25 = +25%). */
+	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
+	float SprintSpeedBonus = 0.f;
+
+	/** MJ per second while sprinting. */
+	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
+	float DrainWhileSprinting = 0.f;
+
+	/** Jump velocity bonus as a fraction of the base jump velocity. Jump height grows with its square. */
+	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
+	float JumpVelocityBonus = 0.f;
+
+	/** MJ per jump. */
+	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
+	float EnergyPerJump = 0.f;
+
+	/** Zipline speed bonus as a fraction of the base zipline speed. */
+	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
+	float ZiplineSpeedBonus = 0.f;
+
+	/** MJ per second while on a zipline. */
+	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
+	float DrainWhileZiplining = 0.f;
+
+	/** Cancels fall damage. */
+	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
+	bool bPreventsFallDamage = false;
+
+	/** MJ per landing whose damage was cancelled. */
+	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
+	float EnergyPerFallBlocked = 0.f;
+
 	/** One line per stat, e.g. "+100 MJ capacity". */
 	static FText GetStatsText(TSubclassOf<UFPAModuleDescriptor> Module);
 	static FText GetStatsTextFor(const UFPAModuleDescriptor* Module);
@@ -63,6 +99,46 @@ class FICSITPOWERARMOR_API UFPADesc_Module_Capacitor : public UFPAModuleDescript
 	GENERATED_BODY()
 public:
 	UFPADesc_Module_Capacitor();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPADesc_Module_FuelGenerator : public UFPAModuleDescriptor
+{
+	GENERATED_BODY()
+public:
+	UFPADesc_Module_FuelGenerator();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPADesc_Module_SprintServos : public UFPAModuleDescriptor
+{
+	GENERATED_BODY()
+public:
+	UFPADesc_Module_SprintServos();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPADesc_Module_JumpBoosters : public UFPAModuleDescriptor
+{
+	GENERATED_BODY()
+public:
+	UFPADesc_Module_JumpBoosters();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPADesc_Module_ZiplineAccelerator : public UFPAModuleDescriptor
+{
+	GENERATED_BODY()
+public:
+	UFPADesc_Module_ZiplineAccelerator();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPADesc_Module_FallDampeners : public UFPAModuleDescriptor
+{
+	GENERATED_BODY()
+public:
+	UFPADesc_Module_FallDampeners();
 };
 
 /** Base for the mod's Equipment Workshop recipes. Subclasses set the product; ingredients are filled in at startup. */
@@ -101,6 +177,46 @@ public:
 	UFPARecipe_Module_Capacitor();
 };
 
+UCLASS()
+class FICSITPOWERARMOR_API UFPARecipe_Module_FuelGenerator : public UFPARecipeBase
+{
+	GENERATED_BODY()
+public:
+	UFPARecipe_Module_FuelGenerator();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPARecipe_Module_SprintServos : public UFPARecipeBase
+{
+	GENERATED_BODY()
+public:
+	UFPARecipe_Module_SprintServos();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPARecipe_Module_JumpBoosters : public UFPARecipeBase
+{
+	GENERATED_BODY()
+public:
+	UFPARecipe_Module_JumpBoosters();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPARecipe_Module_ZiplineAccelerator : public UFPARecipeBase
+{
+	GENERATED_BODY()
+public:
+	UFPARecipe_Module_ZiplineAccelerator();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPARecipe_Module_FallDampeners : public UFPARecipeBase
+{
+	GENERATED_BODY()
+public:
+	UFPARecipe_Module_FallDampeners();
+};
+
 /** HUB milestone that unlocks the Power Armor and its first modules. */
 UCLASS()
 class FICSITPOWERARMOR_API UFPASchematic_PowerArmor : public UFGSchematic
@@ -119,4 +235,10 @@ public:
 struct FFPAContent
 {
 	static void InitializeDefaults();
+
+	/** Items the Fuel Generator module may burn, in the order it uses them up. Filled in by InitializeDefaults. */
+	static const TArray<TSubclassOf<UFGItemDescriptor>>& GetGeneratorFuels();
+
+	/** Share of a fuel item's energy value the Fuel Generator turns into suit energy. */
+	static constexpr float GeneratorEfficiency = 0.5f;
 };

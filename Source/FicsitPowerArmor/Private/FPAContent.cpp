@@ -16,6 +16,16 @@ namespace
 	const TCHAR* RotorPath = TEXT("/Game/FactoryGame/Resource/Parts/Rotor/Desc_Rotor.Desc_Rotor_C");
 	const TCHAR* CablePath = TEXT("/Game/FactoryGame/Resource/Parts/Cable/Desc_Cable.Desc_Cable_C");
 	const TCHAR* WirePath = TEXT("/Game/FactoryGame/Resource/Parts/Wire/Desc_Wire.Desc_Wire_C");
+	const TCHAR* ScrewPath = TEXT("/Game/FactoryGame/Resource/Parts/IronScrew/Desc_IronScrew.Desc_IronScrew_C");
+	const TCHAR* GeneratorFuelPaths[] = {
+		TEXT("/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_Leaves.Desc_Leaves_C"),
+		TEXT("/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_Mycelia.Desc_Mycelia_C"),
+		TEXT("/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_Wood.Desc_Wood_C"),
+		TEXT("/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_GenericBiomass.Desc_GenericBiomass_C"),
+		TEXT("/Game/FactoryGame/Resource/Parts/BioFuel/Desc_Biofuel.Desc_Biofuel_C"),
+		TEXT("/Game/FactoryGame/Resource/RawResources/Coal/Desc_Coal.Desc_Coal_C"),
+	};
+	TArray<TSubclassOf<UFGItemDescriptor>> GeneratorFuels;
 	// Placeholder art until the mod has its own icons.
 	const TCHAR* ArmorIconSmallPath = TEXT("/Game/FactoryGame/Resource/Parts/HazmatSuit/UI/IconDesc_HazmatSuit_64.IconDesc_HazmatSuit_64");
 	const TCHAR* ArmorIconBigPath = TEXT("/Game/FactoryGame/Resource/Parts/HazmatSuit/UI/IconDesc_HazmatSuit_256.IconDesc_HazmatSuit_256");
@@ -145,6 +155,44 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 	{
 		Lines.Add(FText::Format(LOCTEXT("StatDrain", "Uses {0} MJ/s"), FText::AsNumber(Defaults->PassiveDrain)));
 	}
+	if (Defaults->GeneratorRate > 0.f)
+	{
+		Lines.Add(FText::Format(LOCTEXT("StatGenerator", "Charges up to {0} MJ/s by burning fuel from your inventory\n(Leaves, Mycelia, Wood, Biomass, Solid Biofuel, Coal; {1}% of their energy)"),
+			FText::AsNumber(Defaults->GeneratorRate), FText::AsNumber(FMath::RoundToInt(FFPAContent::GeneratorEfficiency * 100.f))));
+	}
+	if (Defaults->SprintSpeedBonus != 0.f)
+	{
+		Lines.Add(FText::Format(LOCTEXT("StatSprint", "{0}% sprint speed"), FormatSigned(Defaults->SprintSpeedBonus * 100.f, 0)));
+	}
+	if (Defaults->DrainWhileSprinting > 0.f)
+	{
+		Lines.Add(FText::Format(LOCTEXT("StatSprintDrain", "Uses {0} MJ/s while sprinting"), FText::AsNumber(Defaults->DrainWhileSprinting)));
+	}
+	if (Defaults->JumpVelocityBonus != 0.f)
+	{
+		const float HeightBonus = FMath::Square(1.f + Defaults->JumpVelocityBonus) - 1.f;
+		Lines.Add(FText::Format(LOCTEXT("StatJump", "{0}% jump height"), FormatSigned(HeightBonus * 100.f, 0)));
+	}
+	if (Defaults->EnergyPerJump > 0.f)
+	{
+		Lines.Add(FText::Format(LOCTEXT("StatJumpCost", "Uses {0} MJ per jump"), FText::AsNumber(Defaults->EnergyPerJump)));
+	}
+	if (Defaults->ZiplineSpeedBonus != 0.f)
+	{
+		Lines.Add(FText::Format(LOCTEXT("StatZipline", "{0}% zipline speed"), FormatSigned(Defaults->ZiplineSpeedBonus * 100.f, 0)));
+	}
+	if (Defaults->DrainWhileZiplining > 0.f)
+	{
+		Lines.Add(FText::Format(LOCTEXT("StatZiplineDrain", "Uses {0} MJ/s on a zipline"), FText::AsNumber(Defaults->DrainWhileZiplining)));
+	}
+	if (Defaults->bPreventsFallDamage)
+	{
+		Lines.Add(FText::Format(LOCTEXT("StatFall", "No fall damage (uses {0} MJ per hard landing)"), FText::AsNumber(Defaults->EnergyPerFallBlocked)));
+	}
+	if (Defaults->DrainWhileSprinting > 0.f || Defaults->EnergyPerJump > 0.f || Defaults->DrainWhileZiplining > 0.f || Defaults->bPreventsFallDamage)
+	{
+		Lines.Add(LOCTEXT("StatNeedsPower", "Does nothing while the suit is out of energy"));
+	}
 	return FText::Join(FText::FromString(TEXT("\n")), Lines);
 }
 
@@ -160,6 +208,45 @@ UFPADesc_Module_Capacitor::UFPADesc_Module_Capacitor()
 	RechargeBonus = 0.5f;
 	SetNameAndDescription(LOCTEXT("CapacitorName", "Capacitor Module"),
 		LOCTEXT("CapacitorFlavor", "Speeds up the Power Armor's built-in charger."));
+}
+
+UFPADesc_Module_FuelGenerator::UFPADesc_Module_FuelGenerator()
+{
+	GeneratorRate = 2.f;
+	SetNameAndDescription(LOCTEXT("FuelGeneratorName", "Fuel Generator Module"),
+		LOCTEXT("FuelGeneratorFlavor", "A compact burner that keeps the Power Armor charged from the fuel you carry."));
+}
+
+UFPADesc_Module_SprintServos::UFPADesc_Module_SprintServos()
+{
+	SprintSpeedBonus = 0.25f;
+	DrainWhileSprinting = 1.f;
+	SetNameAndDescription(LOCTEXT("SprintServosName", "Sprint Servos Module"),
+		LOCTEXT("SprintServosFlavor", "Powered leg actuators that push your stride further."));
+}
+
+UFPADesc_Module_JumpBoosters::UFPADesc_Module_JumpBoosters()
+{
+	JumpVelocityBonus = 0.15f;
+	EnergyPerJump = 2.f;
+	SetNameAndDescription(LOCTEXT("JumpBoostersName", "Jump Boosters Module"),
+		LOCTEXT("JumpBoostersFlavor", "Short bursts from the suit's calf thrusters lift every jump."));
+}
+
+UFPADesc_Module_ZiplineAccelerator::UFPADesc_Module_ZiplineAccelerator()
+{
+	ZiplineSpeedBonus = 0.5f;
+	DrainWhileZiplining = 1.f;
+	SetNameAndDescription(LOCTEXT("ZiplineAcceleratorName", "Zipline Accelerator Module"),
+		LOCTEXT("ZiplineAcceleratorFlavor", "Feeds suit power into your zipline grip for a faster ride."));
+}
+
+UFPADesc_Module_FallDampeners::UFPADesc_Module_FallDampeners()
+{
+	bPreventsFallDamage = true;
+	EnergyPerFallBlocked = 5.f;
+	SetNameAndDescription(LOCTEXT("FallDampenersName", "Fall Dampeners Module"),
+		LOCTEXT("FallDampenersFlavor", "Shock absorbers in the suit's legs soak up hard landings."));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -199,6 +286,36 @@ UFPARecipe_Module_Capacitor::UFPARecipe_Module_Capacitor()
 	mManufactoringDuration = 6.f;
 }
 
+UFPARecipe_Module_FuelGenerator::UFPARecipe_Module_FuelGenerator()
+{
+	SetProduct(UFPADesc_Module_FuelGenerator::StaticClass());
+	mManufactoringDuration = 8.f;
+}
+
+UFPARecipe_Module_SprintServos::UFPARecipe_Module_SprintServos()
+{
+	SetProduct(UFPADesc_Module_SprintServos::StaticClass());
+	mManufactoringDuration = 6.f;
+}
+
+UFPARecipe_Module_JumpBoosters::UFPARecipe_Module_JumpBoosters()
+{
+	SetProduct(UFPADesc_Module_JumpBoosters::StaticClass());
+	mManufactoringDuration = 6.f;
+}
+
+UFPARecipe_Module_ZiplineAccelerator::UFPARecipe_Module_ZiplineAccelerator()
+{
+	SetProduct(UFPADesc_Module_ZiplineAccelerator::StaticClass());
+	mManufactoringDuration = 6.f;
+}
+
+UFPARecipe_Module_FallDampeners::UFPARecipe_Module_FallDampeners()
+{
+	SetProduct(UFPADesc_Module_FallDampeners::StaticClass());
+	mManufactoringDuration = 6.f;
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Milestone
 
@@ -233,6 +350,11 @@ void UFPASchematic_PowerArmor::SetUnlocks(const TArray<UFGUnlock*>& Unlocks)
 
 // ---------------------------------------------------------------------------------------------------------------------
 
+const TArray<TSubclassOf<UFGItemDescriptor>>& FFPAContent::GetGeneratorFuels()
+{
+	return GeneratorFuels;
+}
+
 void FFPAContent::InitializeDefaults()
 {
 	static bool bDone = false;
@@ -251,6 +373,32 @@ void FFPAContent::InitializeDefaults()
 	GetMutableDefault<UFPADesc_Module_BatteryCell>()->SetIcons(LoadTexture(BatteryIconSmallPath), LoadTexture(BatteryIconBigPath));
 	GetMutableDefault<UFPADesc_Module_Capacitor>()->SetIcons(LoadTexture(CapacitorIconSmallPath), LoadTexture(CapacitorIconBigPath));
 
+	// Placeholder icons borrowed from base-game items: /Game/FactoryGame/<Folder>/UI/IconDesc_<Name>_64 and _256.
+	auto SetModuleIcons = [](UFPAModuleDescriptor* Module, const FString& Folder, const FString& Name)
+	{
+		const FString Base = FString::Printf(TEXT("/Game/FactoryGame/%s/UI/IconDesc_%s"), *Folder, *Name);
+		Module->SetIcons(
+			LoadTexture(*FString::Printf(TEXT("%s_64.IconDesc_%s_64"), *Base, *Name)),
+			LoadTexture(*FString::Printf(TEXT("%s_256.IconDesc_%s_256"), *Base, *Name)));
+	};
+	SetModuleIcons(GetMutableDefault<UFPADesc_Module_FuelGenerator>(), TEXT("Resource/Parts/SolidBiofuel"), TEXT("SolidBiofuel"));
+	SetModuleIcons(GetMutableDefault<UFPADesc_Module_SprintServos>(), TEXT("Resource/Parts/Rotor"), TEXT("Rotor"));
+	SetModuleIcons(GetMutableDefault<UFPADesc_Module_JumpBoosters>(), TEXT("Equipment/JumpingStilts"), TEXT("SprintingStilts"));
+	SetModuleIcons(GetMutableDefault<UFPADesc_Module_ZiplineAccelerator>(), TEXT("Equipment/Zipline"), TEXT("Zipline"));
+	SetModuleIcons(GetMutableDefault<UFPADesc_Module_FallDampeners>(), TEXT("Resource/Parts/ModularFrame"), TEXT("ModularFrame"));
+
+	const TSubclassOf<UFGItemDescriptor> Screw = LoadItem(ScrewPath);
+
+	// Fuel Generator fuels, cheapest first so the valuable ones last longest.
+	GeneratorFuels.Reset();
+	for (const TCHAR* FuelPath : GeneratorFuelPaths)
+	{
+		if (const TSubclassOf<UFGItemDescriptor> Fuel = LoadItem(FuelPath))
+		{
+			GeneratorFuels.Add(Fuel);
+		}
+	}
+
 	GetMutableDefault<UFPARecipe_PowerArmor>()->SetIngredients({
 		FItemAmount(ReinforcedPlate, 5),
 		FItemAmount(Rotor, 4),
@@ -263,6 +411,27 @@ void FFPAContent::InitializeDefaults()
 	GetMutableDefault<UFPARecipe_Module_Capacitor>()->SetIngredients({
 		FItemAmount(ReinforcedPlate, 2),
 		FItemAmount(Wire, 30),
+	});
+	GetMutableDefault<UFPARecipe_Module_FuelGenerator>()->SetIngredients({
+		FItemAmount(ReinforcedPlate, 3),
+		FItemAmount(Rotor, 4),
+		FItemAmount(Wire, 20),
+	});
+	GetMutableDefault<UFPARecipe_Module_SprintServos>()->SetIngredients({
+		FItemAmount(Rotor, 4),
+		FItemAmount(Screw, 40),
+	});
+	GetMutableDefault<UFPARecipe_Module_JumpBoosters>()->SetIngredients({
+		FItemAmount(ReinforcedPlate, 2),
+		FItemAmount(Rotor, 4),
+	});
+	GetMutableDefault<UFPARecipe_Module_ZiplineAccelerator>()->SetIngredients({
+		FItemAmount(Rotor, 2),
+		FItemAmount(Cable, 20),
+	});
+	GetMutableDefault<UFPARecipe_Module_FallDampeners>()->SetIngredients({
+		FItemAmount(ReinforcedPlate, 4),
+		FItemAmount(Screw, 50),
 	});
 
 	UFPASchematic_PowerArmor* Schematic = GetMutableDefault<UFPASchematic_PowerArmor>();
@@ -285,6 +454,11 @@ void FFPAContent::InitializeDefaults()
 				UFPARecipe_PowerArmor::StaticClass(),
 				UFPARecipe_Module_BatteryCell::StaticClass(),
 				UFPARecipe_Module_Capacitor::StaticClass(),
+				UFPARecipe_Module_FuelGenerator::StaticClass(),
+				UFPARecipe_Module_SprintServos::StaticClass(),
+				UFPARecipe_Module_JumpBoosters::StaticClass(),
+				UFPARecipe_Module_ZiplineAccelerator::StaticClass(),
+				UFPARecipe_Module_FallDampeners::StaticClass(),
 			};
 		}
 		else

@@ -4,6 +4,7 @@
 #include "FPAModuleScreen.h"
 #include "FicsitPowerArmorModule.h"
 #include "FGCharacterPlayer.h"
+#include "FGCharacterMovementComponent.h"
 #include "FGInventoryComponent.h"
 #include "FGDynamicStruct.h"
 #include "Net/UnrealNetwork.h"
@@ -16,6 +17,8 @@ AFPAPowerArmor::AFPAPowerArmor()
 
 	mEquipmentSlot = EEquipmentSlot::ES_BODY;
 	ModuleScreenKey = EKeys::K;
+	// Ask the character to route incoming damage through AdjustDamage (fall damage, later the protection modules).
+	mHave_AdjustDamage = true;
 
 	// Every frame: the module key is polled, and a short tap must not be missed.
 	PrimaryActorTick.bCanEverTick = true;
@@ -28,6 +31,7 @@ void AFPAPowerArmor::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(AFPAPowerArmor, Energy);
 	DOREPLIFETIME(AFPAPowerArmor, Modules);
+	DOREPLIFETIME(AFPAPowerArmor, BurningFuel);
 }
 
 FFPASuitStats AFPAPowerArmor::GetStats() const
@@ -42,6 +46,16 @@ FFPASuitStats AFPAPowerArmor::GetStats() const
 			Stats.MaxEnergy += Defaults->CapacityBonus;
 			Stats.RechargeRate += Defaults->RechargeBonus;
 			Stats.Drain += Defaults->PassiveDrain;
+			Stats.GeneratorRate += Defaults->GeneratorRate;
+			Stats.SprintSpeedBonus += Defaults->SprintSpeedBonus;
+			Stats.DrainWhileSprinting += Defaults->DrainWhileSprinting;
+			Stats.JumpVelocityBonus += Defaults->JumpVelocityBonus;
+			Stats.EnergyPerJump += Defaults->EnergyPerJump;
+			Stats.ZiplineSpeedBonus += Defaults->ZiplineSpeedBonus;
+			Stats.DrainWhileZiplining += Defaults->DrainWhileZiplining;
+			Stats.bPreventsFallDamage |= Defaults->bPreventsFallDamage;
+			Stats.EnergyPerFallBlocked = Defaults->bPreventsFallDamage
+				? FMath::Max(Stats.EnergyPerFallBlocked, Defaults->EnergyPerFallBlocked) : Stats.EnergyPerFallBlocked;
 		}
 	}
 	Stats.MaxEnergy = FMath::Max(Stats.MaxEnergy, 0.f);
@@ -57,10 +71,11 @@ void AFPAPowerArmor::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
+	const FFPASuitStats Stats = GetStats();
+
 	if (HasAuthority() && IsEquipped())
 	{
-		const FFPASuitStats Stats = GetStats();
-		Energy = FMath::Clamp(Energy + (Stats.RechargeRate - Stats.Drain) * DeltaSeconds, 0.f, Stats.MaxEnergy);
+		TickEnergy(DeltaSeconds, Stats);
 
 		TimeSinceFlush += DeltaSeconds;
 		if (TimeSinceFlush >= 10.f)
@@ -70,7 +85,150 @@ void AFPAPowerArmor::Tick(float DeltaSeconds)
 		}
 	}
 
+	// Powered modules switch off at empty and back on once a little energy has built up, so they don't flicker
+	// on and off every frame while the recharge barely keeps up.
+	if (Energy <= 0.01f)
+	{
+		bModulesOnline = false;
+	}
+	else if (Energy >= 5.f || Energy >= Stats.MaxEnergy - 0.01f)
+	{
+		bModulesOnline = true;
+	}
+
+	// Movement is simulated on the server and predicted by the wearer's client: both must apply the same bonuses.
+	if (HasAuthority() || IsLocalInstigator())
+	{
+		ApplyMovementBonuses(IsEquipped() && bModulesOnline, Stats);
+	}
+
 	UpdateLocalUi();
+}
+
+void AFPAPowerArmor::TickEnergy(float DeltaSeconds, const FFPASuitStats& Stats)
+{
+	float Drain = Stats.Drain;
+	if (const UFGCharacterMovementComponent* Movement = GetWearerMovement())
+	{
+		if (Movement->GetIsSprinting())
+		{
+			Drain += Stats.DrainWhileSprinting;
+		}
+		if (Movement->IsOnZipline())
+		{
+			Drain += Stats.DrainWhileZiplining;
+		}
+		// Jump Boosters charge once per jump: the movement component stamps the time of each jump.
+		if (Movement->mLastJumpTimeStamp != LastSeenJumpTime)
+		{
+			if (LastSeenJumpTime >= 0.f && Stats.EnergyPerJump > 0.f)
+			{
+				Energy -= Stats.EnergyPerJump;
+			}
+			LastSeenJumpTime = Movement->mLastJumpTimeStamp;
+		}
+	}
+
+	Energy += (Stats.RechargeRate - Drain) * DeltaSeconds;
+	Energy = FMath::Clamp(Energy, 0.f, Stats.MaxEnergy);
+	Energy += RunGenerator(DeltaSeconds, Stats.GeneratorRate, Stats.MaxEnergy - Energy);
+}
+
+float AFPAPowerArmor::RunGenerator(float DeltaSeconds, float Rate, float Room)
+{
+	if (Rate <= 0.f || Room <= 0.001f)
+	{
+		BurningFuel = FuelBuffer > 0.f ? BurningFuel : nullptr;
+		return 0.f;
+	}
+	if (FuelBuffer <= 0.f)
+	{
+		BurningFuel = nullptr;
+		AFGCharacterPlayer* Wearer = GetInstigatorCharacter();
+		UFGInventoryComponent* Inventory = Wearer ? Wearer->GetInventory() : nullptr;
+		if (!Inventory)
+		{
+			return 0.f;
+		}
+		for (const TSubclassOf<UFGItemDescriptor>& Fuel : FFPAContent::GetGeneratorFuels())
+		{
+			if (Inventory->HasItems(Fuel, 1))
+			{
+				Inventory->Remove(Fuel, 1);
+				FuelBuffer = UFGItemDescriptor::GetEnergyValue(Fuel) * FFPAContent::GeneratorEfficiency;
+				BurningFuel = Fuel;
+				break;
+			}
+		}
+		if (FuelBuffer <= 0.f)
+		{
+			return 0.f;
+		}
+	}
+	const float Given = FMath::Min3(FuelBuffer, Rate * DeltaSeconds, Room);
+	FuelBuffer -= Given;
+	return Given;
+}
+
+UFGCharacterMovementComponent* AFPAPowerArmor::GetWearerMovement() const
+{
+	const AFGCharacterPlayer* Wearer = IsEquipped() ? GetInstigatorCharacter() : nullptr;
+	return Wearer ? Cast<UFGCharacterMovementComponent>(Wearer->GetCharacterMovement()) : nullptr;
+}
+
+void AFPAPowerArmor::ApplyMovementBonuses(bool bActive, const FFPASuitStats& Stats)
+{
+	UFGCharacterMovementComponent* Movement = bActive ? GetWearerMovement() : BonusTarget.Get();
+	if (Movement && BonusTarget.IsValid() && Movement != BonusTarget.Get())
+	{
+		// Wearer changed (shouldn't happen, but never leave bonuses behind on someone).
+		ApplyMovementBonuses(false, Stats);
+	}
+	if (!Movement)
+	{
+		BonusTarget = nullptr;
+		AppliedSprintDelta = AppliedJumpDelta = AppliedZiplineDelta = AppliedZiplineSprintDelta = 0.f;
+		return;
+	}
+
+	// Bonuses are a share of the component's designed defaults, so they don't compound with each other or other mods.
+	const UFGCharacterMovementComponent* Defaults = Movement->GetClass()->GetDefaultObject<UFGCharacterMovementComponent>();
+	const float WantSprint = bActive ? Defaults->mMaxSprintSpeed * Stats.SprintSpeedBonus : 0.f;
+	const float WantJump = bActive ? Defaults->JumpZVelocity * Stats.JumpVelocityBonus : 0.f;
+	const float WantZipline = bActive ? Defaults->mZiplineSpeed * Stats.ZiplineSpeedBonus : 0.f;
+	const float WantZiplineSprint = bActive ? Defaults->mZiplineSprintSpeed * Stats.ZiplineSpeedBonus : 0.f;
+
+	Movement->mMaxSprintSpeed += WantSprint - AppliedSprintDelta;
+	Movement->JumpZVelocity += WantJump - AppliedJumpDelta;
+	Movement->mZiplineSpeed += WantZipline - AppliedZiplineDelta;
+	Movement->mZiplineSprintSpeed += WantZiplineSprint - AppliedZiplineSprintDelta;
+
+	AppliedSprintDelta = WantSprint;
+	AppliedJumpDelta = WantJump;
+	AppliedZiplineDelta = WantZipline;
+	AppliedZiplineSprintDelta = WantZiplineSprint;
+	BonusTarget = bActive ? Movement : nullptr;
+}
+
+float AFPAPowerArmor::AdjustDamage_Implementation(const float DamageAmount, const UDamageType* DamageType,
+	AController* InstigatedBy, AActor* DamageCauser)
+{
+	float Damage = Super::AdjustDamage_Implementation(DamageAmount, DamageType, InstigatedBy, DamageCauser);
+	if (Damage <= 0.f || !DamageType || !HasAuthority())
+	{
+		return Damage;
+	}
+
+	const FFPASuitStats Stats = GetStats();
+	const AFGCharacterPlayer* Wearer = GetInstigatorCharacter();
+	if (Stats.bPreventsFallDamage && Wearer && Wearer->GetFallDamageDamageType()
+		&& DamageType->IsA(Wearer->GetFallDamageDamageType()) && Energy >= Stats.EnergyPerFallBlocked)
+	{
+		Energy -= Stats.EnergyPerFallBlocked;
+		UE_LOG(LogFicsitPowerArmor, Log, TEXT("Fall Dampeners blocked %.0f fall damage"), Damage);
+		return 0.f;
+	}
+	return Damage;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -260,12 +418,15 @@ void AFPAPowerArmor::UnEquip()
 	{
 		FlushItemState();
 	}
+	// Take movement bonuses off while we still know the wearer.
+	ApplyMovementBonuses(false, GetStats());
 	HideAllUi();
 	Super::UnEquip();
 }
 
 void AFPAPowerArmor::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	ApplyMovementBonuses(false, GetStats());
 	HideAllUi();
 	Super::EndPlay(EndPlayReason);
 }
@@ -281,6 +442,7 @@ void AFPAPowerArmor::LoadFromItemState_Implementation(const FFGDynamicStruct& It
 	// A brand-new suit (Energy < 0) starts empty and charges up.
 	const float Stored = State ? State->Energy : -1.f;
 	Energy = Stored >= 0.f ? FMath::Min(Stored, GetStats().MaxEnergy) : 0.f;
+	FuelBuffer = State ? FMath::Max(State->FuelBuffer, 0.f) : 0.f;
 }
 
 FFGDynamicStruct AFPAPowerArmor::SaveToItemState_Implementation() const
@@ -288,5 +450,6 @@ FFGDynamicStruct AFPAPowerArmor::SaveToItemState_Implementation() const
 	FFPAPowerArmorItemState State;
 	State.Energy = Energy;
 	State.Modules = Modules;
+	State.FuelBuffer = FuelBuffer;
 	return FFGDynamicStruct(State);
 }
