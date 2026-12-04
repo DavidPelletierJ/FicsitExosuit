@@ -111,10 +111,11 @@ void UFPAModuleScreen::BuildLayout()
 	StatsText = AddText(TEXT("Stats"), FText::GetEmpty(), 12, FLinearColor::White, 6.f);
 
 	AddText(TEXT("SlotsLabel"), LOCTEXT("SlotsLabel", "INSTALLED  -  click a module to take it out"), 11, MutedText, 18.f);
-	SlotsBox = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(), TEXT("Slots"));
+	SlotsBox = WidgetTree->ConstructWidget<UUniformGridPanel>(UUniformGridPanel::StaticClass(), TEXT("Slots"));
+	SlotsBox->SetSlotPadding(FMargin(3.f));
 	if (UVerticalBoxSlot* BoxSlot = Column->AddChildToVerticalBox(SlotsBox))
 	{
-		BoxSlot->SetPadding(FMargin(0.f, 6.f, 0.f, 0.f));
+		BoxSlot->SetPadding(FMargin(-3.f, 3.f, 0.f, 0.f));
 	}
 
 	AddText(TEXT("InventoryLabel"), LOCTEXT("InventoryLabel", "IN YOUR INVENTORY  -  click a module to install it"), 11, MutedText, 18.f);
@@ -373,10 +374,8 @@ void UFPAModuleScreen::Refresh(bool bForce)
 		UFPACellButton* Button = nullptr;
 		UWidget* Cell = MakeCell(Button, Modules[Index], 0, true);
 		Button->Init(Index, Modules[Index], FFPAOnCellClicked::CreateUObject(this, &UFPAModuleScreen::OnSlotClicked));
-		if (UHorizontalBoxSlot* CellSlot = SlotsBox->AddChildToHorizontalBox(Cell))
-		{
-			CellSlot->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));
-		}
+		// Rows of 8, so research that adds slots wraps instead of widening the screen.
+		SlotsBox->AddChildToUniformGrid(Cell, Index / 8, Index % 8);
 	}
 
 	// Module items in the wearer's inventory, one cell per type with its total count.
@@ -435,7 +434,7 @@ void UFPAModuleScreen::OnInventoryClicked(UFPACellButton* Cell)
 	{
 		return;
 	}
-	if (!SuitPtr->GetModules().Contains(nullptr))
+	if (!SuitPtr->HasFreeSlot())
 	{
 		SetStatus(LOCTEXT("SlotsFull", "All module slots are full. Take a module out first."));
 		return;

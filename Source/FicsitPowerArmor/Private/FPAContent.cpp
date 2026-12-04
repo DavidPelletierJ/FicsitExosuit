@@ -262,7 +262,7 @@ UFPADesc_Module_SprintServos::UFPADesc_Module_SprintServos()
 {
 	SprintSpeedBonus = 0.5f;
 	WalkSpeedBonus = 0.25f;
-	DrainWhileSprinting = 1.f;
+	DrainWhileSprinting = 0.5f;
 	SetNameAndDescription(LOCTEXT("SprintServosName", "Sprint Servos Module"),
 		LOCTEXT("SprintServosFlavor", "Powered leg actuators that push your stride further."));
 }
@@ -270,7 +270,7 @@ UFPADesc_Module_SprintServos::UFPADesc_Module_SprintServos()
 UFPADesc_Module_JumpBoosters::UFPADesc_Module_JumpBoosters()
 {
 	JumpVelocityBonus = 0.15f;
-	EnergyPerJump = 2.f;
+	EnergyPerJump = 1.f;
 	SetNameAndDescription(LOCTEXT("JumpBoostersName", "Jump Boosters Module"),
 		LOCTEXT("JumpBoostersFlavor", "Short bursts from the suit's calf thrusters lift every jump."));
 }
@@ -278,7 +278,7 @@ UFPADesc_Module_JumpBoosters::UFPADesc_Module_JumpBoosters()
 UFPADesc_Module_ZiplineAccelerator::UFPADesc_Module_ZiplineAccelerator()
 {
 	ZiplineSpeedBonus = 0.5f;
-	DrainWhileZiplining = 1.f;
+	DrainWhileZiplining = 0.5f;
 	SetNameAndDescription(LOCTEXT("ZiplineAcceleratorName", "Zipline Accelerator Module"),
 		LOCTEXT("ZiplineAcceleratorFlavor", "Feeds suit power into your zipline grip for a faster ride."));
 }
@@ -286,7 +286,7 @@ UFPADesc_Module_ZiplineAccelerator::UFPADesc_Module_ZiplineAccelerator()
 UFPADesc_Module_FallDampeners::UFPADesc_Module_FallDampeners()
 {
 	bPreventsFallDamage = true;
-	EnergyPerFallBlocked = 5.f;
+	EnergyPerFallBlocked = 3.f;
 	SetNameAndDescription(LOCTEXT("FallDampenersName", "Fall Dampeners Module"),
 		LOCTEXT("FallDampenersFlavor", "Shock absorbers in the suit's legs soak up hard landings."));
 }
@@ -301,7 +301,7 @@ UFPADesc_Module_ArmorPlating::UFPADesc_Module_ArmorPlating()
 UFPADesc_Module_GasFilter::UFPADesc_Module_GasFilter()
 {
 	bBlocksGas = true;
-	EnergyPerHazardDamage = 0.1f;
+	EnergyPerHazardDamage = 0.075f;
 	SetNameAndDescription(LOCTEXT("GasFilterName", "Gas Filter Module"),
 		LOCTEXT("GasFilterFlavor", "A powered air scrubber that keeps poison gas out of the suit. Frees your Head slot from the Gas Mask."));
 }
@@ -309,14 +309,14 @@ UFPADesc_Module_GasFilter::UFPADesc_Module_GasFilter()
 UFPADesc_Module_RadiationShielding::UFPADesc_Module_RadiationShielding()
 {
 	bBlocksRadiation = true;
-	EnergyPerHazardDamage = 0.1f;
+	EnergyPerHazardDamage = 0.075f;
 	SetNameAndDescription(LOCTEXT("RadiationShieldingName", "Radiation Shielding Module"),
 		LOCTEXT("RadiationShieldingFlavor", "An iodine-infused lining with a powered field that turns away radiation."));
 }
 
 UFPADesc_Module_EnergyShield::UFPADesc_Module_EnergyShield()
 {
-	ShieldEnergyPerDamage = 2.f;
+	ShieldEnergyPerDamage = 1.25f;
 	SetNameAndDescription(LOCTEXT("EnergyShieldName", "Energy Shield Module"),
 		LOCTEXT("EnergyShieldFlavor", "Projects a thin field around the suit that soaks up hits with stored energy."));
 }
@@ -324,7 +324,7 @@ UFPADesc_Module_EnergyShield::UFPADesc_Module_EnergyShield()
 UFPADesc_Module_AutoRepair::UFPADesc_Module_AutoRepair()
 {
 	RepairRate = 1.f;
-	EnergyPerHealthRepaired = 0.5f;
+	EnergyPerHealthRepaired = 0.35f;
 	SetNameAndDescription(LOCTEXT("AutoRepairName", "Auto-Repair Module"),
 		LOCTEXT("AutoRepairFlavor", "Medical micro-injectors that patch you up when you get a moment's rest."));
 }
@@ -660,17 +660,10 @@ void FFPAContent::InitializeDefaults()
 	// MAM research: speed upgrades for the suit, in their own tree that opens with the Power Armor milestone.
 	UClass* InfoOnlyUnlock = LoadClass<UFGUnlock>(nullptr, TEXT("/Game/FactoryGame/Unlocks/BP_UnlockInfoOnly.BP_UnlockInfoOnly_C"));
 	KeepAlive(InfoOnlyUnlock);
-	const TSubclassOf<UFGItemDescriptor> ModularFrame = LoadItem(TEXT("/Game/FactoryGame/Resource/Parts/ModularFrame/Desc_ModularFrame.Desc_ModularFrame_C"));
-	const TSubclassOf<UFGItemDescriptor> Motor = LoadItem(TEXT("/Game/FactoryGame/Resource/Parts/Motor/Desc_Motor.Desc_Motor_C"));
-	const TSubclassOf<UFGItemDescriptor> Quickwire = LoadItem(TEXT("/Game/FactoryGame/Resource/Parts/HighSpeedWire/Desc_HighSpeedWire.Desc_HighSpeedWire_C"));
-	GetMutableDefault<UFPAResearch_Actuators1>()->Setup({ FItemAmount(Rotor, 25), FItemAmount(Wire, 100) },
-		LoadTexture(TEXT("/Game/FactoryGame/Resource/Parts/Rotor/UI/IconDesc_Rotor_256.IconDesc_Rotor_256")), InfoOnlyUnlock);
-	GetMutableDefault<UFPAResearch_Actuators2>()->Setup({ FItemAmount(ModularFrame, 10), FItemAmount(Rotor, 25) },
-		LoadTexture(TEXT("/Game/FactoryGame/Resource/Parts/ModularFrame/UI/IconDesc_ModularFrame_256.IconDesc_ModularFrame_256")), InfoOnlyUnlock);
-	GetMutableDefault<UFPAResearch_Actuators3>()->Setup({ FItemAmount(Motor, 10), FItemAmount(Quickwire, 100) },
-		LoadTexture(TEXT("/Game/FactoryGame/Resource/Parts/Motor/UI/IconDesc_Engine_256.IconDesc_Engine_256")), InfoOnlyUnlock);
-	GetMutableDefault<UFPAResearch_ZiplineMotors>()->Setup({ FItemAmount(Rotor, 20), FItemAmount(Cable, 200) },
-		LoadTexture(TEXT("/Game/FactoryGame/Equipment/Zipline/UI/IconDesc_Zipline_256.IconDesc_Zipline_256")), InfoOnlyUnlock);
+	for (const TSubclassOf<UFPAResearchSchematic>& Research : UFPAResearchSchematic::GetAll())
+	{
+		Research->GetDefaultObject<UFPAResearchSchematic>()->Setup(InfoOnlyUnlock);
+	}
 	UClass* ResearchNodeClass = LoadClass<UFGResearchTreeNode>(nullptr, TEXT("/Game/FactoryGame/Schematics/Research/BPD_ResearchTreeNode.BPD_ResearchTreeNode_C"));
 	KeepAlive(ResearchNodeClass);
 	GetMutableDefault<UFPAResearchTree_PowerArmor>()->BuildNodes(ResearchNodeClass, LoadTexture(SchematicIconPath), UFPASchematic_PowerArmor::StaticClass());

@@ -78,7 +78,7 @@ private:
 	TObjectPtr<class UTextBlock> StatusText;
 
 	UPROPERTY(Transient)
-	TObjectPtr<class UHorizontalBox> SlotsBox;
+	TObjectPtr<class UUniformGridPanel> SlotsBox;
 
 	UPROPERTY(Transient)
 	TObjectPtr<class UUniformGridPanel> InventoryGrid;

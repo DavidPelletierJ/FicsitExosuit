@@ -37,17 +37,56 @@ void AFPAPowerArmor::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME(AFPAPowerArmor, BurningFuel);
 }
 
+const FFPAResearchEffect& AFPAPowerArmor::GetResearch() const
+{
+	// Looked up at most once a second: research only changes when the MAM finishes one.
+	const UWorld* World = GetWorld();
+	const double Now = World ? World->GetTimeSeconds() : 0.0;
+	if (ResearchCacheTime < 0.0 || Now - ResearchCacheTime >= 1.0 || Now < ResearchCacheTime)
+	{
+		CachedResearch = FFPAResearchEffect::GetPurchased(this);
+		ResearchCacheTime = Now;
+	}
+	return CachedResearch;
+}
+
+int32 AFPAPowerArmor::GetNumSlots() const
+{
+	return FMath::Max(NumModuleSlots + GetResearch().ExtraSlots, 0);
+}
+
+bool AFPAPowerArmor::HasFreeSlot() const
+{
+	return FindFreeSlot() != INDEX_NONE;
+}
+
+int32 AFPAPowerArmor::FindFreeSlot() const
+{
+	const int32 Count = FMath::Min(Modules.Num(), GetNumSlots());
+	for (int32 Slot = 0; Slot < Count; ++Slot)
+	{
+		if (!Modules[Slot])
+		{
+			return Slot;
+		}
+	}
+	return INDEX_NONE;
+}
+
 FFPASuitStats AFPAPowerArmor::GetStats() const
 {
+	const FFPAResearchEffect& Research = GetResearch();
+	float ModuleCapacity = 0.f;
+	float ModuleRecharge = 0.f;
+	float PlatingReduction = 0.f;
+
 	FFPASuitStats Stats;
-	Stats.MaxEnergy = BaseMaxEnergy;
-	Stats.RechargeRate = BaseRechargeRate;
 	for (const TSubclassOf<UFPAModuleDescriptor>& Module : Modules)
 	{
 		if (const UFPAModuleDescriptor* Defaults = Module ? Module->GetDefaultObject<UFPAModuleDescriptor>() : nullptr)
 		{
-			Stats.MaxEnergy += Defaults->CapacityBonus;
-			Stats.RechargeRate += Defaults->RechargeBonus;
+			ModuleCapacity += Defaults->CapacityBonus;
+			ModuleRecharge += Defaults->RechargeBonus;
 			Stats.Drain += Defaults->PassiveDrain;
 			Stats.GeneratorRate += Defaults->GeneratorRate;
 			Stats.SprintSpeedBonus += Defaults->SprintSpeedBonus;
@@ -60,7 +99,10 @@ FFPASuitStats AFPAPowerArmor::GetStats() const
 			Stats.bPreventsFallDamage |= Defaults->bPreventsFallDamage;
 			Stats.EnergyPerFallBlocked = Defaults->bPreventsFallDamage
 				? FMath::Max(Stats.EnergyPerFallBlocked, Defaults->EnergyPerFallBlocked) : Stats.EnergyPerFallBlocked;
-			Stats.DamageReduction += Defaults->DamageReduction;
+			if (Defaults->DamageReduction > 0.f)
+			{
+				PlatingReduction += Defaults->DamageReduction + Research.ArmorPerPlate;
+			}
 			// A second filter or shield adds nothing: keep the cheapest one's cost.
 			auto Cheapest = [](bool bHave, float Current, float Candidate) { return bHave ? FMath::Min(Current, Candidate) : Candidate; };
 			if (Defaults->bBlocksGas)
@@ -85,14 +127,56 @@ FFPASuitStats AFPAPowerArmor::GetStats() const
 			}
 		}
 	}
-	Stats.MaxEnergy = FMath::Max(Stats.MaxEnergy, 0.f);
-	Stats.DamageReduction = FMath::Clamp(Stats.DamageReduction, 0.f, FFPAContent::MaxDamageReduction);
+
+	// Power: the suit's own cell and charger, plus modules, each with their research.
+	Stats.MaxEnergy = FMath::Max(BaseMaxEnergy + Research.BaseCapacity + ModuleCapacity * (1.f + Research.BatteryBoost), 0.f);
+	Stats.RechargeRate = BaseRechargeRate + Research.BaseRecharge + ModuleRecharge * (1.f + Research.CapacitorBoost);
+	Stats.GeneratorRate *= 1.f + Research.GeneratorRateBoost;
+	Stats.GeneratorEfficiency = FFPAContent::GeneratorEfficiency + Research.GeneratorEfficiency;
+
+	// Movement: sprint, walk and zipline research work on their own; jump research improves Jump Boosters.
+	Stats.SprintSpeedBonus += Research.SprintSpeed;
+	Stats.WalkSpeedBonus += Research.WalkSpeed;
+	Stats.ZiplineSpeedBonus += Research.ZiplineSpeed;
+	if (Stats.JumpVelocityBonus > 0.f)
+	{
+		Stats.JumpVelocityBonus += Research.JumpVelocity;
+	}
+
+	// Protection.
+	Stats.DamageReduction = FMath::Clamp(PlatingReduction, 0.f, FFPAContent::MaxDamageReduction + Research.ArmorCap);
+	Stats.RepairRate *= 1.f + Research.RepairRateBoost;
+
+	// Energy use: every module gets the general reduction, some also their own.
+	const float General = 1.f - FMath::Clamp(Research.EnergyCostReduction, 0.f, 0.9f);
+	auto Specific = [](float Reduction) { return 1.f - FMath::Clamp(Reduction, 0.f, 0.9f); };
+	Stats.Drain *= General;
+	Stats.DrainWhileSprinting *= General;
+	Stats.EnergyPerJump *= General;
+	Stats.DrainWhileZiplining *= General;
+	Stats.EnergyPerFallBlocked *= General * Specific(Research.FallCostReduction);
+	Stats.GasEnergyPerDamage *= General * Specific(Research.HazardCostReduction);
+	Stats.RadiationEnergyPerDamage *= General * Specific(Research.HazardCostReduction);
+	Stats.ShieldEnergyPerDamage *= General * Specific(Research.ShieldCostReduction);
+	Stats.EnergyPerHealthRepaired *= General;
+
+	Stats.NumSlots = GetNumSlots();
 	return Stats;
 }
 
 void AFPAPowerArmor::NormalizeSlots()
 {
-	Modules.SetNum(FMath::Max(NumModuleSlots, 0));
+	// Never drop an installed module: if there are fewer slots now, the extra ones stay until taken out.
+	int32 Wanted = GetNumSlots();
+	for (int32 Slot = Modules.Num() - 1; Slot >= Wanted; --Slot)
+	{
+		if (Modules[Slot])
+		{
+			Wanted = Slot + 1;
+			break;
+		}
+	}
+	Modules.SetNum(Wanted);
 }
 
 void AFPAPowerArmor::Tick(float DeltaSeconds)
@@ -100,6 +184,11 @@ void AFPAPowerArmor::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 
 	const FFPASuitStats Stats = GetStats();
+
+	if (HasAuthority() && Modules.Num() < Stats.NumSlots)
+	{
+		NormalizeSlots();
+	}
 
 	if (HasAuthority() && IsEquipped())
 	{
@@ -173,10 +262,10 @@ void AFPAPowerArmor::TickEnergy(float DeltaSeconds, const FFPASuitStats& Stats)
 
 	Energy += (Stats.RechargeRate - Drain) * DeltaSeconds;
 	Energy = FMath::Clamp(Energy, 0.f, Stats.MaxEnergy);
-	Energy += RunGenerator(DeltaSeconds, Stats.GeneratorRate, Stats.MaxEnergy - Energy);
+	Energy += RunGenerator(DeltaSeconds, Stats.GeneratorRate, Stats.GeneratorEfficiency, Stats.MaxEnergy - Energy);
 }
 
-float AFPAPowerArmor::RunGenerator(float DeltaSeconds, float Rate, float Room)
+float AFPAPowerArmor::RunGenerator(float DeltaSeconds, float Rate, float Efficiency, float Room)
 {
 	if (Rate <= 0.f || Room <= 0.001f)
 	{
@@ -197,7 +286,7 @@ float AFPAPowerArmor::RunGenerator(float DeltaSeconds, float Rate, float Room)
 			if (Inventory->HasItems(Fuel, 1))
 			{
 				Inventory->Remove(Fuel, 1);
-				FuelBuffer = UFGItemDescriptor::GetEnergyValue(Fuel) * FFPAContent::GeneratorEfficiency;
+				FuelBuffer = UFGItemDescriptor::GetEnergyValue(Fuel) * Efficiency;
 				BurningFuel = Fuel;
 				break;
 			}
@@ -248,15 +337,14 @@ void AFPAPowerArmor::ApplyMovementBonuses(bool bActive, const FFPASuitStats& Sta
 
 	// Bonuses are a share of the component's designed defaults, so they don't compound with each other or other mods.
 	const UFGCharacterMovementComponent* Defaults = Movement->GetClass()->GetDefaultObject<UFGCharacterMovementComponent>();
-	const FFPAResearchBonuses Research = bActive ? FFPAResearchBonuses::Get(this) : FFPAResearchBonuses();
 
 	// Walk and sprint speed are never written: other mods (and the game) set those fields themselves, and adding to
 	// them drifted. Instead a hook on GetMaxSpeed adds this on top of whatever the game works out (see FPAHooks).
 	FSpeedAdd Speed;
 	if (bActive)
 	{
-		Speed.Sprint = Defaults->mMaxSprintSpeed * (Stats.SprintSpeedBonus + Research.SprintSpeedBonus);
-		Speed.Walk = Defaults->MaxWalkSpeed * (Stats.WalkSpeedBonus + Research.WalkSpeedBonus);
+		Speed.Sprint = Defaults->mMaxSprintSpeed * (Stats.SprintSpeedBonus);
+		Speed.Walk = Defaults->MaxWalkSpeed * (Stats.WalkSpeedBonus);
 	}
 	const FSpeedAdd* Old = SpeedBonuses.Find(Movement);
 	const FSpeedAdd Before = Old ? *Old : FSpeedAdd();
@@ -275,7 +363,7 @@ void AFPAPowerArmor::ApplyMovementBonuses(bool bActive, const FFPASuitStats& Sta
 	}
 
 	const float WantJump = bActive ? Defaults->JumpZVelocity * Stats.JumpVelocityBonus : 0.f;
-	const float ZiplineBonus = Stats.ZiplineSpeedBonus + Research.ZiplineSpeedBonus;
+	const float ZiplineBonus = Stats.ZiplineSpeedBonus;
 	const float WantZipline = bActive ? Defaults->mZiplineSpeed * ZiplineBonus : 0.f;
 	const float WantZiplineSprint = bActive ? Defaults->mZiplineSprintSpeed * ZiplineBonus : 0.f;
 
@@ -508,7 +596,7 @@ void AFPAPowerArmor::Server_InstallModule_Implementation(TSubclassOf<UFPAModuleD
 		return;
 	}
 	NormalizeSlots();
-	const int32 FreeSlot = Modules.IndexOfByKey(nullptr);
+	const int32 FreeSlot = FindFreeSlot();
 	if (FreeSlot == INDEX_NONE)
 	{
 		return;
@@ -533,7 +621,7 @@ int32 AFPAPowerArmor::InstallFromInventoryStack(UFGInventoryComponent* Source, i
 	}
 	NormalizeSlots();
 	int32 Installed = 0;
-	for (int32 Slot = 0; Slot < Modules.Num() && Installed < Stack.NumItems; ++Slot)
+	for (int32 Slot = 0; Slot < FMath::Min(Modules.Num(), GetNumSlots()) && Installed < Stack.NumItems; ++Slot)
 	{
 		if (!Modules[Slot])
 		{

@@ -16,8 +16,47 @@ public:
 };
 
 /**
- * MAM research for the Power Armor. Each one adds its bonuses to the suit once researched (for everyone, like any
- * other research), on top of what the installed modules give. Bonuses only apply while the suit has energy.
+ * What a Power Armor research does to the suit. Fractions are shares (0.1 = 10%). The suit adds up the effects of
+ * every research purchased in the world; they apply while the suit has energy, like the modules.
+ */
+struct FICSITPOWERARMOR_API FFPAResearchEffect
+{
+	// Suit power
+	float BaseCapacity = 0.f;          // MJ added to the suit's own cell
+	float BaseRecharge = 0.f;          // MJ/s added to the suit's own charger
+	float EnergyCostReduction = 0.f;   // share off every module's energy use
+	// Power modules
+	float BatteryBoost = 0.f;          // extra share of Battery Cell capacity
+	float CapacitorBoost = 0.f;        // extra share of Capacitor recharge
+	float GeneratorRateBoost = 0.f;    // extra share of Fuel Generator rate
+	float GeneratorEfficiency = 0.f;   // added to the share of fuel energy the generator keeps
+	// Movement (sprint and walk apply with or without modules; jump needs Jump Boosters installed)
+	float SprintSpeed = 0.f;
+	float WalkSpeed = 0.f;
+	float JumpVelocity = 0.f;
+	float ZiplineSpeed = 0.f;
+	float FallCostReduction = 0.f;     // share off Fall Dampeners' energy per landing
+	// Protection modules
+	float ArmorPerPlate = 0.f;         // added to each Armor Plating's damage reduction
+	float ArmorCap = 0.f;              // added to the plating cap
+	float HazardCostReduction = 0.f;   // share off Gas Filter and Radiation Shielding energy use
+	float ShieldCostReduction = 0.f;   // share off Energy Shield energy use
+	float RepairRateBoost = 0.f;       // extra share of Auto-Repair healing
+	// Slots
+	int32 ExtraSlots = 0;
+
+	void Add(const FFPAResearchEffect& Other);
+
+	/** One line per effect, for research descriptions. */
+	FText Describe() const;
+
+	/** Everything researched so far in this world. */
+	static FFPAResearchEffect GetPurchased(const UObject* WorldContext);
+};
+
+/**
+ * MAM research for the Power Armor. Every research's numbers, place in the tree, cost and icon come from one table in
+ * FPAResearch.cpp, looked up by class name; the subclasses below only exist so each research is its own schematic.
  */
 UCLASS(Abstract)
 class FICSITPOWERARMOR_API UFPAResearchSchematic : public UFGSchematic
@@ -26,57 +65,185 @@ class FICSITPOWERARMOR_API UFPAResearchSchematic : public UFGSchematic
 public:
 	UFPAResearchSchematic();
 
-	/** Sprint speed bonus as a fraction of the base sprint speed. */
-	float SprintSpeedBonus = 0.f;
-	/** Walking speed bonus as a fraction of the base walk speed. */
-	float WalkSpeedBonus = 0.f;
-	/** Zipline speed bonus as a fraction of the base zipline speed. */
-	float ZiplineSpeedBonus = 0.f;
+	FFPAResearchEffect Effect;
 
 	/** Where the node sits in the MAM tree (column, row), and the research that must be done first. */
 	FIntPoint TreeCoordinates = FIntPoint::ZeroValue;
 	TSubclassOf<UFPAResearchSchematic> Parent;
 
-	/** Fills in cost, icon, the "what you get" card and the dependency on Parent. Called at startup. */
-	void Setup(const TArray<FItemAmount>& Cost, class UTexture2D* Icon, UClass* InfoUnlockClass);
+	/** Fills in cost, icon, the reward card and the dependency on the parent from the table. Called at startup. */
+	void Setup(UClass* InfoUnlockClass);
 
-	/** All the Power Armor research, in tree order. */
+	/** All the Power Armor research, in table order. */
 	static const TArray<TSubclassOf<UFPAResearchSchematic>>& GetAll();
-
-protected:
-	void SetNameAndDescription(const FText& Name, const FText& Description);
 };
 
 UCLASS()
-class FICSITPOWERARMOR_API UFPAResearch_Actuators1 : public UFPAResearchSchematic
+class FICSITPOWERARMOR_API UFPAResearch_PowerCell1 : public UFPAResearchSchematic
 {
 	GENERATED_BODY()
-public:
-	UFPAResearch_Actuators1();
 };
 
 UCLASS()
-class FICSITPOWERARMOR_API UFPAResearch_Actuators2 : public UFPAResearchSchematic
+class FICSITPOWERARMOR_API UFPAResearch_Charger1 : public UFPAResearchSchematic
 {
 	GENERATED_BODY()
-public:
-	UFPAResearch_Actuators2();
 };
 
 UCLASS()
-class FICSITPOWERARMOR_API UFPAResearch_Actuators3 : public UFPAResearchSchematic
+class FICSITPOWERARMOR_API UFPAResearch_PowerCell2 : public UFPAResearchSchematic
 {
 	GENERATED_BODY()
-public:
-	UFPAResearch_Actuators3();
 };
 
 UCLASS()
-class FICSITPOWERARMOR_API UFPAResearch_ZiplineMotors : public UFPAResearchSchematic
+class FICSITPOWERARMOR_API UFPAResearch_Charger2 : public UFPAResearchSchematic
 {
 	GENERATED_BODY()
-public:
-	UFPAResearch_ZiplineMotors();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Efficiency1 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Efficiency2 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_DenseCells : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_CapacitorCoils : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_GeneratorTuning : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Sprint1 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Sprint2 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Sprint3 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Stride1 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Stride2 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Stride3 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Jump1 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Jump2 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Jump3 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Zipline1 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Zipline2 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_ShockAbsorbers : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Plating : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_FilterEfficiency : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_ShieldEmitters : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_NanoRepair : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Expansion1 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Expansion2 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Expansion3 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
 };
 
 /** The "FICSIT Power Armor" tree in the MAM. Its nodes are built at startup (see BuildNodes). */
@@ -89,15 +256,4 @@ public:
 
 	/** Makes one game node (BPD_ResearchTreeNode) per research and fills in the tree's icon and unlock condition. */
 	void BuildNodes(UClass* NodeClass, class UTexture2D* Icon, TSubclassOf<UFGSchematic> UnlockedBy);
-};
-
-/** Research bonuses added up for the suit. */
-struct FFPAResearchBonuses
-{
-	float SprintSpeedBonus = 0.f;
-	float WalkSpeedBonus = 0.f;
-	float ZiplineSpeedBonus = 0.f;
-
-	/** The bonuses of every Power Armor research purchased in this world. */
-	static FFPAResearchBonuses Get(const UObject* WorldContext);
 };

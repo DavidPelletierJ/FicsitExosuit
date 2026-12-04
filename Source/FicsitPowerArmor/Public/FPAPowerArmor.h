@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Equipment/FGEquipment.h"
+#include "FPAResearch.h"
 #include "FPAPowerArmor.generated.h"
 
 class UFPAModuleDescriptor;
@@ -59,6 +60,10 @@ struct FICSITPOWERARMOR_API FFPASuitStats
 	float ShieldEnergyPerDamage = 0.f;
 	float RepairRate = 0.f;
 	float EnergyPerHealthRepaired = 0.f;
+	/** Share of a fuel item's energy the Fuel Generator keeps. */
+	float GeneratorEfficiency = 0.f;
+	/** Module slots, with research. */
+	int32 NumSlots = 0;
 };
 
 /**
@@ -101,6 +106,15 @@ public:
 	UFUNCTION(BlueprintPure, Category = "PowerArmor")
 	const TArray<TSubclassOf<UFPAModuleDescriptor>>& GetModules() const { return Modules; }
 
+	/** Module slots, base plus research. */
+	int32 GetNumSlots() const;
+
+	/** True if a module can be installed now. */
+	bool HasFreeSlot() const;
+
+	/** MAM research done in this world (looked up at most once a second). */
+	const FFPAResearchEffect& GetResearch() const;
+
 	/** Ask the server to move one module of this type from the wearer's inventory into a free slot. */
 	void RequestInstallModule(TSubclassOf<UFPAModuleDescriptor> Module);
 
@@ -129,7 +143,7 @@ public:
 
 	/** Built-in trickle charge in MJ per second, before modules. */
 	UPROPERTY(EditDefaultsOnly, Category = "PowerArmor")
-	float BaseRechargeRate = 0.5f;
+	float BaseRechargeRate = 0.75f;
 
 	/** Number of module slots. */
 	UPROPERTY(EditDefaultsOnly, Category = "PowerArmor")
@@ -160,14 +174,20 @@ protected:
 	float FuelBuffer = 0.f;
 
 private:
-	/** Makes Modules exactly NumModuleSlots long. */
+	/** Makes Modules as long as the slot count (keeping any installed module past the end). */
 	void NormalizeSlots();
+
+	/** First empty slot within the slot count, or INDEX_NONE. */
+	int32 FindFreeSlot() const;
+
+	mutable FFPAResearchEffect CachedResearch;
+	mutable double ResearchCacheTime = -1.0;
 
 	/** Server: energy in and out for this frame. */
 	void TickEnergy(float DeltaSeconds, const FFPASuitStats& Stats);
 
 	/** Server: turns fuel from the wearer's inventory into energy. Returns MJ added. */
-	float RunGenerator(float DeltaSeconds, float Rate, float Room);
+	float RunGenerator(float DeltaSeconds, float Rate, float Efficiency, float Room);
 
 	/**
 	 * Server and wearer's client: adds our sprint, jump and zipline bonuses to the movement component as deltas, so
