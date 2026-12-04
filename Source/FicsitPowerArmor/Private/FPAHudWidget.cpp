@@ -85,6 +85,15 @@ void UFPAHudWidget::BuildLayout()
 		TextSlot->SetVerticalAlignment(VAlign_Center);
 	}
 
+	SpeedText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("SpeedText"));
+	SpeedText->SetColorAndOpacity(FSlateColor(FLinearColor(0.85f, 0.85f, 0.85f, 1.f)));
+	SpeedText->SetShadowOffset(FVector2D(1.f, 1.f));
+	SetFontSize(SpeedText, 10);
+	if (UVerticalBoxSlot* SpeedSlot = Box->AddChildToVerticalBox(SpeedText))
+	{
+		SpeedSlot->SetPadding(FMargin(0.f, 2.f, 0.f, 0.f));
+	}
+
 	SetVisibility(ESlateVisibility::HitTestInvisible);
 }
 
@@ -99,6 +108,20 @@ void UFPAHudWidget::SetEnergy(float Energy, float MaxEnergy)
 	EnergyBar->SetFillColorAndOpacity(Fraction < 0.15f ? LowEnergyRed : FicsitOrange);
 	EnergyText->SetText(FText::Format(LOCTEXT("HudEnergy", "{0} / {1} MJ"),
 		FText::AsNumber(FMath::FloorToInt(Energy)), FText::AsNumber(FMath::RoundToInt(MaxEnergy))));
+}
+
+void UFPAHudWidget::SetSpeed(float Speed, float MaxSpeed)
+{
+	if (!SpeedText)
+	{
+		return;
+	}
+	// cm/s to m/s, one decimal.
+	FNumberFormattingOptions OneDecimal;
+	OneDecimal.MinimumFractionalDigits = 1;
+	OneDecimal.MaximumFractionalDigits = 1;
+	SpeedText->SetText(FText::Format(LOCTEXT("HudSpeed", "Speed {0} m/s  (top {1} m/s)"),
+		FText::AsNumber(Speed / 100.f, &OneDecimal), FText::AsNumber(MaxSpeed / 100.f, &OneDecimal)));
 }
 
 #undef LOCTEXT_NAMESPACE

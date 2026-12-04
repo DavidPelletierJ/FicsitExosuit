@@ -276,6 +276,10 @@ void AFPAPowerArmor::UpdateLocalUi()
 	if (HudWidget)
 	{
 		HudWidget->SetEnergy(Energy, GetStats().MaxEnergy);
+		if (const UFGCharacterMovementComponent* Movement = GetWearerMovement())
+		{
+			HudWidget->SetSpeed(Movement->Velocity.Size2D(), Movement->GetMaxSpeed());
+		}
 	}
 
 	// Edge-detect the key ourselves. While the module screen is open it has keyboard focus and handles the key itself;

@@ -15,6 +15,9 @@ class FICSITPOWERARMOR_API UFPAHudWidget : public UUserWidget
 public:
 	void SetEnergy(float Energy, float MaxEnergy);
 
+	/** Shows how fast the wearer moves now and the top speed for the current mode, both in cm/s. */
+	void SetSpeed(float Speed, float MaxSpeed);
+
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 
@@ -26,4 +29,7 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<class UTextBlock> EnergyText;
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UTextBlock> SpeedText;
 };
