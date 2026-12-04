@@ -48,6 +48,7 @@ FFPASuitStats AFPAPowerArmor::GetStats() const
 			Stats.Drain += Defaults->PassiveDrain;
 			Stats.GeneratorRate += Defaults->GeneratorRate;
 			Stats.SprintSpeedBonus += Defaults->SprintSpeedBonus;
+			Stats.WalkSpeedBonus += Defaults->WalkSpeedBonus;
 			Stats.DrainWhileSprinting += Defaults->DrainWhileSprinting;
 			Stats.JumpVelocityBonus += Defaults->JumpVelocityBonus;
 			Stats.EnergyPerJump += Defaults->EnergyPerJump;
@@ -187,23 +188,34 @@ void AFPAPowerArmor::ApplyMovementBonuses(bool bActive, const FFPASuitStats& Sta
 	if (!Movement)
 	{
 		BonusTarget = nullptr;
-		AppliedSprintDelta = AppliedJumpDelta = AppliedZiplineDelta = AppliedZiplineSprintDelta = 0.f;
+		AppliedSprintDelta = AppliedWalkDelta = AppliedJumpDelta = AppliedZiplineDelta = AppliedZiplineSprintDelta = 0.f;
 		return;
 	}
 
 	// Bonuses are a share of the component's designed defaults, so they don't compound with each other or other mods.
 	const UFGCharacterMovementComponent* Defaults = Movement->GetClass()->GetDefaultObject<UFGCharacterMovementComponent>();
 	const float WantSprint = bActive ? Defaults->mMaxSprintSpeed * Stats.SprintSpeedBonus : 0.f;
+	const float WantWalk = bActive ? Defaults->MaxWalkSpeed * Stats.WalkSpeedBonus : 0.f;
 	const float WantJump = bActive ? Defaults->JumpZVelocity * Stats.JumpVelocityBonus : 0.f;
+
+	if (!FMath::IsNearlyEqual(WantSprint, AppliedSprintDelta) || !FMath::IsNearlyEqual(WantWalk, AppliedWalkDelta))
+	{
+		UE_LOG(LogFicsitPowerArmor, Log, TEXT("%s speed bonus: sprint %+.0f (now %.0f), walk %+.0f (now %.0f)"),
+			HasAuthority() ? TEXT("Server") : TEXT("Client"),
+			WantSprint, Movement->mMaxSprintSpeed + WantSprint - AppliedSprintDelta,
+			WantWalk, Movement->MaxWalkSpeed + WantWalk - AppliedWalkDelta);
+	}
 	const float WantZipline = bActive ? Defaults->mZiplineSpeed * Stats.ZiplineSpeedBonus : 0.f;
 	const float WantZiplineSprint = bActive ? Defaults->mZiplineSprintSpeed * Stats.ZiplineSpeedBonus : 0.f;
 
 	Movement->mMaxSprintSpeed += WantSprint - AppliedSprintDelta;
+	Movement->MaxWalkSpeed += WantWalk - AppliedWalkDelta;
 	Movement->JumpZVelocity += WantJump - AppliedJumpDelta;
 	Movement->mZiplineSpeed += WantZipline - AppliedZiplineDelta;
 	Movement->mZiplineSprintSpeed += WantZiplineSprint - AppliedZiplineSprintDelta;
 
 	AppliedSprintDelta = WantSprint;
+	AppliedWalkDelta = WantWalk;
 	AppliedJumpDelta = WantJump;
 	AppliedZiplineDelta = WantZipline;
 	AppliedZiplineSprintDelta = WantZiplineSprint;

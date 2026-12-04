@@ -42,6 +42,7 @@ struct FICSITPOWERARMOR_API FFPASuitStats
 
 	float GeneratorRate = 0.f;
 	float SprintSpeedBonus = 0.f;
+	float WalkSpeedBonus = 0.f;
 	float DrainWhileSprinting = 0.f;
 	float JumpVelocityBonus = 0.f;
 	float EnergyPerJump = 0.f;
@@ -164,6 +165,7 @@ private:
 	/** Movement bonuses currently added, and the component they were added to. */
 	TWeakObjectPtr<class UFGCharacterMovementComponent> BonusTarget;
 	float AppliedSprintDelta = 0.f;
+	float AppliedWalkDelta = 0.f;
 	float AppliedJumpDelta = 0.f;
 	float AppliedZiplineDelta = 0.f;
 	float AppliedZiplineSprintDelta = 0.f;

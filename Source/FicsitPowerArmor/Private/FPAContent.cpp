@@ -164,6 +164,10 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 	{
 		Lines.Add(FText::Format(LOCTEXT("StatSprint", "{0}% sprint speed"), FormatSigned(Defaults->SprintSpeedBonus * 100.f, 0)));
 	}
+	if (Defaults->WalkSpeedBonus != 0.f)
+	{
+		Lines.Add(FText::Format(LOCTEXT("StatWalk", "{0}% walking speed"), FormatSigned(Defaults->WalkSpeedBonus * 100.f, 0)));
+	}
 	if (Defaults->DrainWhileSprinting > 0.f)
 	{
 		Lines.Add(FText::Format(LOCTEXT("StatSprintDrain", "Uses {0} MJ/s while sprinting"), FText::AsNumber(Defaults->DrainWhileSprinting)));
@@ -219,7 +223,8 @@ UFPADesc_Module_FuelGenerator::UFPADesc_Module_FuelGenerator()
 
 UFPADesc_Module_SprintServos::UFPADesc_Module_SprintServos()
 {
-	SprintSpeedBonus = 0.25f;
+	SprintSpeedBonus = 0.5f;
+	WalkSpeedBonus = 0.25f;
 	DrainWhileSprinting = 1.f;
 	SetNameAndDescription(LOCTEXT("SprintServosName", "Sprint Servos Module"),
 		LOCTEXT("SprintServosFlavor", "Powered leg actuators that push your stride further."));

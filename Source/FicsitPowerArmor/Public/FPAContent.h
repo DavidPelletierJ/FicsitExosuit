@@ -48,6 +48,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
 	float SprintSpeedBonus = 0.f;
 
+	/** Walking speed bonus as a fraction of the base walk speed. */
+	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
+	float WalkSpeedBonus = 0.f;
+
 	/** MJ per second while sprinting. */
 	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
 	float DrainWhileSprinting = 0.f;
