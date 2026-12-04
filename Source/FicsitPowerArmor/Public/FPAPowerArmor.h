@@ -114,6 +114,12 @@ public:
 	 */
 	int32 InstallFromInventoryStack(class UFGInventoryComponent* Source, int32 SourceIndex);
 
+	/**
+	 * Extra top speed (cm/s) the suit gives this movement component right now: added by the GetMaxSpeed hook on top
+	 * of whatever the game and other mods work out. 0 when nobody wearing a powered suit owns it.
+	 */
+	static float GetMaxSpeedBonus(const class UFGCharacterMovementComponent* Movement);
+
 	/** Opens or closes the module screen on this machine (wearer only). */
 	void ToggleModuleScreen();
 
@@ -171,10 +177,16 @@ private:
 
 	class UFGCharacterMovementComponent* GetWearerMovement() const;
 
+	/** Walk and sprint top-speed additions per movement component, read by the GetMaxSpeed hook. */
+	struct FSpeedAdd
+	{
+		float Sprint = 0.f;
+		float Walk = 0.f;
+	};
+	static TMap<const class UFGCharacterMovementComponent*, FSpeedAdd> SpeedBonuses;
+
 	/** Movement bonuses currently added, and the component they were added to. */
 	TWeakObjectPtr<class UFGCharacterMovementComponent> BonusTarget;
-	float AppliedSprintDelta = 0.f;
-	float AppliedWalkDelta = 0.f;
 	float AppliedJumpDelta = 0.f;
 	float AppliedZiplineDelta = 0.f;
 	float AppliedZiplineSprintDelta = 0.f;

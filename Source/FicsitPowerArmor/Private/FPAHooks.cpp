@@ -3,6 +3,7 @@
 #include "FPAContent.h"
 #include "FicsitPowerArmorModule.h"
 #include "FGCharacterPlayer.h"
+#include "FGCharacterMovementComponent.h"
 #include "FGInventoryComponent.h"
 #include "FGInventoryComponentEquipment.h"
 #include "FGInventoryLibrary.h"
@@ -54,6 +55,18 @@ void FFPAHooks::Install()
 		Scope.Override(Installed > 0);
 	};
 	SUBSCRIBE_METHOD(UFGInventoryLibrary::MoveInventoryItem, BeforeMoveInventoryItem);
+
+	// Sprint Servos and MAM research add to top speed here, on top of whatever the game and other mods work out, instead
+	// of writing the walk and sprint speed fields (other mods set those too, and adding to them drifted).
+	auto AroundGetMaxSpeed = [](auto& Scope, const UFGCharacterMovementComponent* Movement)
+	{
+		const float Bonus = AFPAPowerArmor::GetMaxSpeedBonus(Movement);
+		if (Bonus != 0.f)
+		{
+			Scope.Override(Scope(Movement) + Bonus);
+		}
+	};
+	SUBSCRIBE_METHOD_VIRTUAL(UFGCharacterMovementComponent::GetMaxSpeed, GetMutableDefault<UFGCharacterMovementComponent>(), AroundGetMaxSpeed);
 
 	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Hooks installed"));
 }

@@ -9,6 +9,7 @@
 #include "FGDynamicStruct.h"
 #include "FGHealthComponent.h"
 #include "DamageTypes/FGDamageType.h"
+#include "FPAResearch.h"
 #include "Net/UnrealNetwork.h"
 #include "Components/SceneComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -217,6 +218,18 @@ UFGCharacterMovementComponent* AFPAPowerArmor::GetWearerMovement() const
 	return Wearer ? Cast<UFGCharacterMovementComponent>(Wearer->GetCharacterMovement()) : nullptr;
 }
 
+TMap<const UFGCharacterMovementComponent*, AFPAPowerArmor::FSpeedAdd> AFPAPowerArmor::SpeedBonuses;
+
+float AFPAPowerArmor::GetMaxSpeedBonus(const UFGCharacterMovementComponent* Movement)
+{
+	const FSpeedAdd* Add = SpeedBonuses.Find(Movement);
+	if (!Add || Movement->MovementMode != MOVE_Walking || Movement->IsCrouching())
+	{
+		return 0.f;
+	}
+	return Movement->GetIsSprinting() ? Add->Sprint : Add->Walk;
+}
+
 void AFPAPowerArmor::ApplyMovementBonuses(bool bActive, const FFPASuitStats& Stats)
 {
 	UFGCharacterMovementComponent* Movement = bActive ? GetWearerMovement() : BonusTarget.Get();
@@ -227,35 +240,49 @@ void AFPAPowerArmor::ApplyMovementBonuses(bool bActive, const FFPASuitStats& Sta
 	}
 	if (!Movement)
 	{
+		SpeedBonuses.Remove(BonusTarget.Get());
 		BonusTarget = nullptr;
-		AppliedSprintDelta = AppliedWalkDelta = AppliedJumpDelta = AppliedZiplineDelta = AppliedZiplineSprintDelta = 0.f;
+		AppliedJumpDelta = AppliedZiplineDelta = AppliedZiplineSprintDelta = 0.f;
 		return;
 	}
 
 	// Bonuses are a share of the component's designed defaults, so they don't compound with each other or other mods.
 	const UFGCharacterMovementComponent* Defaults = Movement->GetClass()->GetDefaultObject<UFGCharacterMovementComponent>();
-	const float WantSprint = bActive ? Defaults->mMaxSprintSpeed * Stats.SprintSpeedBonus : 0.f;
-	const float WantWalk = bActive ? Defaults->MaxWalkSpeed * Stats.WalkSpeedBonus : 0.f;
-	const float WantJump = bActive ? Defaults->JumpZVelocity * Stats.JumpVelocityBonus : 0.f;
+	const FFPAResearchBonuses Research = bActive ? FFPAResearchBonuses::Get(this) : FFPAResearchBonuses();
 
-	if (!FMath::IsNearlyEqual(WantSprint, AppliedSprintDelta) || !FMath::IsNearlyEqual(WantWalk, AppliedWalkDelta))
+	// Walk and sprint speed are never written: other mods (and the game) set those fields themselves, and adding to
+	// them drifted. Instead a hook on GetMaxSpeed adds this on top of whatever the game works out (see FPAHooks).
+	FSpeedAdd Speed;
+	if (bActive)
 	{
-		UE_LOG(LogFicsitPowerArmor, Log, TEXT("%s speed bonus: sprint %+.0f (now %.0f), walk %+.0f (now %.0f)"),
-			HasAuthority() ? TEXT("Server") : TEXT("Client"),
-			WantSprint, Movement->mMaxSprintSpeed + WantSprint - AppliedSprintDelta,
-			WantWalk, Movement->MaxWalkSpeed + WantWalk - AppliedWalkDelta);
+		Speed.Sprint = Defaults->mMaxSprintSpeed * (Stats.SprintSpeedBonus + Research.SprintSpeedBonus);
+		Speed.Walk = Defaults->MaxWalkSpeed * (Stats.WalkSpeedBonus + Research.WalkSpeedBonus);
 	}
-	const float WantZipline = bActive ? Defaults->mZiplineSpeed * Stats.ZiplineSpeedBonus : 0.f;
-	const float WantZiplineSprint = bActive ? Defaults->mZiplineSprintSpeed * Stats.ZiplineSpeedBonus : 0.f;
+	const FSpeedAdd* Old = SpeedBonuses.Find(Movement);
+	const FSpeedAdd Before = Old ? *Old : FSpeedAdd();
+	if (!FMath::IsNearlyEqual(Before.Sprint, Speed.Sprint) || !FMath::IsNearlyEqual(Before.Walk, Speed.Walk))
+	{
+		UE_LOG(LogFicsitPowerArmor, Log, TEXT("%s speed bonus: sprint %+.0f (game base %.0f), walk %+.0f (game base %.0f)"),
+			HasAuthority() ? TEXT("Server") : TEXT("Client"), Speed.Sprint, Movement->mMaxSprintSpeed, Speed.Walk, Movement->MaxWalkSpeed);
+	}
+	if (bActive)
+	{
+		SpeedBonuses.Add(Movement, Speed);
+	}
+	else
+	{
+		SpeedBonuses.Remove(Movement);
+	}
 
-	Movement->mMaxSprintSpeed += WantSprint - AppliedSprintDelta;
-	Movement->MaxWalkSpeed += WantWalk - AppliedWalkDelta;
+	const float WantJump = bActive ? Defaults->JumpZVelocity * Stats.JumpVelocityBonus : 0.f;
+	const float ZiplineBonus = Stats.ZiplineSpeedBonus + Research.ZiplineSpeedBonus;
+	const float WantZipline = bActive ? Defaults->mZiplineSpeed * ZiplineBonus : 0.f;
+	const float WantZiplineSprint = bActive ? Defaults->mZiplineSprintSpeed * ZiplineBonus : 0.f;
+
 	Movement->JumpZVelocity += WantJump - AppliedJumpDelta;
 	Movement->mZiplineSpeed += WantZipline - AppliedZiplineDelta;
 	Movement->mZiplineSprintSpeed += WantZiplineSprint - AppliedZiplineSprintDelta;
 
-	AppliedSprintDelta = WantSprint;
-	AppliedWalkDelta = WantWalk;
 	AppliedJumpDelta = WantJump;
 	AppliedZiplineDelta = WantZipline;
 	AppliedZiplineSprintDelta = WantZiplineSprint;
@@ -361,7 +388,7 @@ void AFPAPowerArmor::TickRepair(float DeltaSeconds, const FFPASuitStats& Stats)
 	float Amount = FMath::Min(PendingRepair, Missing);
 	if (Stats.EnergyPerHealthRepaired > 0.f)
 	{
-		Amount = FMath::Min(Amount, Energy / Stats.EnergyPerHealthRepaired);
+		Amount = FMath::Min(Amount, FMath::Max(Energy - Stats.MaxEnergy * FFPAContent::RepairReserve, 0.f) / Stats.EnergyPerHealthRepaired);
 	}
 	PendingRepair = 0.f;
 	if (Amount <= 0.f)

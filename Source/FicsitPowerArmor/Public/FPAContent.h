@@ -365,4 +365,7 @@ struct FFPAContent
 
 	/** Seconds without taking damage before Auto-Repair starts healing. */
 	static constexpr float RepairDelay = 5.f;
+
+	/** Auto-Repair stops below this share of the suit's capacity, keeping energy for the modules that protect you. */
+	static constexpr float RepairReserve = 0.25f;
 };

@@ -4,6 +4,8 @@
 #include "Unlocks/FGUnlockRecipe.h"
 #include "Engine/Texture2D.h"
 #include "FGRadiationSettings.h"
+#include "FPAResearch.h"
+#include "Unlocks/FGUnlock.h"
 #include "GameFramework/DamageType.h"
 
 #define LOCTEXT_NAMESPACE "FicsitPowerArmor"
@@ -223,8 +225,9 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 	}
 	if (Defaults->RepairRate > 0.f)
 	{
-		Lines.Add(FText::Format(LOCTEXT("StatRepair", "Heals {0} health per second after {1} s without taking damage ({2} MJ per point)"),
-			FText::AsNumber(Defaults->RepairRate), FText::AsNumber(FFPAContent::RepairDelay), FText::AsNumber(Defaults->EnergyPerHealthRepaired)));
+		Lines.Add(FText::Format(LOCTEXT("StatRepair", "Heals {0} health per second after {1} s without taking damage ({2} MJ per point; only while the suit is above {3}% energy)"),
+			FText::AsNumber(Defaults->RepairRate), FText::AsNumber(FFPAContent::RepairDelay), FText::AsNumber(Defaults->EnergyPerHealthRepaired),
+			FText::AsNumber(FMath::RoundToInt(FFPAContent::RepairReserve * 100.f))));
 	}
 	if (Defaults->DrainWhileSprinting > 0.f || Defaults->EnergyPerJump > 0.f || Defaults->DrainWhileZiplining > 0.f || Defaults->bPreventsFallDamage
 		|| Defaults->bBlocksGas || Defaults->bBlocksRadiation || Defaults->ShieldEnergyPerDamage > 0.f || Defaults->RepairRate > 0.f)
@@ -298,7 +301,7 @@ UFPADesc_Module_ArmorPlating::UFPADesc_Module_ArmorPlating()
 UFPADesc_Module_GasFilter::UFPADesc_Module_GasFilter()
 {
 	bBlocksGas = true;
-	EnergyPerHazardDamage = 0.5f;
+	EnergyPerHazardDamage = 0.1f;
 	SetNameAndDescription(LOCTEXT("GasFilterName", "Gas Filter Module"),
 		LOCTEXT("GasFilterFlavor", "A powered air scrubber that keeps poison gas out of the suit. Frees your Head slot from the Gas Mask."));
 }
@@ -306,7 +309,7 @@ UFPADesc_Module_GasFilter::UFPADesc_Module_GasFilter()
 UFPADesc_Module_RadiationShielding::UFPADesc_Module_RadiationShielding()
 {
 	bBlocksRadiation = true;
-	EnergyPerHazardDamage = 0.5f;
+	EnergyPerHazardDamage = 0.1f;
 	SetNameAndDescription(LOCTEXT("RadiationShieldingName", "Radiation Shielding Module"),
 		LOCTEXT("RadiationShieldingFlavor", "An iodine-infused lining with a powered field that turns away radiation."));
 }
@@ -320,8 +323,8 @@ UFPADesc_Module_EnergyShield::UFPADesc_Module_EnergyShield()
 
 UFPADesc_Module_AutoRepair::UFPADesc_Module_AutoRepair()
 {
-	RepairRate = 2.f;
-	EnergyPerHealthRepaired = 1.f;
+	RepairRate = 1.f;
+	EnergyPerHealthRepaired = 0.5f;
 	SetNameAndDescription(LOCTEXT("AutoRepairName", "Auto-Repair Module"),
 		LOCTEXT("AutoRepairFlavor", "Medical micro-injectors that patch you up when you get a moment's rest."));
 }
@@ -653,6 +656,25 @@ void FFPAContent::InitializeDefaults()
 	{
 		UE_LOG(LogFicsitPowerArmor, Error, TEXT("Missing %s; the milestone will unlock nothing"), UnlockRecipePath);
 	}
+
+	// MAM research: speed upgrades for the suit, in their own tree that opens with the Power Armor milestone.
+	UClass* InfoOnlyUnlock = LoadClass<UFGUnlock>(nullptr, TEXT("/Game/FactoryGame/Unlocks/BP_UnlockInfoOnly.BP_UnlockInfoOnly_C"));
+	KeepAlive(InfoOnlyUnlock);
+	const TSubclassOf<UFGItemDescriptor> ModularFrame = LoadItem(TEXT("/Game/FactoryGame/Resource/Parts/ModularFrame/Desc_ModularFrame.Desc_ModularFrame_C"));
+	const TSubclassOf<UFGItemDescriptor> Motor = LoadItem(TEXT("/Game/FactoryGame/Resource/Parts/Motor/Desc_Motor.Desc_Motor_C"));
+	const TSubclassOf<UFGItemDescriptor> Quickwire = LoadItem(TEXT("/Game/FactoryGame/Resource/Parts/HighSpeedWire/Desc_HighSpeedWire.Desc_HighSpeedWire_C"));
+	GetMutableDefault<UFPAResearch_Actuators1>()->Setup({ FItemAmount(Rotor, 25), FItemAmount(Wire, 100) },
+		LoadTexture(TEXT("/Game/FactoryGame/Resource/Parts/Rotor/UI/IconDesc_Rotor_256.IconDesc_Rotor_256")), InfoOnlyUnlock);
+	GetMutableDefault<UFPAResearch_Actuators2>()->Setup({ FItemAmount(ModularFrame, 10), FItemAmount(Rotor, 25) },
+		LoadTexture(TEXT("/Game/FactoryGame/Resource/Parts/ModularFrame/UI/IconDesc_ModularFrame_256.IconDesc_ModularFrame_256")), InfoOnlyUnlock);
+	GetMutableDefault<UFPAResearch_Actuators3>()->Setup({ FItemAmount(Motor, 10), FItemAmount(Quickwire, 100) },
+		LoadTexture(TEXT("/Game/FactoryGame/Resource/Parts/Motor/UI/IconDesc_Engine_256.IconDesc_Engine_256")), InfoOnlyUnlock);
+	GetMutableDefault<UFPAResearch_ZiplineMotors>()->Setup({ FItemAmount(Rotor, 20), FItemAmount(Cable, 200) },
+		LoadTexture(TEXT("/Game/FactoryGame/Equipment/Zipline/UI/IconDesc_Zipline_256.IconDesc_Zipline_256")), InfoOnlyUnlock);
+	UClass* ResearchNodeClass = LoadClass<UFGResearchTreeNode>(nullptr, TEXT("/Game/FactoryGame/Schematics/Research/BPD_ResearchTreeNode.BPD_ResearchTreeNode_C"));
+	KeepAlive(ResearchNodeClass);
+	GetMutableDefault<UFPAResearchTree_PowerArmor>()->BuildNodes(ResearchNodeClass, LoadTexture(SchematicIconPath), UFPASchematic_PowerArmor::StaticClass());
+
 
 	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Power Armor content initialized"));
 }

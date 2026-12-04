@@ -1,5 +1,6 @@
 #include "FPAModules.h"
 #include "FPAContent.h"
+#include "FPAResearch.h"
 
 UFPAGameInstanceModule::UFPAGameInstanceModule()
 {
@@ -19,4 +20,6 @@ UFPAGameWorldModule::UFPAGameWorldModule()
 {
 	bRootModule = true;
 	mSchematics.Add(UFPASchematic_PowerArmor::StaticClass());
+	// The tree brings its research schematics along (SML registers the schematics of its nodes).
+	mResearchTrees.Add(UFPAResearchTree_PowerArmor::StaticClass());
 }
