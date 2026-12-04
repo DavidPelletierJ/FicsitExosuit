@@ -19,6 +19,19 @@ namespace
 	const TCHAR* IconBigPath = TEXT("/Game/FactoryGame/Resource/Parts/HazmatSuit/UI/IconDesc_HazmatSuit_256.IconDesc_HazmatSuit_256");
 	const TCHAR* SchematicIconPath = TEXT("/Game/FactoryGame/Buildable/Factory/TradingPost/UI/SchematicIcons/TXUI_SIcon_HazmatSuit.TXUI_SIcon_HazmatSuit");
 
+	/**
+	 * Native class defaults are created before the game closes its "disregard for GC" pool, and the garbage
+	 * collector never scans objects in that pool. So anything we hang off a CDO at runtime is invisible to GC
+	 * and would be freed on the next collection (that crashed SML on world load). Root it instead.
+	 */
+	void KeepAlive(UObject* Object)
+	{
+		if (Object && !Object->IsRooted())
+		{
+			Object->AddToRoot();
+		}
+	}
+
 	TSubclassOf<UFGItemDescriptor> LoadItem(const TCHAR* Path)
 	{
 		UClass* Class = LoadClass<UFGItemDescriptor>(nullptr, Path);
@@ -26,6 +39,7 @@ namespace
 		{
 			UE_LOG(LogFicsitPowerArmor, Error, TEXT("Missing base-game item %s"), Path);
 		}
+		KeepAlive(Class);
 		return Class;
 	}
 
@@ -36,6 +50,7 @@ namespace
 		{
 			UE_LOG(LogFicsitPowerArmor, Warning, TEXT("Missing base-game texture %s"), Path);
 		}
+		KeepAlive(Texture);
 		return Texture;
 	}
 }
@@ -133,7 +148,9 @@ void FFPAContent::InitializeDefaults()
 	// The game's own recipe-unlock Blueprint carries the HUB reward display, so use it rather than a bare C++ unlock.
 	if (UClass* UnlockClass = LoadClass<UFGUnlockRecipe>(nullptr, UnlockRecipePath))
 	{
+		KeepAlive(UnlockClass);
 		UFGUnlockRecipe* Unlock = NewObject<UFGUnlockRecipe>(Schematic, UnlockClass, TEXT("UnlockPowerArmorRecipe"));
+		KeepAlive(Unlock);
 		// The recipe list is protected and its setter is editor-only, so set it through reflection (works in shipping).
 		if (FProperty* RecipesProp = UFGUnlockRecipe::StaticClass()->FindPropertyByName(TEXT("mRecipes")))
 		{
