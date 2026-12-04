@@ -1,0 +1,104 @@
+#include "FPAHudWidget.h"
+#include "Blueprint/WidgetTree.h"
+#include "Components/CanvasPanel.h"
+#include "Components/CanvasPanelSlot.h"
+#include "Components/VerticalBox.h"
+#include "Components/VerticalBoxSlot.h"
+#include "Components/Overlay.h"
+#include "Components/OverlaySlot.h"
+#include "Components/SizeBox.h"
+#include "Components/ProgressBar.h"
+#include "Components/TextBlock.h"
+
+#define LOCTEXT_NAMESPACE "FicsitPowerArmor"
+
+namespace
+{
+	const FLinearColor FicsitOrange(0.98f, 0.40f, 0.05f, 1.f);
+	const FLinearColor LowEnergyRed(0.85f, 0.08f, 0.05f, 1.f);
+
+	void SetFontSize(UTextBlock* Text, int32 Size)
+	{
+		FSlateFontInfo Font = Text->GetFont();
+		Font.Size = Size;
+		Text->SetFont(Font);
+	}
+}
+
+TSharedRef<SWidget> UFPAHudWidget::RebuildWidget()
+{
+	// A C++-only widget has no designer tree, so fill it in before Slate builds it.
+	if (WidgetTree && !WidgetTree->RootWidget)
+	{
+		BuildLayout();
+	}
+	return Super::RebuildWidget();
+}
+
+void UFPAHudWidget::BuildLayout()
+{
+	UCanvasPanel* Root = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), TEXT("Root"));
+	WidgetTree->RootWidget = Root;
+
+	UVerticalBox* Box = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("EnergyBox"));
+	UCanvasPanelSlot* BoxSlot = Root->AddChildToCanvas(Box);
+	// Bottom left, above the health bar.
+	BoxSlot->SetAnchors(FAnchors(0.f, 1.f));
+	BoxSlot->SetAlignment(FVector2D(0.f, 1.f));
+	BoxSlot->SetPosition(FVector2D(40.f, -180.f));
+	BoxSlot->SetAutoSize(true);
+
+	UTextBlock* Label = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("EnergyLabel"));
+	Label->SetText(LOCTEXT("HudLabel", "POWER ARMOR"));
+	Label->SetColorAndOpacity(FSlateColor(FicsitOrange));
+	SetFontSize(Label, 11);
+	Label->SetShadowOffset(FVector2D(1.f, 1.f));
+	Box->AddChildToVerticalBox(Label);
+
+	USizeBox* BarSize = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass(), TEXT("EnergySize"));
+	BarSize->SetWidthOverride(240.f);
+	BarSize->SetHeightOverride(22.f);
+	if (UVerticalBoxSlot* SizeSlot = Box->AddChildToVerticalBox(BarSize))
+	{
+		SizeSlot->SetPadding(FMargin(0.f, 2.f, 0.f, 0.f));
+	}
+
+	UOverlay* Overlay = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass(), TEXT("EnergyOverlay"));
+	BarSize->AddChild(Overlay);
+
+	EnergyBar = WidgetTree->ConstructWidget<UProgressBar>(UProgressBar::StaticClass(), TEXT("EnergyBar"));
+	EnergyBar->SetFillColorAndOpacity(FicsitOrange);
+	EnergyBar->SetPercent(0.f);
+	if (UOverlaySlot* BarSlot = Overlay->AddChildToOverlay(EnergyBar))
+	{
+		BarSlot->SetHorizontalAlignment(HAlign_Fill);
+		BarSlot->SetVerticalAlignment(VAlign_Fill);
+	}
+
+	EnergyText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("EnergyText"));
+	EnergyText->SetColorAndOpacity(FSlateColor(FLinearColor::White));
+	EnergyText->SetShadowOffset(FVector2D(1.f, 1.f));
+	SetFontSize(EnergyText, 11);
+	if (UOverlaySlot* TextSlot = Overlay->AddChildToOverlay(EnergyText))
+	{
+		TextSlot->SetHorizontalAlignment(HAlign_Center);
+		TextSlot->SetVerticalAlignment(VAlign_Center);
+	}
+
+	SetVisibility(ESlateVisibility::HitTestInvisible);
+}
+
+void UFPAHudWidget::SetEnergy(float Energy, float MaxEnergy)
+{
+	if (!EnergyBar || !EnergyText)
+	{
+		return;
+	}
+	const float Fraction = MaxEnergy > 0.f ? FMath::Clamp(Energy / MaxEnergy, 0.f, 1.f) : 0.f;
+	EnergyBar->SetPercent(Fraction);
+	EnergyBar->SetFillColorAndOpacity(Fraction < 0.15f ? LowEnergyRed : FicsitOrange);
+	EnergyText->SetText(FText::Format(LOCTEXT("HudEnergy", "{0} / {1} MJ"),
+		FText::AsNumber(FMath::FloorToInt(Energy)), FText::AsNumber(FMath::RoundToInt(MaxEnergy))));
+}
+
+#undef LOCTEXT_NAMESPACE
