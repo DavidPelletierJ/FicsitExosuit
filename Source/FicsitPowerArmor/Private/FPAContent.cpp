@@ -3,6 +3,8 @@
 #include "FicsitPowerArmorModule.h"
 #include "Unlocks/FGUnlockRecipe.h"
 #include "Engine/Texture2D.h"
+#include "FGRadiationSettings.h"
+#include "GameFramework/DamageType.h"
 
 #define LOCTEXT_NAMESPACE "FicsitPowerArmor"
 
@@ -26,6 +28,15 @@ namespace
 		TEXT("/Game/FactoryGame/Resource/RawResources/Coal/Desc_Coal.Desc_Coal_C"),
 	};
 	TArray<TSubclassOf<UFGItemDescriptor>> GeneratorFuels;
+	const TCHAR* GasDamageTypePaths[] = {
+		TEXT("/Game/FactoryGame/-Shared/Blueprint/DamageTypes/BP_PointDamageType_Gas.BP_PointDamageType_Gas_C"),
+		TEXT("/Game/FactoryGame/-Shared/Blueprint/DamageTypes/BP_RadialDamageType_Gas.BP_RadialDamageType_Gas_C"),
+	};
+	TArray<TSubclassOf<UDamageType>> GasDamageTypes;
+	TSubclassOf<UDamageType> RadiationDamageType;
+	const TCHAR* FilterPath = TEXT("/Game/FactoryGame/Resource/Parts/Filter/Desc_Filter.Desc_Filter_C");
+	const TCHAR* IodineFilterPath = TEXT("/Game/FactoryGame/Resource/Parts/IodineInfusedFilter/Desc_HazmatFilter.Desc_HazmatFilter_C");
+	const TCHAR* InhalerPath = TEXT("/Game/FactoryGame/Resource/Equipment/Medkit/Desc_Medkit.Desc_Medkit_C");
 	// Placeholder art until the mod has its own icons.
 	const TCHAR* ArmorIconSmallPath = TEXT("/Game/FactoryGame/Resource/Parts/HazmatSuit/UI/IconDesc_HazmatSuit_64.IconDesc_HazmatSuit_64");
 	const TCHAR* ArmorIconBigPath = TEXT("/Game/FactoryGame/Resource/Parts/HazmatSuit/UI/IconDesc_HazmatSuit_256.IconDesc_HazmatSuit_256");
@@ -193,7 +204,30 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 	{
 		Lines.Add(FText::Format(LOCTEXT("StatFall", "No fall damage (uses {0} MJ per hard landing)"), FText::AsNumber(Defaults->EnergyPerFallBlocked)));
 	}
-	if (Defaults->DrainWhileSprinting > 0.f || Defaults->EnergyPerJump > 0.f || Defaults->DrainWhileZiplining > 0.f || Defaults->bPreventsFallDamage)
+	if (Defaults->DamageReduction != 0.f)
+	{
+		Lines.Add(FText::Format(LOCTEXT("StatArmor", "{0}% damage from attacks and hits (no energy needed; plates stack up to {1}%)"),
+			FormatSigned(-Defaults->DamageReduction * 100.f, 0), FText::AsNumber(FMath::RoundToInt(FFPAContent::MaxDamageReduction * 100.f))));
+	}
+	if (Defaults->bBlocksGas)
+	{
+		Lines.Add(FText::Format(LOCTEXT("StatGas", "Blocks poison gas damage (uses {0} MJ per point blocked)"), FText::AsNumber(Defaults->EnergyPerHazardDamage)));
+	}
+	if (Defaults->bBlocksRadiation)
+	{
+		Lines.Add(FText::Format(LOCTEXT("StatRadiation", "Blocks radiation damage (uses {0} MJ per point blocked)"), FText::AsNumber(Defaults->EnergyPerHazardDamage)));
+	}
+	if (Defaults->ShieldEnergyPerDamage > 0.f)
+	{
+		Lines.Add(FText::Format(LOCTEXT("StatShield", "Absorbs damage from attacks and hits with suit energy ({0} MJ per point)"), FText::AsNumber(Defaults->ShieldEnergyPerDamage)));
+	}
+	if (Defaults->RepairRate > 0.f)
+	{
+		Lines.Add(FText::Format(LOCTEXT("StatRepair", "Heals {0} health per second after {1} s without taking damage ({2} MJ per point)"),
+			FText::AsNumber(Defaults->RepairRate), FText::AsNumber(FFPAContent::RepairDelay), FText::AsNumber(Defaults->EnergyPerHealthRepaired)));
+	}
+	if (Defaults->DrainWhileSprinting > 0.f || Defaults->EnergyPerJump > 0.f || Defaults->DrainWhileZiplining > 0.f || Defaults->bPreventsFallDamage
+		|| Defaults->bBlocksGas || Defaults->bBlocksRadiation || Defaults->ShieldEnergyPerDamage > 0.f || Defaults->RepairRate > 0.f)
 	{
 		Lines.Add(LOCTEXT("StatNeedsPower", "Does nothing while the suit is out of energy"));
 	}
@@ -252,6 +286,44 @@ UFPADesc_Module_FallDampeners::UFPADesc_Module_FallDampeners()
 	EnergyPerFallBlocked = 5.f;
 	SetNameAndDescription(LOCTEXT("FallDampenersName", "Fall Dampeners Module"),
 		LOCTEXT("FallDampenersFlavor", "Shock absorbers in the suit's legs soak up hard landings."));
+}
+
+UFPADesc_Module_ArmorPlating::UFPADesc_Module_ArmorPlating()
+{
+	DamageReduction = 0.2f;
+	SetNameAndDescription(LOCTEXT("ArmorPlatingName", "Armor Plating Module"),
+		LOCTEXT("ArmorPlatingFlavor", "Reinforced plates bolted over the suit's vital areas."));
+}
+
+UFPADesc_Module_GasFilter::UFPADesc_Module_GasFilter()
+{
+	bBlocksGas = true;
+	EnergyPerHazardDamage = 0.5f;
+	SetNameAndDescription(LOCTEXT("GasFilterName", "Gas Filter Module"),
+		LOCTEXT("GasFilterFlavor", "A powered air scrubber that keeps poison gas out of the suit. Frees your Head slot from the Gas Mask."));
+}
+
+UFPADesc_Module_RadiationShielding::UFPADesc_Module_RadiationShielding()
+{
+	bBlocksRadiation = true;
+	EnergyPerHazardDamage = 0.5f;
+	SetNameAndDescription(LOCTEXT("RadiationShieldingName", "Radiation Shielding Module"),
+		LOCTEXT("RadiationShieldingFlavor", "An iodine-infused lining with a powered field that turns away radiation."));
+}
+
+UFPADesc_Module_EnergyShield::UFPADesc_Module_EnergyShield()
+{
+	ShieldEnergyPerDamage = 2.f;
+	SetNameAndDescription(LOCTEXT("EnergyShieldName", "Energy Shield Module"),
+		LOCTEXT("EnergyShieldFlavor", "Projects a thin field around the suit that soaks up hits with stored energy."));
+}
+
+UFPADesc_Module_AutoRepair::UFPADesc_Module_AutoRepair()
+{
+	RepairRate = 2.f;
+	EnergyPerHealthRepaired = 1.f;
+	SetNameAndDescription(LOCTEXT("AutoRepairName", "Auto-Repair Module"),
+		LOCTEXT("AutoRepairFlavor", "Medical micro-injectors that patch you up when you get a moment's rest."));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -321,6 +393,36 @@ UFPARecipe_Module_FallDampeners::UFPARecipe_Module_FallDampeners()
 	mManufactoringDuration = 6.f;
 }
 
+UFPARecipe_Module_ArmorPlating::UFPARecipe_Module_ArmorPlating()
+{
+	SetProduct(UFPADesc_Module_ArmorPlating::StaticClass());
+	mManufactoringDuration = 8.f;
+}
+
+UFPARecipe_Module_GasFilter::UFPARecipe_Module_GasFilter()
+{
+	SetProduct(UFPADesc_Module_GasFilter::StaticClass());
+	mManufactoringDuration = 8.f;
+}
+
+UFPARecipe_Module_RadiationShielding::UFPARecipe_Module_RadiationShielding()
+{
+	SetProduct(UFPADesc_Module_RadiationShielding::StaticClass());
+	mManufactoringDuration = 8.f;
+}
+
+UFPARecipe_Module_EnergyShield::UFPARecipe_Module_EnergyShield()
+{
+	SetProduct(UFPADesc_Module_EnergyShield::StaticClass());
+	mManufactoringDuration = 8.f;
+}
+
+UFPARecipe_Module_AutoRepair::UFPARecipe_Module_AutoRepair()
+{
+	SetProduct(UFPADesc_Module_AutoRepair::StaticClass());
+	mManufactoringDuration = 8.f;
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Milestone
 
@@ -360,6 +462,16 @@ const TArray<TSubclassOf<UFGItemDescriptor>>& FFPAContent::GetGeneratorFuels()
 	return GeneratorFuels;
 }
 
+const TArray<TSubclassOf<UDamageType>>& FFPAContent::GetGasDamageTypes()
+{
+	return GasDamageTypes;
+}
+
+TSubclassOf<UDamageType> FFPAContent::GetRadiationDamageType()
+{
+	return RadiationDamageType;
+}
+
 void FFPAContent::InitializeDefaults()
 {
 	static bool bDone = false;
@@ -391,6 +503,18 @@ void FFPAContent::InitializeDefaults()
 	SetModuleIcons(GetMutableDefault<UFPADesc_Module_JumpBoosters>(), TEXT("Equipment/JumpingStilts"), TEXT("SprintingStilts"));
 	SetModuleIcons(GetMutableDefault<UFPADesc_Module_ZiplineAccelerator>(), TEXT("Equipment/Zipline"), TEXT("Zipline"));
 	SetModuleIcons(GetMutableDefault<UFPADesc_Module_FallDampeners>(), TEXT("Resource/Parts/ModularFrame"), TEXT("ModularFrame"));
+
+	// Single-texture placeholders (the game uses its 256 px icon as both small and big icon for these items).
+	auto SetModuleIcon = [](UFPAModuleDescriptor* Module, const TCHAR* Path)
+	{
+		UTexture2D* Texture = LoadTexture(Path);
+		Module->SetIcons(Texture, Texture);
+	};
+	SetModuleIcon(GetMutableDefault<UFPADesc_Module_ArmorPlating>(), TEXT("/Game/FactoryGame/Resource/Parts/IronPlateReinforced/UI/IconDesc_ReinforcedIronPlates_256.IconDesc_ReinforcedIronPlates_256"));
+	SetModuleIcon(GetMutableDefault<UFPADesc_Module_GasFilter>(), TEXT("/Game/FactoryGame/Resource/Parts/Filter/UI/IconDesc_GasMaskFilter_256.IconDesc_GasMaskFilter_256"));
+	SetModuleIcon(GetMutableDefault<UFPADesc_Module_RadiationShielding>(), TEXT("/Game/FactoryGame/Resource/Parts/IodineInfusedFilter/UI/IconDesc_HazmatFilter_256.IconDesc_HazmatFilter_256"));
+	SetModuleIcon(GetMutableDefault<UFPADesc_Module_EnergyShield>(), TEXT("/Game/FactoryGame/Resource/Parts/Stator/UI/IconDesc_Stator_256.IconDesc_Stator_256"));
+	SetModuleIcon(GetMutableDefault<UFPADesc_Module_AutoRepair>(), TEXT("/Game/FactoryGame/Resource/Equipment/Medkit/UI/Inhaler_256.Inhaler_256"));
 
 	const TSubclassOf<UFGItemDescriptor> Screw = LoadItem(ScrewPath);
 
@@ -439,6 +563,54 @@ void FFPAContent::InitializeDefaults()
 		FItemAmount(Screw, 50),
 	});
 
+	const TSubclassOf<UFGItemDescriptor> GasMaskFilter = LoadItem(FilterPath);
+	const TSubclassOf<UFGItemDescriptor> IodineFilter = LoadItem(IodineFilterPath);
+	const TSubclassOf<UFGItemDescriptor> Inhaler = LoadItem(InhalerPath);
+	GetMutableDefault<UFPARecipe_Module_ArmorPlating>()->SetIngredients({
+		FItemAmount(ReinforcedPlate, 8),
+		FItemAmount(Screw, 60),
+	});
+	GetMutableDefault<UFPARecipe_Module_GasFilter>()->SetIngredients({
+		FItemAmount(GasMaskFilter, 5),
+		FItemAmount(ReinforcedPlate, 2),
+		FItemAmount(Wire, 20),
+	});
+	GetMutableDefault<UFPARecipe_Module_RadiationShielding>()->SetIngredients({
+		FItemAmount(IodineFilter, 5),
+		FItemAmount(ReinforcedPlate, 4),
+	});
+	GetMutableDefault<UFPARecipe_Module_EnergyShield>()->SetIngredients({
+		FItemAmount(ReinforcedPlate, 4),
+		FItemAmount(Rotor, 6),
+		FItemAmount(Cable, 40),
+	});
+	GetMutableDefault<UFPARecipe_Module_AutoRepair>()->SetIngredients({
+		FItemAmount(Inhaler, 5),
+		FItemAmount(Rotor, 2),
+		FItemAmount(Wire, 20),
+	});
+
+	// What the protection modules block: the Gas Mask's gas damage types, and the radiation settings' damage type.
+	GasDamageTypes.Reset();
+	for (const TCHAR* GasPath : GasDamageTypePaths)
+	{
+		if (UClass* GasType = LoadClass<UDamageType>(nullptr, GasPath))
+		{
+			KeepAlive(GasType);
+			GasDamageTypes.Add(GasType);
+		}
+		else
+		{
+			UE_LOG(LogFicsitPowerArmor, Error, TEXT("Missing gas damage type %s"), GasPath);
+		}
+	}
+	RadiationDamageType = GetDefault<UFGRadiationSettings>()->mRadiationDamageType.LoadSynchronous();
+	KeepAlive(RadiationDamageType);
+	if (!RadiationDamageType)
+	{
+		UE_LOG(LogFicsitPowerArmor, Error, TEXT("Radiation damage type not found; Radiation Shielding will not work"));
+	}
+
 	UFPASchematic_PowerArmor* Schematic = GetMutableDefault<UFPASchematic_PowerArmor>();
 	Schematic->SetCostAndIcon({
 		FItemAmount(ReinforcedPlate, 100),
@@ -464,6 +636,11 @@ void FFPAContent::InitializeDefaults()
 				UFPARecipe_Module_JumpBoosters::StaticClass(),
 				UFPARecipe_Module_ZiplineAccelerator::StaticClass(),
 				UFPARecipe_Module_FallDampeners::StaticClass(),
+				UFPARecipe_Module_ArmorPlating::StaticClass(),
+				UFPARecipe_Module_GasFilter::StaticClass(),
+				UFPARecipe_Module_RadiationShielding::StaticClass(),
+				UFPARecipe_Module_EnergyShield::StaticClass(),
+				UFPARecipe_Module_AutoRepair::StaticClass(),
 			};
 		}
 		else

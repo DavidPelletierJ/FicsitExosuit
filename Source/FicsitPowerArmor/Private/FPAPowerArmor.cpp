@@ -7,6 +7,8 @@
 #include "FGCharacterMovementComponent.h"
 #include "FGInventoryComponent.h"
 #include "FGDynamicStruct.h"
+#include "FGHealthComponent.h"
+#include "DamageTypes/FGDamageType.h"
 #include "Net/UnrealNetwork.h"
 #include "Components/SceneComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -57,9 +59,33 @@ FFPASuitStats AFPAPowerArmor::GetStats() const
 			Stats.bPreventsFallDamage |= Defaults->bPreventsFallDamage;
 			Stats.EnergyPerFallBlocked = Defaults->bPreventsFallDamage
 				? FMath::Max(Stats.EnergyPerFallBlocked, Defaults->EnergyPerFallBlocked) : Stats.EnergyPerFallBlocked;
+			Stats.DamageReduction += Defaults->DamageReduction;
+			// A second filter or shield adds nothing: keep the cheapest one's cost.
+			auto Cheapest = [](bool bHave, float Current, float Candidate) { return bHave ? FMath::Min(Current, Candidate) : Candidate; };
+			if (Defaults->bBlocksGas)
+			{
+				Stats.GasEnergyPerDamage = Cheapest(Stats.bBlocksGas, Stats.GasEnergyPerDamage, Defaults->EnergyPerHazardDamage);
+				Stats.bBlocksGas = true;
+			}
+			if (Defaults->bBlocksRadiation)
+			{
+				Stats.RadiationEnergyPerDamage = Cheapest(Stats.bBlocksRadiation, Stats.RadiationEnergyPerDamage, Defaults->EnergyPerHazardDamage);
+				Stats.bBlocksRadiation = true;
+			}
+			if (Defaults->ShieldEnergyPerDamage > 0.f)
+			{
+				Stats.ShieldEnergyPerDamage = Cheapest(Stats.ShieldEnergyPerDamage > 0.f, Stats.ShieldEnergyPerDamage, Defaults->ShieldEnergyPerDamage);
+			}
+			if (Defaults->RepairRate > 0.f)
+			{
+				Stats.EnergyPerHealthRepaired = Stats.RepairRate > 0.f
+					? FMath::Max(Stats.EnergyPerHealthRepaired, Defaults->EnergyPerHealthRepaired) : Defaults->EnergyPerHealthRepaired;
+				Stats.RepairRate += Defaults->RepairRate;
+			}
 		}
 	}
 	Stats.MaxEnergy = FMath::Max(Stats.MaxEnergy, 0.f);
+	Stats.DamageReduction = FMath::Clamp(Stats.DamageReduction, 0.f, FFPAContent::MaxDamageReduction);
 	return Stats;
 }
 
@@ -77,6 +103,20 @@ void AFPAPowerArmor::Tick(float DeltaSeconds)
 	if (HasAuthority() && IsEquipped())
 	{
 		TickEnergy(DeltaSeconds, Stats);
+		TickRepair(DeltaSeconds, Stats);
+
+		// One line every few seconds while the protection modules are doing something, to check them from the log.
+		TimeSinceReport += DeltaSeconds;
+		if (TimeSinceReport >= 5.f)
+		{
+			TimeSinceReport = 0.f;
+			if (ReportArmor + ReportGas + ReportRadiation + ReportShield + ReportRepair > 0.f)
+			{
+				UE_LOG(LogFicsitPowerArmor, Log, TEXT("Protection (last 5 s): plating %.1f, gas %.1f, radiation %.1f, shield %.1f blocked; repaired %.1f; energy %.1f MJ"),
+					ReportArmor, ReportGas, ReportRadiation, ReportShield, ReportRepair, Energy);
+				ReportArmor = ReportGas = ReportRadiation = ReportShield = ReportRepair = 0.f;
+			}
+		}
 
 		TimeSinceFlush += DeltaSeconds;
 		if (TimeSinceFlush >= 10.f)
@@ -231,16 +271,106 @@ float AFPAPowerArmor::AdjustDamage_Implementation(const float DamageAmount, cons
 		return Damage;
 	}
 
+	// Some damage (like falling out of the world) is meant to always get through.
+	if (const UFGDamageType* FGDamageType = Cast<UFGDamageType>(DamageType); FGDamageType && FGDamageType->mPlayerIsAlwaysVulnerable)
+	{
+		return Damage;
+	}
+
 	const FFPASuitStats Stats = GetStats();
 	const AFGCharacterPlayer* Wearer = GetInstigatorCharacter();
-	if (Stats.bPreventsFallDamage && Wearer && Wearer->GetFallDamageDamageType()
-		&& DamageType->IsA(Wearer->GetFallDamageDamageType()) && Energy >= Stats.EnergyPerFallBlocked)
+	const bool bPowered = bModulesOnline;
+	float Absorbed = 0.f;
+
+	if (Wearer && Wearer->GetFallDamageDamageType() && DamageType->IsA(Wearer->GetFallDamageDamageType()))
 	{
-		Energy -= Stats.EnergyPerFallBlocked;
-		UE_LOG(LogFicsitPowerArmor, Log, TEXT("Fall Dampeners blocked %.0f fall damage"), Damage);
-		return 0.f;
+		if (Stats.bPreventsFallDamage && bPowered && Energy >= Stats.EnergyPerFallBlocked)
+		{
+			Energy -= Stats.EnergyPerFallBlocked;
+			UE_LOG(LogFicsitPowerArmor, Log, TEXT("Fall Dampeners blocked %.0f fall damage"), Damage);
+			return 0.f;
+		}
+	}
+	else if (FFPAContent::GetGasDamageTypes().ContainsByPredicate([DamageType](const TSubclassOf<UDamageType>& Gas) { return DamageType->IsA(Gas); }))
+	{
+		if (Stats.bBlocksGas && bPowered)
+		{
+			Damage = AbsorbWithEnergy(Damage, Stats.GasEnergyPerDamage, Absorbed);
+			ReportGas += Absorbed;
+		}
+	}
+	else if (FFPAContent::GetRadiationDamageType() && DamageType->IsA(FFPAContent::GetRadiationDamageType()))
+	{
+		if (Stats.bBlocksRadiation && bPowered)
+		{
+			Damage = AbsorbWithEnergy(Damage, Stats.RadiationEnergyPerDamage, Absorbed);
+			ReportRadiation += Absorbed;
+		}
+	}
+	else
+	{
+		// Attacks and other hits: plating first (free), then the shield pays for the rest with energy.
+		const float Reduced = Damage * Stats.DamageReduction;
+		Damage -= Reduced;
+		ReportArmor += Reduced;
+		if (Stats.ShieldEnergyPerDamage > 0.f && bPowered)
+		{
+			Damage = AbsorbWithEnergy(Damage, Stats.ShieldEnergyPerDamage, Absorbed);
+			ReportShield += Absorbed;
+		}
+	}
+
+	if (Damage > 0.f && GetWorld())
+	{
+		LastDamageTime = GetWorld()->GetTimeSeconds();
+		PendingRepair = 0.f;
 	}
 	return Damage;
+}
+
+float AFPAPowerArmor::AbsorbWithEnergy(float Damage, float CostPerPoint, float& OutAbsorbed)
+{
+	OutAbsorbed = CostPerPoint > 0.f ? FMath::Min(Damage, Energy / CostPerPoint) : Damage;
+	OutAbsorbed = FMath::Max(OutAbsorbed, 0.f);
+	Energy = FMath::Max(Energy - OutAbsorbed * CostPerPoint, 0.f);
+	return Damage - OutAbsorbed;
+}
+
+void AFPAPowerArmor::TickRepair(float DeltaSeconds, const FFPASuitStats& Stats)
+{
+	const AFGCharacterPlayer* Wearer = GetInstigatorCharacter();
+	UFGHealthComponent* Health = Wearer ? Wearer->GetHealthComponent() : nullptr;
+	const UWorld* World = GetWorld();
+	if (Stats.RepairRate <= 0.f || !bModulesOnline || !Health || !World || Health->IsDead()
+		|| World->GetTimeSeconds() - LastDamageTime < FFPAContent::RepairDelay)
+	{
+		PendingRepair = 0.f;
+		return;
+	}
+	const float Missing = Health->GetMaxHealth() - Health->GetCurrentHealth();
+	if (Missing <= 0.01f)
+	{
+		PendingRepair = 0.f;
+		return;
+	}
+	PendingRepair += Stats.RepairRate * DeltaSeconds;
+	if (PendingRepair < 1.f && PendingRepair < Missing)
+	{
+		return;
+	}
+	float Amount = FMath::Min(PendingRepair, Missing);
+	if (Stats.EnergyPerHealthRepaired > 0.f)
+	{
+		Amount = FMath::Min(Amount, Energy / Stats.EnergyPerHealthRepaired);
+	}
+	PendingRepair = 0.f;
+	if (Amount <= 0.f)
+	{
+		return;
+	}
+	Energy = FMath::Max(Energy - Amount * Stats.EnergyPerHealthRepaired, 0.f);
+	Health->Heal(Amount);
+	ReportRepair += Amount;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

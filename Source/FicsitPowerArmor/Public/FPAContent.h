@@ -80,6 +80,34 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
 	float EnergyPerFallBlocked = 0.f;
 
+	/** Share of damage from attacks and other hits taken off, without using energy (0.2 = 20%). Stacks up to a cap. */
+	UPROPERTY(EditDefaultsOnly, Category = "Module|Protection")
+	float DamageReduction = 0.f;
+
+	/** Blocks poison gas damage, the way the Gas Mask does. */
+	UPROPERTY(EditDefaultsOnly, Category = "Module|Protection")
+	bool bBlocksGas = false;
+
+	/** Blocks radiation damage. */
+	UPROPERTY(EditDefaultsOnly, Category = "Module|Protection")
+	bool bBlocksRadiation = false;
+
+	/** MJ per point of gas or radiation damage blocked. */
+	UPROPERTY(EditDefaultsOnly, Category = "Module|Protection")
+	float EnergyPerHazardDamage = 0.f;
+
+	/** Energy shield: MJ per point of damage absorbed (0 = not a shield). */
+	UPROPERTY(EditDefaultsOnly, Category = "Module|Protection")
+	float ShieldEnergyPerDamage = 0.f;
+
+	/** Health restored per second once the wearer has gone a few seconds without taking damage. */
+	UPROPERTY(EditDefaultsOnly, Category = "Module|Protection")
+	float RepairRate = 0.f;
+
+	/** MJ per point of health restored. */
+	UPROPERTY(EditDefaultsOnly, Category = "Module|Protection")
+	float EnergyPerHealthRepaired = 0.f;
+
 	/** One line per stat, e.g. "+100 MJ capacity". */
 	static FText GetStatsText(TSubclassOf<UFPAModuleDescriptor> Module);
 	static FText GetStatsTextFor(const UFPAModuleDescriptor* Module);
@@ -143,6 +171,46 @@ class FICSITPOWERARMOR_API UFPADesc_Module_FallDampeners : public UFPAModuleDesc
 	GENERATED_BODY()
 public:
 	UFPADesc_Module_FallDampeners();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPADesc_Module_ArmorPlating : public UFPAModuleDescriptor
+{
+	GENERATED_BODY()
+public:
+	UFPADesc_Module_ArmorPlating();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPADesc_Module_GasFilter : public UFPAModuleDescriptor
+{
+	GENERATED_BODY()
+public:
+	UFPADesc_Module_GasFilter();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPADesc_Module_RadiationShielding : public UFPAModuleDescriptor
+{
+	GENERATED_BODY()
+public:
+	UFPADesc_Module_RadiationShielding();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPADesc_Module_EnergyShield : public UFPAModuleDescriptor
+{
+	GENERATED_BODY()
+public:
+	UFPADesc_Module_EnergyShield();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPADesc_Module_AutoRepair : public UFPAModuleDescriptor
+{
+	GENERATED_BODY()
+public:
+	UFPADesc_Module_AutoRepair();
 };
 
 /** Base for the mod's Equipment Workshop recipes. Subclasses set the product; ingredients are filled in at startup. */
@@ -221,6 +289,46 @@ public:
 	UFPARecipe_Module_FallDampeners();
 };
 
+UCLASS()
+class FICSITPOWERARMOR_API UFPARecipe_Module_ArmorPlating : public UFPARecipeBase
+{
+	GENERATED_BODY()
+public:
+	UFPARecipe_Module_ArmorPlating();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPARecipe_Module_GasFilter : public UFPARecipeBase
+{
+	GENERATED_BODY()
+public:
+	UFPARecipe_Module_GasFilter();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPARecipe_Module_RadiationShielding : public UFPARecipeBase
+{
+	GENERATED_BODY()
+public:
+	UFPARecipe_Module_RadiationShielding();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPARecipe_Module_EnergyShield : public UFPARecipeBase
+{
+	GENERATED_BODY()
+public:
+	UFPARecipe_Module_EnergyShield();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPARecipe_Module_AutoRepair : public UFPARecipeBase
+{
+	GENERATED_BODY()
+public:
+	UFPARecipe_Module_AutoRepair();
+};
+
 /** HUB milestone that unlocks the Power Armor and its first modules. */
 UCLASS()
 class FICSITPOWERARMOR_API UFPASchematic_PowerArmor : public UFGSchematic
@@ -243,6 +351,18 @@ struct FFPAContent
 	/** Items the Fuel Generator module may burn, in the order it uses them up. Filled in by InitializeDefaults. */
 	static const TArray<TSubclassOf<UFGItemDescriptor>>& GetGeneratorFuels();
 
+	/** Damage types the Gas Filter blocks (the Gas Mask's list). Filled in by InitializeDefaults. */
+	static const TArray<TSubclassOf<UDamageType>>& GetGasDamageTypes();
+
+	/** The damage type radiation deals, or null. Filled in by InitializeDefaults. */
+	static TSubclassOf<UDamageType> GetRadiationDamageType();
+
 	/** Share of a fuel item's energy value the Fuel Generator turns into suit energy. */
 	static constexpr float GeneratorEfficiency = 0.5f;
+
+	/** Most damage Armor Plating can take off, however many plates are installed. */
+	static constexpr float MaxDamageReduction = 0.6f;
+
+	/** Seconds without taking damage before Auto-Repair starts healing. */
+	static constexpr float RepairDelay = 5.f;
 };

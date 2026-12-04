@@ -50,6 +50,15 @@ struct FICSITPOWERARMOR_API FFPASuitStats
 	float DrainWhileZiplining = 0.f;
 	bool bPreventsFallDamage = false;
 	float EnergyPerFallBlocked = 0.f;
+	float DamageReduction = 0.f;
+	bool bBlocksGas = false;
+	float GasEnergyPerDamage = 0.f;
+	bool bBlocksRadiation = false;
+	float RadiationEnergyPerDamage = 0.f;
+	/** 0 = no shield. */
+	float ShieldEnergyPerDamage = 0.f;
+	float RepairRate = 0.f;
+	float EnergyPerHealthRepaired = 0.f;
 };
 
 /**
@@ -172,6 +181,22 @@ private:
 
 	/** Last jump time seen on the movement component, to charge Jump Boosters once per jump. */
 	float LastSeenJumpTime = -1.f;
+
+	/** Server: takes up to Damage points off using suit energy at CostPerPoint MJ each. Returns what is left. */
+	float AbsorbWithEnergy(float Damage, float CostPerPoint, float& OutAbsorbed);
+
+	/** Server: Auto-Repair healing for this frame. */
+	void TickRepair(float DeltaSeconds, const FFPASuitStats& Stats);
+
+	/** Server: world time the wearer last lost health, for the Auto-Repair delay. */
+	float LastDamageTime = -1000.f;
+
+	/** Server: healing earned but not yet applied (applied in whole points, so the heal isn't sent every frame). */
+	float PendingRepair = 0.f;
+
+	/** Server: what the protection modules did since the last log line. */
+	float ReportArmor = 0.f, ReportGas = 0.f, ReportRadiation = 0.f, ReportShield = 0.f, ReportRepair = 0.f;
+	float TimeSinceReport = 0.f;
 
 	/** Whether powered module effects are on (see the hysteresis in Tick). */
 	bool bModulesOnline = true;

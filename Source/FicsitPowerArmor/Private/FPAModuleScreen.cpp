@@ -330,6 +330,32 @@ void UFPAModuleScreen::Refresh(bool bForce)
 			: LOCTEXT("GeneratorIdle", "Fuel Generator: idle (suit full, or no Leaves, Mycelia, Wood, Biomass, Solid Biofuel or Coal in your inventory)");
 		StatsLine = FText::Format(LOCTEXT("StatsWithGenerator", "{0}\n{1}"), StatsLine, GeneratorLine);
 	}
+	TArray<FText> Protection;
+	if (Stats.DamageReduction > 0.f)
+	{
+		Protection.Add(FText::Format(LOCTEXT("ProtArmor", "plating -{0}% damage"), FormatNumber(Stats.DamageReduction * 100.f, 0)));
+	}
+	if (Stats.bBlocksGas)
+	{
+		Protection.Add(LOCTEXT("ProtGas", "gas"));
+	}
+	if (Stats.bBlocksRadiation)
+	{
+		Protection.Add(LOCTEXT("ProtRadiation", "radiation"));
+	}
+	if (Stats.ShieldEnergyPerDamage > 0.f)
+	{
+		Protection.Add(LOCTEXT("ProtShield", "energy shield"));
+	}
+	if (Stats.RepairRate > 0.f)
+	{
+		Protection.Add(FText::Format(LOCTEXT("ProtRepair", "auto-repair {0} HP/s"), FormatNumber(Stats.RepairRate, 1)));
+	}
+	if (Protection.Num() > 0)
+	{
+		StatsLine = FText::Format(LOCTEXT("StatsWithProtection", "{0}\nProtection: {1}"), StatsLine,
+			FText::Join(FText::FromString(TEXT(", ")), Protection));
+	}
 	StatsText->SetText(StatsLine);
 
 	const FString Signature = MakeSignature();
