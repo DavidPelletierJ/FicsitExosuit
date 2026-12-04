@@ -67,9 +67,9 @@ public:
 
 	FFPAResearchEffect Effect;
 
-	/** Where the node sits in the MAM tree (column, row), and the research that must be done first. */
+	/** Where the node sits in the MAM tree (column, row; odd columns sit half a row higher), and the research that must be done first. */
 	FIntPoint TreeCoordinates = FIntPoint::ZeroValue;
-	TSubclassOf<UFPAResearchSchematic> Parent;
+	TArray<TSubclassOf<UFPAResearchSchematic>> Parents;
 
 	/** Fills in cost, icon, the reward card and the dependency on the parent from the table. Called at startup. */
 	void Setup(UClass* InfoUnlockClass);

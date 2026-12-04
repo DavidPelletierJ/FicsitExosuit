@@ -145,7 +145,7 @@ namespace
 		FText Name;
 		FText Flavor;
 		FIntPoint Coordinates;    // column, row in the MAM tree
-		const TCHAR* ParentName;  // class name of the research needed first, or null
+		TArray<const TCHAR*> ParentNames;  // class names of the research needed first (all of them)
 		float Seconds;
 		TArray<FResearchCost> Cost;
 		const TCHAR* Icon;
@@ -178,77 +178,77 @@ namespace
 		static const TArray<FResearchDef> Defs = {
 			// Suit power
 			{ TEXT("FPAResearch_PowerCell1"), LOCTEXT("RPowerCell1", "Suit Power Cell Mk.1"), LOCTEXT("RPowerCell1F", "A bigger cell in the suit itself."),
-				{0, 0}, nullptr, 60.f, {{ReinforcedPlate, 20}, {Wire, 100}}, ResearchIcons::Battery, Fx(&E::BaseCapacity, 50.f) },
+				{3, 0}, {}, 60.f, {{ReinforcedPlate, 20}, {Wire, 100}}, ResearchIcons::Battery, Fx(&E::BaseCapacity, 50.f) },
 			{ TEXT("FPAResearch_Charger1"), LOCTEXT("RCharger1", "Suit Charger Mk.1"), LOCTEXT("RCharger1F", "Better induction coils for the suit's built-in charger."),
-				{0, 1}, TEXT("FPAResearch_PowerCell1"), 90.f, {{Rotor, 25}, {Cable, 100}}, ResearchIcons::Connector, Fx(&E::BaseRecharge, 0.25f) },
+				{2, 0}, {TEXT("FPAResearch_PowerCell1")}, 90.f, {{Rotor, 25}, {Cable, 100}}, ResearchIcons::Connector, Fx(&E::BaseRecharge, 0.25f) },
 			{ TEXT("FPAResearch_PowerCell2"), LOCTEXT("RPowerCell2", "Suit Power Cell Mk.2"), LOCTEXT("RPowerCell2F", "Layered cells packed into the suit's frame."),
-				{0, 2}, TEXT("FPAResearch_Charger1"), 120.f, {{ModularFrame, 10}, {SteelBeam, 30}}, ResearchIcons::Battery, Fx(&E::BaseCapacity, 100.f) },
+				{1, 1}, {TEXT("FPAResearch_Charger1")}, 120.f, {{ModularFrame, 10}, {SteelBeam, 30}}, ResearchIcons::Battery, Fx(&E::BaseCapacity, 100.f) },
 			{ TEXT("FPAResearch_Charger2"), LOCTEXT("RCharger2", "Suit Charger Mk.2"), LOCTEXT("RCharger2F", "A stator-driven charger that keeps up with heavy use."),
-				{0, 3}, TEXT("FPAResearch_PowerCell2"), 180.f, {{Stator, 10}, {CircuitBoard, 20}}, ResearchIcons::Stator, Fx(&E::BaseRecharge, 0.5f) },
+				{1, 2}, {TEXT("FPAResearch_PowerCell2")}, 180.f, {{Stator, 10}, {CircuitBoard, 20}}, ResearchIcons::Stator, Fx(&E::BaseRecharge, 0.5f) },
 			{ TEXT("FPAResearch_Efficiency1"), LOCTEXT("REfficiency1", "Power Management Mk.1"), LOCTEXT("REfficiency1F", "Smarter power routing between the suit's modules."),
-				{0, 4}, TEXT("FPAResearch_Charger2"), 240.f, {{Computer, 5}, {Quickwire, 100}}, ResearchIcons::Computer, Fx(&E::EnergyCostReduction, 0.15f) },
+				{1, 3}, {TEXT("FPAResearch_Charger2"), TEXT("FPAResearch_CapacitorCoils")}, 240.f, {{Computer, 5}, {Quickwire, 100}}, ResearchIcons::Computer, Fx(&E::EnergyCostReduction, 0.15f) },
 			{ TEXT("FPAResearch_Efficiency2"), LOCTEXT("REfficiency2", "Power Management Mk.2"), LOCTEXT("REfficiency2F", "Oscillator-timed power delivery wastes almost nothing."),
-				{0, 5}, TEXT("FPAResearch_Efficiency1"), 300.f, {{CrystalOscillator, 5}, {HeavyFrame, 5}}, ResearchIcons::Oscillator, Fx(&E::EnergyCostReduction, 0.15f) },
+				{1, 4}, {TEXT("FPAResearch_Efficiency1")}, 300.f, {{CrystalOscillator, 5}, {HeavyFrame, 5}}, ResearchIcons::Oscillator, Fx(&E::EnergyCostReduction, 0.15f) },
 
 			// Power modules
 			{ TEXT("FPAResearch_DenseCells"), LOCTEXT("RDenseCells", "High-Density Battery Cells"), LOCTEXT("RDenseCellsF", "Battery Cell Modules hold more."),
-				{1, 0}, nullptr, 90.f, {{Rotor, 20}, {Cable, 100}}, ResearchIcons::Battery, Fx(&E::BatteryBoost, 0.5f) },
+				{0, 1}, {TEXT("FPAResearch_PowerCell2")}, 90.f, {{Rotor, 20}, {Cable, 100}}, ResearchIcons::Battery, Fx(&E::BatteryBoost, 0.5f) },
 			{ TEXT("FPAResearch_CapacitorCoils"), LOCTEXT("RCapacitorCoils", "Capacitor Coils"), LOCTEXT("RCapacitorCoilsF", "Capacitor Modules charge faster."),
-				{1, 1}, TEXT("FPAResearch_DenseCells"), 120.f, {{Stator, 5}, {Quickwire, 100}}, ResearchIcons::Connector, Fx(&E::CapacitorBoost, 0.5f) },
+				{0, 2}, {TEXT("FPAResearch_DenseCells")}, 120.f, {{Stator, 5}, {Quickwire, 100}}, ResearchIcons::Connector, Fx(&E::CapacitorBoost, 0.5f) },
 			{ TEXT("FPAResearch_GeneratorTuning"), LOCTEXT("RGeneratorTuning", "Fuel Generator Tuning"), LOCTEXT("RGeneratorTuningF", "A hotter, cleaner burn in the Fuel Generator Module."),
-				{1, 2}, TEXT("FPAResearch_CapacitorCoils"), 180.f, {{Motor, 10}, {SteelPipe, 30}}, ResearchIcons::Biofuel,
+				{0, 3}, {TEXT("FPAResearch_CapacitorCoils")}, 180.f, {{Motor, 10}, {SteelPipe, 30}}, ResearchIcons::Biofuel,
 				Fx(&E::GeneratorRateBoost, 1.f) + Fx(&E::GeneratorEfficiency, 0.25f) },
 
 			// Sprint
 			{ TEXT("FPAResearch_Sprint1"), LOCTEXT("RSprint1", "Sprint Actuators Mk.1"), LOCTEXT("RSprint1F", "Retuned leg actuators for a faster sprint."),
-				{2, 0}, nullptr, 60.f, {{Rotor, 25}, {Wire, 100}}, ResearchIcons::Rotor, Fx(&E::SprintSpeed, 0.1f) },
+				{4, 0}, {TEXT("FPAResearch_PowerCell1")}, 60.f, {{Rotor, 25}, {Wire, 100}}, ResearchIcons::Rotor, Fx(&E::SprintSpeed, 0.25f) },
 			{ TEXT("FPAResearch_Sprint2"), LOCTEXT("RSprint2", "Sprint Actuators Mk.2"), LOCTEXT("RSprint2F", "Stiffer frames let the actuators push harder."),
-				{2, 1}, TEXT("FPAResearch_Sprint1"), 120.f, {{ModularFrame, 10}, {Rotor, 25}}, ResearchIcons::Frame, Fx(&E::SprintSpeed, 0.1f) },
+				{4, 1}, {TEXT("FPAResearch_Sprint1")}, 120.f, {{ModularFrame, 10}, {Rotor, 25}}, ResearchIcons::Frame, Fx(&E::SprintSpeed, 0.5f) },
 			{ TEXT("FPAResearch_Sprint3"), LOCTEXT("RSprint3", "Sprint Actuators Mk.3"), LOCTEXT("RSprint3F", "Motor-driven joints for the fastest pioneer FICSIT will insure."),
-				{2, 2}, TEXT("FPAResearch_Sprint2"), 180.f, {{Motor, 10}, {Quickwire, 100}}, ResearchIcons::Motor, Fx(&E::SprintSpeed, 0.15f) },
+				{4, 2}, {TEXT("FPAResearch_Sprint2"), TEXT("FPAResearch_Stride2")}, 180.f, {{Motor, 10}, {Quickwire, 100}}, ResearchIcons::Motor, Fx(&E::SprintSpeed, 1.f) },
 
 			// Walking
 			{ TEXT("FPAResearch_Stride1"), LOCTEXT("RStride1", "Stride Assist Mk.1"), LOCTEXT("RStride1F", "The suit helps every step, not just sprints."),
-				{3, 0}, nullptr, 60.f, {{ReinforcedPlate, 20}, {Screw, 200}}, ResearchIcons::Plate, Fx(&E::WalkSpeed, 0.1f) },
+				{5, 1}, {TEXT("FPAResearch_Sprint1")}, 60.f, {{ReinforcedPlate, 20}, {Screw, 200}}, ResearchIcons::Plate, Fx(&E::WalkSpeed, 0.2f) },
 			{ TEXT("FPAResearch_Stride2"), LOCTEXT("RStride2", "Stride Assist Mk.2"), LOCTEXT("RStride2F", "Steel-reinforced knee braces."),
-				{3, 1}, TEXT("FPAResearch_Stride1"), 120.f, {{SteelBeam, 20}, {Rotor, 20}}, ResearchIcons::SteelBeam, Fx(&E::WalkSpeed, 0.1f) },
+				{5, 2}, {TEXT("FPAResearch_Stride1")}, 120.f, {{SteelBeam, 20}, {Rotor, 20}}, ResearchIcons::SteelBeam, Fx(&E::WalkSpeed, 0.4f) },
 			{ TEXT("FPAResearch_Stride3"), LOCTEXT("RStride3", "Stride Assist Mk.3"), LOCTEXT("RStride3F", "Rubber-damped motors in the hips and knees."),
-				{3, 2}, TEXT("FPAResearch_Stride2"), 180.f, {{Motor, 10}, {Rubber, 50}}, ResearchIcons::Motor, Fx(&E::WalkSpeed, 0.15f) },
+				{5, 3}, {TEXT("FPAResearch_Stride2")}, 180.f, {{Motor, 10}, {Rubber, 50}}, ResearchIcons::Motor, Fx(&E::WalkSpeed, 0.8f) },
 
 			// Jump
 			{ TEXT("FPAResearch_Jump1"), LOCTEXT("RJump1", "Jump Boosters Mk.1"), LOCTEXT("RJump1F", "More thrust from the Jump Boosters Module."),
-				{4, 0}, nullptr, 60.f, {{ReinforcedPlate, 20}, {Rotor, 20}}, ResearchIcons::Stilts, Fx(&E::JumpVelocity, 0.1f) },
+				{6, 1}, {TEXT("FPAResearch_Stride1")}, 60.f, {{ReinforcedPlate, 20}, {Rotor, 20}}, ResearchIcons::Stilts, Fx(&E::JumpVelocity, 0.15f) },
 			{ TEXT("FPAResearch_Jump2"), LOCTEXT("RJump2", "Jump Boosters Mk.2"), LOCTEXT("RJump2F", "Wider nozzles on the calf thrusters."),
-				{4, 1}, TEXT("FPAResearch_Jump1"), 120.f, {{ModularFrame, 10}, {SteelPipe, 30}}, ResearchIcons::Stilts, Fx(&E::JumpVelocity, 0.1f) },
+				{6, 2}, {TEXT("FPAResearch_Jump1")}, 120.f, {{ModularFrame, 10}, {SteelPipe, 30}}, ResearchIcons::Stilts, Fx(&E::JumpVelocity, 0.25f) },
 			{ TEXT("FPAResearch_Jump3"), LOCTEXT("RJump3", "Jump Boosters Mk.3"), LOCTEXT("RJump3F", "Motor-assisted launch on every jump."),
-				{4, 2}, TEXT("FPAResearch_Jump2"), 180.f, {{Motor, 10}, {Plastic, 50}}, ResearchIcons::Stilts, Fx(&E::JumpVelocity, 0.1f) },
+				{6, 3}, {TEXT("FPAResearch_Jump2")}, 180.f, {{Motor, 10}, {Plastic, 50}}, ResearchIcons::Stilts, Fx(&E::JumpVelocity, 0.4f) },
 
 			// Zipline and landing
 			{ TEXT("FPAResearch_Zipline1"), LOCTEXT("RZipline1", "Zipline Motors Mk.1"), LOCTEXT("RZipline1F", "Routes suit power into your zipline grip."),
-				{5, 0}, nullptr, 60.f, {{Rotor, 20}, {Cable, 200}}, ResearchIcons::Zipline, Fx(&E::ZiplineSpeed, 0.25f) },
+				{4, 3}, {TEXT("FPAResearch_Sprint3")}, 60.f, {{Rotor, 20}, {Cable, 200}}, ResearchIcons::Zipline, Fx(&E::ZiplineSpeed, 0.5f) },
 			{ TEXT("FPAResearch_Zipline2"), LOCTEXT("RZipline2", "Zipline Motors Mk.2"), LOCTEXT("RZipline2F", "A proper motor in the grip."),
-				{5, 1}, TEXT("FPAResearch_Zipline1"), 120.f, {{Motor, 5}, {Cable, 200}}, ResearchIcons::Zipline, Fx(&E::ZiplineSpeed, 0.25f) },
+				{4, 4}, {TEXT("FPAResearch_Zipline1")}, 120.f, {{Motor, 5}, {Cable, 200}}, ResearchIcons::Zipline, Fx(&E::ZiplineSpeed, 1.f) },
 			{ TEXT("FPAResearch_ShockAbsorbers"), LOCTEXT("RShockAbsorbers", "Shock Absorbers"), LOCTEXT("RShockAbsorbersF", "Fall Dampeners Modules recover energy from the landing."),
-				{5, 2}, TEXT("FPAResearch_Zipline2"), 120.f, {{SteelPipe, 30}, {Rubber, 30}}, ResearchIcons::Frame, Fx(&E::FallCostReduction, 0.6f) },
+				{6, 4}, {TEXT("FPAResearch_Jump3")}, 120.f, {{SteelPipe, 30}, {Rubber, 30}}, ResearchIcons::Frame, Fx(&E::FallCostReduction, 0.6f) },
 
 			// Protection modules
 			{ TEXT("FPAResearch_Plating"), LOCTEXT("RPlating", "Composite Plating"), LOCTEXT("RPlatingF", "Armor Plating Modules made of steel and rubber layers."),
-				{6, 0}, nullptr, 120.f, {{ReinforcedPlate, 40}, {SteelBeam, 20}}, ResearchIcons::Plate,
+				{2, 1}, {TEXT("FPAResearch_Charger1"), TEXT("FPAResearch_Expansion1")}, 120.f, {{ReinforcedPlate, 40}, {SteelBeam, 20}}, ResearchIcons::Plate,
 				Fx(&E::ArmorPerPlate, 0.1f) + Fx(&E::ArmorCap, 0.15f) },
 			{ TEXT("FPAResearch_FilterEfficiency"), LOCTEXT("RFilterEfficiency", "Filter Efficiency"), LOCTEXT("RFilterEfficiencyF", "Gas Filter and Radiation Shielding Modules work with less power."),
-				{6, 1}, TEXT("FPAResearch_Plating"), 120.f, {{Rubber, 30}, {Plastic, 30}}, ResearchIcons::Filter, Fx(&E::HazardCostReduction, 0.5f) },
+				{2, 2}, {TEXT("FPAResearch_Plating")}, 120.f, {{Rubber, 30}, {Plastic, 30}}, ResearchIcons::Filter, Fx(&E::HazardCostReduction, 0.5f) },
 			{ TEXT("FPAResearch_ShieldEmitters"), LOCTEXT("RShieldEmitters", "Shield Emitters"), LOCTEXT("RShieldEmittersF", "A tighter field for the Energy Shield Module."),
-				{6, 2}, TEXT("FPAResearch_FilterEfficiency"), 180.f, {{Stator, 10}, {CircuitBoard, 20}}, ResearchIcons::Stator, Fx(&E::ShieldCostReduction, 0.4f) },
+				{2, 3}, {TEXT("FPAResearch_FilterEfficiency")}, 180.f, {{Stator, 10}, {CircuitBoard, 20}}, ResearchIcons::Stator, Fx(&E::ShieldCostReduction, 0.4f) },
 			{ TEXT("FPAResearch_NanoRepair"), LOCTEXT("RNanoRepair", "Nano-Repair"), LOCTEXT("RNanoRepairF", "Faster micro-injectors for the Auto-Repair Module."),
-				{6, 3}, TEXT("FPAResearch_ShieldEmitters"), 240.f, {{Computer, 5}, {Rubber, 50}}, ResearchIcons::Inhaler, Fx(&E::RepairRateBoost, 1.f) },
+				{2, 4}, {TEXT("FPAResearch_ShieldEmitters")}, 240.f, {{Computer, 5}, {Rubber, 50}}, ResearchIcons::Inhaler, Fx(&E::RepairRateBoost, 1.f) },
 
 			// Module slots
 			{ TEXT("FPAResearch_Expansion1"), LOCTEXT("RExpansion1", "Module Rack Mk.1"), LOCTEXT("RExpansion1F", "Room for more modules on the suit."),
-				{7, 0}, nullptr, 120.f, {{ModularFrame, 20}, {Rotor, 50}}, ResearchIcons::Frame, Fx(&E::ExtraSlots, 2) },
+				{3, 1}, {TEXT("FPAResearch_PowerCell1")}, 120.f, {{ModularFrame, 20}, {Rotor, 50}}, ResearchIcons::Frame, Fx(&E::ExtraSlots, 2) },
 			{ TEXT("FPAResearch_Expansion2"), LOCTEXT("RExpansion2", "Module Rack Mk.2"), LOCTEXT("RExpansion2F", "A heavier frame carries more modules."),
-				{7, 1}, TEXT("FPAResearch_Expansion1"), 180.f, {{HeavyFrame, 10}, {CircuitBoard, 20}}, ResearchIcons::HeavyFrame, Fx(&E::ExtraSlots, 2) },
+				{3, 2}, {TEXT("FPAResearch_Expansion1")}, 180.f, {{HeavyFrame, 10}, {CircuitBoard, 20}}, ResearchIcons::HeavyFrame, Fx(&E::ExtraSlots, 2) },
 			{ TEXT("FPAResearch_Expansion3"), LOCTEXT("RExpansion3", "Module Rack Mk.3"), LOCTEXT("RExpansion3F", "Every free inch of the suit holds a module."),
-				{7, 2}, TEXT("FPAResearch_Expansion2"), 300.f, {{Computer, 10}, {CrystalOscillator, 10}}, ResearchIcons::Computer, Fx(&E::ExtraSlots, 2) },
+				{3, 3}, {TEXT("FPAResearch_Expansion2")}, 300.f, {{Computer, 10}, {CrystalOscillator, 10}}, ResearchIcons::Computer, Fx(&E::ExtraSlots, 2) },
 		};
 		return Defs;
 	}
@@ -364,7 +364,14 @@ void UFPAResearchSchematic::Setup(UClass* InfoUnlockClass)
 		return;
 	}
 
-	Parent = FindResearchClass(Def->ParentName);
+	Parents.Reset();
+	for (const TCHAR* ParentName : Def->ParentNames)
+	{
+		if (UClass* ParentClass = FindResearchClass(ParentName))
+		{
+			Parents.Add(ParentClass);
+		}
+	}
 
 	mCost.Reset();
 	for (const FResearchCost& Cost : Def->Cost)
@@ -401,11 +408,11 @@ void UFPAResearchSchematic::Setup(UClass* InfoUnlockClass)
 	}
 
 	mSchematicDependencies.Reset();
-	if (Parent)
+	if (Parents.Num() > 0)
 	{
 		UFPASchematicPurchasedDependency* Dependency = NewObject<UFPASchematicPurchasedDependency>(this);
 		KeepResearchObjectAlive(Dependency);
-		Dependency->SetSchematics({ Parent });
+		Dependency->SetSchematics(TArray<TSubclassOf<UFGSchematic>>(Parents));
 		mSchematicDependencies.Add(Dependency);
 	}
 }
@@ -481,9 +488,12 @@ void UFPAResearchTree_PowerArmor::BuildNodes(UClass* NodeClass, UTexture2D* Icon
 
 		SchematicProp->SetObjectPropertyValue_InContainer(Data, Research.Get());
 		WriteGridPoint(CoordinatesProp->Struct, CoordinatesProp->ContainerPtrToValuePtr<void>(Data), Defaults->TreeCoordinates);
-		if (Defaults->Parent && ParentsProp)
+		for (const TSubclassOf<UFPAResearchSchematic>& Parent : Defaults->Parents)
 		{
-			AddGridPoint(ParentsProp, Data, Defaults->Parent->GetDefaultObject<UFPAResearchSchematic>()->TreeCoordinates);
+			if (ParentsProp)
+			{
+				AddGridPoint(ParentsProp, Data, Parent->GetDefaultObject<UFPAResearchSchematic>()->TreeCoordinates);
+			}
 		}
 		DataByResearch.Add(Research.Get(), Data);
 		mNodes.Add(Node);
@@ -498,21 +508,24 @@ void UFPAResearchTree_PowerArmor::BuildNodes(UClass* NodeClass, UTexture2D* Icon
 		for (const TSubclassOf<UFPAResearchSchematic>& Research : UFPAResearchSchematic::GetAll())
 		{
 			const UFPAResearchSchematic* Child = Research->GetDefaultObject<UFPAResearchSchematic>();
-			void** ParentData = Child->Parent ? DataByResearch.Find(Child->Parent.Get()) : nullptr;
-			if (!ParentData || !KeyProp || !RoadProp)
+			for (const TSubclassOf<UFPAResearchSchematic>& Parent : Child->Parents)
 			{
-				continue;
+				void** ParentData = DataByResearch.Find(Parent.Get());
+				if (!ParentData || !KeyProp || !RoadProp)
+				{
+					continue;
+				}
+				const FIntPoint From = Parent->GetDefaultObject<UFPAResearchSchematic>()->TreeCoordinates;
+				FScriptMapHelper Map(RoadsProp, RoadsProp->ContainerPtrToValuePtr<void>(*ParentData));
+				const int32 Index = Map.AddDefaultValue_Invalid_NeedsRehash();
+				WriteGridPoint(KeyProp->Struct, Map.GetKeyPtr(Index), Child->TreeCoordinates);
+				if (PointsProp)
+				{
+					AddGridPoint(PointsProp, Map.GetValuePtr(Index), From);
+					AddGridPoint(PointsProp, Map.GetValuePtr(Index), Child->TreeCoordinates);
+				}
+				Map.Rehash();
 			}
-			const FIntPoint From = Child->Parent->GetDefaultObject<UFPAResearchSchematic>()->TreeCoordinates;
-			FScriptMapHelper Map(RoadsProp, RoadsProp->ContainerPtrToValuePtr<void>(*ParentData));
-			const int32 Index = Map.AddDefaultValue_Invalid_NeedsRehash();
-			WriteGridPoint(KeyProp->Struct, Map.GetKeyPtr(Index), Child->TreeCoordinates);
-			if (PointsProp)
-			{
-				AddGridPoint(PointsProp, Map.GetValuePtr(Index), From);
-				AddGridPoint(PointsProp, Map.GetValuePtr(Index), Child->TreeCoordinates);
-			}
-			Map.Rehash();
 		}
 	}
 	UE_LOG(LogFicsitPowerArmor, Log, TEXT("MAM research tree built with %d nodes"), mNodes.Num());
