@@ -66,7 +66,9 @@ UFPASchematic_PowerArmor::UFPASchematic_PowerArmor()
 	mDescription = LOCTEXT("SchematicDesc", "Unlocks the FICSIT Power Armor at the Equipment Workshop.");
 	mTechTier = 2;
 	mTimeToComplete = 120.f;
+#if WITH_EDITORONLY_DATA
 	mIncludeInBuilds = EIncludeInBuilds::IIB_PublicBuilds;
+#endif
 }
 
 void UFPADesc_PowerArmor::SetIcons(UTexture2D* Small, UTexture2D* Big)
@@ -132,7 +134,15 @@ void FFPAContent::InitializeDefaults()
 	if (UClass* UnlockClass = LoadClass<UFGUnlockRecipe>(nullptr, UnlockRecipePath))
 	{
 		UFGUnlockRecipe* Unlock = NewObject<UFGUnlockRecipe>(Schematic, UnlockClass, TEXT("UnlockPowerArmorRecipe"));
-		Unlock->Init({ UFPARecipe_PowerArmor::StaticClass() });
+		// The recipe list is protected and its setter is editor-only, so set it through reflection (works in shipping).
+		if (FProperty* RecipesProp = UFGUnlockRecipe::StaticClass()->FindPropertyByName(TEXT("mRecipes")))
+		{
+			*RecipesProp->ContainerPtrToValuePtr<TArray<TSubclassOf<UFGRecipe>>>(Unlock) = { UFPARecipe_PowerArmor::StaticClass() };
+		}
+		else
+		{
+			UE_LOG(LogFicsitPowerArmor, Error, TEXT("UFGUnlockRecipe::mRecipes not found; the milestone will unlock nothing"));
+		}
 		Schematic->SetUnlocks({ Unlock });
 	}
 	else
