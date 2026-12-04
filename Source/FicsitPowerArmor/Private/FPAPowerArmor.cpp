@@ -1,7 +1,10 @@
 #include "FPAPowerArmor.h"
+#include "FPAContent.h"
 #include "FPAHudWidget.h"
+#include "FPAModuleScreen.h"
 #include "FicsitPowerArmorModule.h"
 #include "FGCharacterPlayer.h"
+#include "FGInventoryComponent.h"
 #include "FGDynamicStruct.h"
 #include "Net/UnrealNetwork.h"
 #include "Components/SceneComponent.h"
@@ -12,18 +15,42 @@ AFPAPowerArmor::AFPAPowerArmor()
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 
 	mEquipmentSlot = EEquipmentSlot::ES_BODY;
+	ModuleScreenKey = EKeys::K;
 
+	// Every frame: the module key is polled, and a short tap must not be missed.
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.bStartWithTickEnabled = true;
-	// Energy only needs a few updates a second.
-	PrimaryActorTick.TickInterval = 0.1f;
+	PrimaryActorTick.TickInterval = 0.f;
 }
 
 void AFPAPowerArmor::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(AFPAPowerArmor, Energy);
-	DOREPLIFETIME(AFPAPowerArmor, MaxEnergy);
+	DOREPLIFETIME(AFPAPowerArmor, Modules);
+}
+
+FFPASuitStats AFPAPowerArmor::GetStats() const
+{
+	FFPASuitStats Stats;
+	Stats.MaxEnergy = BaseMaxEnergy;
+	Stats.RechargeRate = BaseRechargeRate;
+	for (const TSubclassOf<UFPAModuleDescriptor>& Module : Modules)
+	{
+		if (const UFPAModuleDescriptor* Defaults = Module ? Module->GetDefaultObject<UFPAModuleDescriptor>() : nullptr)
+		{
+			Stats.MaxEnergy += Defaults->CapacityBonus;
+			Stats.RechargeRate += Defaults->RechargeBonus;
+			Stats.Drain += Defaults->PassiveDrain;
+		}
+	}
+	Stats.MaxEnergy = FMath::Max(Stats.MaxEnergy, 0.f);
+	return Stats;
+}
+
+void AFPAPowerArmor::NormalizeSlots()
+{
+	Modules.SetNum(FMath::Max(NumModuleSlots, 0));
 }
 
 void AFPAPowerArmor::Tick(float DeltaSeconds)
@@ -32,8 +59,8 @@ void AFPAPowerArmor::Tick(float DeltaSeconds)
 
 	if (HasAuthority() && IsEquipped())
 	{
-		MaxEnergy = BaseMaxEnergy;
-		Energy = FMath::Clamp(Energy + BaseRechargeRate * DeltaSeconds, 0.f, MaxEnergy);
+		const FFPASuitStats Stats = GetStats();
+		Energy = FMath::Clamp(Energy + (Stats.RechargeRate - Stats.Drain) * DeltaSeconds, 0.f, Stats.MaxEnergy);
 
 		TimeSinceFlush += DeltaSeconds;
 		if (TimeSinceFlush >= 10.f)
@@ -43,26 +70,157 @@ void AFPAPowerArmor::Tick(float DeltaSeconds)
 		}
 	}
 
-	// The HUD belongs to whoever is wearing the suit on this machine.
-	const bool bWantHud = IsEquipped() && IsLocalInstigator();
-	if (bWantHud && !HudWidget)
+	UpdateLocalUi();
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Local UI: HUD bar and module screen, only for whoever wears the suit on this machine
+
+APlayerController* AFPAPowerArmor::GetLocalWearerController() const
+{
+	if (!IsEquipped() || !IsLocalInstigator())
 	{
-		ShowHud();
+		return nullptr;
 	}
-	else if (!bWantHud && HudWidget)
+	const APawn* PawnInstigator = GetInstigator();
+	return PawnInstigator ? Cast<APlayerController>(PawnInstigator->GetController()) : nullptr;
+}
+
+void AFPAPowerArmor::UpdateLocalUi()
+{
+	APlayerController* PC = GetLocalWearerController();
+	if (!PC)
 	{
-		HideHud();
+		HideAllUi();
+		return;
+	}
+
+	if (!HudWidget)
+	{
+		HudWidget = CreateWidget<UFPAHudWidget>(PC, UFPAHudWidget::StaticClass());
+		if (HudWidget)
+		{
+			HudWidget->AddToViewport(10);
+		}
 	}
 	if (HudWidget)
 	{
-		HudWidget->SetEnergy(Energy, MaxEnergy);
+		HudWidget->SetEnergy(Energy, GetStats().MaxEnergy);
+	}
+
+	// Edge-detect the key ourselves. While the module screen is open it has keyboard focus and handles the key itself;
+	// while any other menu shows the mouse cursor, the key is ignored so it doesn't fire under the game's own UI.
+	const bool bKeyDown = PC->IsInputKeyDown(ModuleScreenKey);
+	if (bKeyDown && !bModuleKeyWasDown && !ModuleScreen && !PC->bShowMouseCursor)
+	{
+		ToggleModuleScreen();
+	}
+	bModuleKeyWasDown = bKeyDown;
+}
+
+void AFPAPowerArmor::ToggleModuleScreen()
+{
+	if (ModuleScreen)
+	{
+		ModuleScreen->Close();
+		ModuleScreen = nullptr;
+		// If it was closed with the module key, that key is still held: wait for its release before reopening.
+		bModuleKeyWasDown = true;
+		return;
+	}
+	APlayerController* PC = GetLocalWearerController();
+	if (!PC)
+	{
+		return;
+	}
+	ModuleScreen = CreateWidget<UFPAModuleScreen>(PC, UFPAModuleScreen::StaticClass());
+	if (ModuleScreen)
+	{
+		ModuleScreen->Open(this, ModuleScreenKey);
 	}
 }
+
+void AFPAPowerArmor::HideAllUi()
+{
+	if (ModuleScreen)
+	{
+		ModuleScreen->Close();
+		ModuleScreen = nullptr;
+	}
+	if (HudWidget)
+	{
+		HudWidget->RemoveFromParent();
+		HudWidget = nullptr;
+	}
+	bModuleKeyWasDown = false;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Modules
+
+void AFPAPowerArmor::RequestInstallModule(TSubclassOf<UFPAModuleDescriptor> Module)
+{
+	Server_InstallModule(Module);
+}
+
+void AFPAPowerArmor::RequestRemoveModule(int32 SlotIndex)
+{
+	Server_RemoveModule(SlotIndex);
+}
+
+void AFPAPowerArmor::Server_InstallModule_Implementation(TSubclassOf<UFPAModuleDescriptor> Module)
+{
+	AFGCharacterPlayer* Wearer = GetInstigatorCharacter();
+	UFGInventoryComponent* Inventory = Wearer ? Wearer->GetInventory() : nullptr;
+	if (!Module || !Inventory || !Inventory->HasItems(Module, 1))
+	{
+		return;
+	}
+	NormalizeSlots();
+	const int32 FreeSlot = Modules.IndexOfByKey(nullptr);
+	if (FreeSlot == INDEX_NONE)
+	{
+		return;
+	}
+	Inventory->Remove(Module, 1);
+	Modules[FreeSlot] = Module;
+	FlushItemState();
+	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Installed %s in slot %d"), *Module->GetName(), FreeSlot);
+}
+
+void AFPAPowerArmor::Server_RemoveModule_Implementation(int32 SlotIndex)
+{
+	AFGCharacterPlayer* Wearer = GetInstigatorCharacter();
+	UFGInventoryComponent* Inventory = Wearer ? Wearer->GetInventory() : nullptr;
+	if (!Inventory || !Modules.IsValidIndex(SlotIndex) || !Modules[SlotIndex])
+	{
+		return;
+	}
+	const FInventoryStack Stack(1, Modules[SlotIndex]);
+	if (!Inventory->HasEnoughSpaceForStack(Stack))
+	{
+		return;
+	}
+	Inventory->AddStack(Stack);
+	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Removed %s from slot %d"), *Modules[SlotIndex]->GetName(), SlotIndex);
+	Modules[SlotIndex] = nullptr;
+	Energy = FMath::Min(Energy, GetStats().MaxEnergy);
+	FlushItemState();
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Equip and item state
 
 void AFPAPowerArmor::Equip(AFGCharacterPlayer* Character)
 {
 	Super::Equip(Character);
-	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Power armor equipped (energy %.1f / %.1f MJ)"), Energy, MaxEnergy);
+	// Server RPCs need the suit to be owned by the wearer's connection.
+	if (HasAuthority() && Character && GetOwner() != Character)
+	{
+		SetOwner(Character);
+	}
+	NormalizeSlots();
+	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Power armor equipped (energy %.1f / %.1f MJ)"), Energy, GetStats().MaxEnergy);
 }
 
 void AFPAPowerArmor::UnEquip()
@@ -71,13 +229,13 @@ void AFPAPowerArmor::UnEquip()
 	{
 		FlushItemState();
 	}
-	HideHud();
+	HideAllUi();
 	Super::UnEquip();
 }
 
 void AFPAPowerArmor::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	HideHud();
+	HideAllUi();
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -85,45 +243,19 @@ void AFPAPowerArmor::LoadFromItemState_Implementation(const FFGDynamicStruct& It
 {
 	Super::LoadFromItemState_Implementation(ItemState);
 
-	MaxEnergy = BaseMaxEnergy;
-	if (const FFPAPowerArmorItemState* State = ItemState.GetValuePtr<FFPAPowerArmorItemState>())
-	{
-		// A brand-new suit (Energy < 0) starts empty and charges up.
-		Energy = State->Energy >= 0.f ? FMath::Min(State->Energy, MaxEnergy) : 0.f;
-	}
-	else
-	{
-		Energy = 0.f;
-	}
+	const FFPAPowerArmorItemState* State = ItemState.GetValuePtr<FFPAPowerArmorItemState>();
+	Modules = State ? State->Modules : TArray<TSubclassOf<UFPAModuleDescriptor>>();
+	NormalizeSlots();
+
+	// A brand-new suit (Energy < 0) starts empty and charges up.
+	const float Stored = State ? State->Energy : -1.f;
+	Energy = Stored >= 0.f ? FMath::Min(Stored, GetStats().MaxEnergy) : 0.f;
 }
 
 FFGDynamicStruct AFPAPowerArmor::SaveToItemState_Implementation() const
 {
 	FFPAPowerArmorItemState State;
 	State.Energy = Energy;
+	State.Modules = Modules;
 	return FFGDynamicStruct(State);
-}
-
-void AFPAPowerArmor::ShowHud()
-{
-	APawn* PawnInstigator = GetInstigator();
-	APlayerController* PC = PawnInstigator ? Cast<APlayerController>(PawnInstigator->GetController()) : nullptr;
-	if (!PC)
-	{
-		return;
-	}
-	HudWidget = CreateWidget<UFPAHudWidget>(PC, UFPAHudWidget::StaticClass());
-	if (HudWidget)
-	{
-		HudWidget->AddToViewport(10);
-	}
-}
-
-void AFPAPowerArmor::HideHud()
-{
-	if (HudWidget)
-	{
-		HudWidget->RemoveFromParent();
-		HudWidget = nullptr;
-	}
 }

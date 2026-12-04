@@ -1,0 +1,419 @@
+#include "FPAModuleScreen.h"
+#include "FPAPowerArmor.h"
+#include "FPAContent.h"
+#include "FGCharacterPlayer.h"
+#include "FGInventoryComponent.h"
+#include "Resources/FGItemDescriptor.h"
+#include "Blueprint/WidgetTree.h"
+#include "Components/Border.h"
+#include "Components/BorderSlot.h"
+#include "Components/CanvasPanel.h"
+#include "Components/CanvasPanelSlot.h"
+#include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
+#include "Components/Image.h"
+#include "Components/Overlay.h"
+#include "Components/OverlaySlot.h"
+#include "Components/SizeBox.h"
+#include "Components/TextBlock.h"
+#include "Components/UniformGridPanel.h"
+#include "Components/UniformGridSlot.h"
+#include "Components/VerticalBox.h"
+#include "Components/VerticalBoxSlot.h"
+#include "GameFramework/PlayerController.h"
+#include "Engine/Texture2D.h"
+
+#define LOCTEXT_NAMESPACE "FicsitPowerArmor"
+
+namespace
+{
+	const FLinearColor ScreenAccent(0.98f, 0.40f, 0.05f, 1.f);
+	const FLinearColor PanelColor(0.02f, 0.02f, 0.025f, 0.94f);
+	const FLinearColor MutedText(0.65f, 0.65f, 0.65f, 1.f);
+	const FLinearColor StatusYellow(1.f, 0.85f, 0.3f, 1.f);
+	constexpr float CellSize = 72.f;
+	constexpr int32 InventoryColumns = 6;
+
+	void StyleText(UTextBlock* Text, int32 Size, const FLinearColor& Color)
+	{
+		FSlateFontInfo Font = Text->GetFont();
+		Font.Size = Size;
+		Text->SetFont(Font);
+		Text->SetColorAndOpacity(FSlateColor(Color));
+		Text->SetShadowOffset(FVector2D(1.f, 1.f));
+	}
+
+	FText FormatNumber(float Value, int32 Decimals)
+	{
+		FNumberFormattingOptions Options;
+		Options.MinimumFractionalDigits = 0;
+		Options.MaximumFractionalDigits = Decimals;
+		return FText::AsNumber(Value, &Options);
+	}
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+void UFPACellButton::Init(int32 InSlotIndex, TSubclassOf<UFPAModuleDescriptor> InModule, FFPAOnCellClicked InOnClicked)
+{
+	SlotIndex = InSlotIndex;
+	Module = InModule;
+	OnCellClicked = InOnClicked;
+	OnClicked.AddUniqueDynamic(this, &UFPACellButton::HandleClicked);
+}
+
+void UFPACellButton::HandleClicked()
+{
+	OnCellClicked.ExecuteIfBound(this);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+TSharedRef<SWidget> UFPAModuleScreen::RebuildWidget()
+{
+	// A C++-only widget has no designer tree, so fill it in before Slate builds it.
+	if (WidgetTree && !WidgetTree->RootWidget)
+	{
+		BuildLayout();
+	}
+	return Super::RebuildWidget();
+}
+
+void UFPAModuleScreen::BuildLayout()
+{
+	UCanvasPanel* Root = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), TEXT("Root"));
+	WidgetTree->RootWidget = Root;
+
+	UBorder* Panel = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("Panel"));
+	Panel->SetBrushColor(PanelColor);
+	Panel->SetPadding(FMargin(24.f, 20.f));
+	UCanvasPanelSlot* PanelSlot = Root->AddChildToCanvas(Panel);
+	PanelSlot->SetAnchors(FAnchors(0.5f, 0.5f));
+	PanelSlot->SetAlignment(FVector2D(0.5f, 0.5f));
+	PanelSlot->SetAutoSize(true);
+
+	UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("Column"));
+	Panel->SetContent(Column);
+
+	auto AddText = [this, Column](const FName Name, const FText& Text, int32 Size, const FLinearColor& Color, float TopPadding)
+	{
+		UTextBlock* Block = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), Name);
+		Block->SetText(Text);
+		StyleText(Block, Size, Color);
+		if (UVerticalBoxSlot* TextSlot = Column->AddChildToVerticalBox(Block))
+		{
+			TextSlot->SetPadding(FMargin(0.f, TopPadding, 0.f, 0.f));
+		}
+		return Block;
+	};
+
+	AddText(TEXT("Title"), LOCTEXT("ScreenTitle", "POWER ARMOR MODULES"), 20, ScreenAccent, 0.f);
+	StatsText = AddText(TEXT("Stats"), FText::GetEmpty(), 12, FLinearColor::White, 6.f);
+
+	AddText(TEXT("SlotsLabel"), LOCTEXT("SlotsLabel", "INSTALLED  -  click a module to take it out"), 11, MutedText, 18.f);
+	SlotsBox = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(), TEXT("Slots"));
+	if (UVerticalBoxSlot* BoxSlot = Column->AddChildToVerticalBox(SlotsBox))
+	{
+		BoxSlot->SetPadding(FMargin(0.f, 6.f, 0.f, 0.f));
+	}
+
+	AddText(TEXT("InventoryLabel"), LOCTEXT("InventoryLabel", "IN YOUR INVENTORY  -  click a module to install it"), 11, MutedText, 18.f);
+	InventoryGrid = WidgetTree->ConstructWidget<UUniformGridPanel>(UUniformGridPanel::StaticClass(), TEXT("Inventory"));
+	InventoryGrid->SetSlotPadding(FMargin(3.f));
+	if (UVerticalBoxSlot* GridSlot = Column->AddChildToVerticalBox(InventoryGrid))
+	{
+		GridSlot->SetPadding(FMargin(-3.f, 3.f, 0.f, 0.f));
+	}
+	InventoryEmptyText = AddText(TEXT("InventoryEmpty"),
+		LOCTEXT("InventoryEmpty", "No modules in your inventory. Craft them at the Equipment Workshop."), 12, MutedText, 6.f);
+
+	StatusText = AddText(TEXT("Status"), FText::GetEmpty(), 12, StatusYellow, 14.f);
+
+	// Footer: hint on the left, close button on the right.
+	UHorizontalBox* Footer = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(), TEXT("Footer"));
+	if (UVerticalBoxSlot* FooterSlot = Column->AddChildToVerticalBox(Footer))
+	{
+		FooterSlot->SetPadding(FMargin(0.f, 12.f, 0.f, 0.f));
+	}
+	UTextBlock* Hint = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("Hint"));
+	Hint->SetText(FText::Format(LOCTEXT("CloseHint", "{0} or Esc to close"), CloseKey.GetDisplayName()));
+	StyleText(Hint, 11, MutedText);
+	if (UHorizontalBoxSlot* HintSlot = Footer->AddChildToHorizontalBox(Hint))
+	{
+		HintSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+		HintSlot->SetVerticalAlignment(VAlign_Center);
+	}
+	UButton* CloseButton = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(), TEXT("Close"));
+	UTextBlock* CloseLabel = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("CloseLabel"));
+	CloseLabel->SetText(LOCTEXT("Close", "Close"));
+	StyleText(CloseLabel, 12, FLinearColor::Black);
+	CloseLabel->SetShadowOffset(FVector2D::ZeroVector);
+	CloseButton->SetContent(CloseLabel);
+	CloseButton->OnClicked.AddUniqueDynamic(this, &UFPAModuleScreen::HandleCloseClicked);
+	Footer->AddChildToHorizontalBox(CloseButton);
+}
+
+UWidget* UFPAModuleScreen::MakeCell(UFPACellButton*& OutButton, TSubclassOf<UFPAModuleDescriptor> Module, int32 Count, bool bEmptySlot)
+{
+	OutButton = WidgetTree->ConstructWidget<UFPACellButton>(UFPACellButton::StaticClass());
+
+	USizeBox* Size = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
+	Size->SetWidthOverride(CellSize);
+	Size->SetHeightOverride(CellSize);
+	OutButton->SetContent(Size);
+
+	UOverlay* Overlay = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass());
+	Size->SetContent(Overlay);
+
+	if (Module)
+	{
+		UImage* Icon = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass());
+		if (UTexture2D* Texture = UFGItemDescriptor::GetSmallIcon(Module))
+		{
+			Icon->SetBrushFromTexture(Texture);
+		}
+		if (UOverlaySlot* IconSlot = Overlay->AddChildToOverlay(Icon))
+		{
+			IconSlot->SetHorizontalAlignment(HAlign_Fill);
+			IconSlot->SetVerticalAlignment(VAlign_Fill);
+		}
+		OutButton->SetToolTipText(FText::Format(LOCTEXT("CellTooltip", "{0}\n{1}"),
+			UFGItemDescriptor::GetItemName(Module), UFPAModuleDescriptor::GetStatsText(Module)));
+	}
+	else if (bEmptySlot)
+	{
+		UTextBlock* Empty = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+		Empty->SetText(LOCTEXT("EmptySlot", "empty"));
+		StyleText(Empty, 11, MutedText);
+		if (UOverlaySlot* EmptySlot = Overlay->AddChildToOverlay(Empty))
+		{
+			EmptySlot->SetHorizontalAlignment(HAlign_Center);
+			EmptySlot->SetVerticalAlignment(VAlign_Center);
+		}
+	}
+
+	if (Count > 0)
+	{
+		UTextBlock* CountText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+		CountText->SetText(FText::AsNumber(Count));
+		StyleText(CountText, 12, FLinearColor::White);
+		if (UOverlaySlot* CountSlot = Overlay->AddChildToOverlay(CountText))
+		{
+			CountSlot->SetHorizontalAlignment(HAlign_Right);
+			CountSlot->SetVerticalAlignment(VAlign_Bottom);
+		}
+	}
+	return OutButton;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+void UFPAModuleScreen::Open(AFPAPowerArmor* InSuit, FKey InCloseKey)
+{
+	Suit = InSuit;
+	CloseKey = InCloseKey;
+	bIsOpen = true;
+
+	AddToViewport(50);
+	SetIsFocusable(true);
+	Refresh(true);
+
+	if (APlayerController* PC = GetOwningPlayer())
+	{
+		FInputModeUIOnly InputMode;
+		InputMode.SetWidgetToFocus(TakeWidget());
+		InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		PC->SetInputMode(InputMode);
+		PC->SetShowMouseCursor(true);
+	}
+}
+
+void UFPAModuleScreen::Close()
+{
+	if (!bIsOpen)
+	{
+		return;
+	}
+	bIsOpen = false;
+	RemoveFromParent();
+	if (APlayerController* PC = GetOwningPlayer())
+	{
+		PC->SetInputMode(FInputModeGameOnly());
+		PC->SetShowMouseCursor(false);
+	}
+}
+
+void UFPAModuleScreen::HandleCloseClicked()
+{
+	if (AFPAPowerArmor* SuitPtr = Suit.Get())
+	{
+		SuitPtr->ToggleModuleScreen();
+	}
+	else
+	{
+		Close();
+	}
+}
+
+FReply UFPAModuleScreen::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
+{
+	const FKey Key = InKeyEvent.GetKey();
+	if (Key == EKeys::Escape || Key == CloseKey)
+	{
+		HandleCloseClicked();
+		return FReply::Handled();
+	}
+	return Super::NativeOnKeyDown(InGeometry, InKeyEvent);
+}
+
+void UFPAModuleScreen::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+	Super::NativeTick(MyGeometry, InDeltaTime);
+	Refresh(false);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+UFGInventoryComponent* UFPAModuleScreen::GetWearerInventory() const
+{
+	const AFGCharacterPlayer* Wearer = Suit.IsValid() ? Suit->GetInstigatorCharacter() : nullptr;
+	return Wearer ? Wearer->GetInventory() : nullptr;
+}
+
+FString UFPAModuleScreen::MakeSignature() const
+{
+	FString Signature;
+	const AFPAPowerArmor* SuitPtr = Suit.Get();
+	if (!SuitPtr)
+	{
+		return Signature;
+	}
+	for (const TSubclassOf<UFPAModuleDescriptor>& Module : SuitPtr->GetModules())
+	{
+		Signature += Module ? Module->GetName() : TEXT("-");
+		Signature += TEXT(",");
+	}
+	Signature += TEXT("|");
+	if (const UFGInventoryComponent* Inventory = GetWearerInventory())
+	{
+		TArray<FInventoryStack> Stacks;
+		Inventory->GetInventoryStacks(Stacks);
+		for (const FInventoryStack& Stack : Stacks)
+		{
+			if (Stack.Item.GetItemClass() && Stack.Item.GetItemClass()->IsChildOf(UFPAModuleDescriptor::StaticClass()))
+			{
+				Signature += FString::Printf(TEXT("%s:%d,"), *Stack.Item.GetItemClass()->GetName(), Stack.NumItems);
+			}
+		}
+	}
+	return Signature;
+}
+
+void UFPAModuleScreen::Refresh(bool bForce)
+{
+	AFPAPowerArmor* SuitPtr = Suit.Get();
+	if (!SuitPtr || !SlotsBox || !InventoryGrid)
+	{
+		return;
+	}
+
+	const FFPASuitStats Stats = SuitPtr->GetStats();
+	StatsText->SetText(FText::Format(LOCTEXT("ScreenStats", "Energy {0} / {1} MJ    Recharge {2} MJ/s    Drain {3} MJ/s"),
+		FormatNumber(FMath::FloorToFloat(SuitPtr->GetEnergy()), 0), FormatNumber(Stats.MaxEnergy, 0),
+		FormatNumber(Stats.RechargeRate, 2), FormatNumber(Stats.Drain, 2)));
+
+	const FString Signature = MakeSignature();
+	if (!bForce && Signature == LastSignature)
+	{
+		return;
+	}
+	LastSignature = Signature;
+
+	// Installed slots.
+	SlotsBox->ClearChildren();
+	const TArray<TSubclassOf<UFPAModuleDescriptor>>& Modules = SuitPtr->GetModules();
+	for (int32 Index = 0; Index < Modules.Num(); ++Index)
+	{
+		UFPACellButton* Button = nullptr;
+		UWidget* Cell = MakeCell(Button, Modules[Index], 0, true);
+		Button->Init(Index, Modules[Index], FFPAOnCellClicked::CreateUObject(this, &UFPAModuleScreen::OnSlotClicked));
+		if (UHorizontalBoxSlot* CellSlot = SlotsBox->AddChildToHorizontalBox(Cell))
+		{
+			CellSlot->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));
+		}
+	}
+
+	// Module items in the wearer's inventory, one cell per type with its total count.
+	InventoryGrid->ClearChildren();
+	TMap<UClass*, int32> Counts;
+	TArray<UClass*> Order;
+	if (const UFGInventoryComponent* Inventory = GetWearerInventory())
+	{
+		TArray<FInventoryStack> Stacks;
+		Inventory->GetInventoryStacks(Stacks);
+		for (const FInventoryStack& Stack : Stacks)
+		{
+			const TSubclassOf<UFGItemDescriptor> ItemClass = Stack.Item.GetItemClass();
+			if (ItemClass && ItemClass->IsChildOf(UFPAModuleDescriptor::StaticClass()))
+			{
+				UClass* Module = *ItemClass;
+				if (!Counts.Contains(Module))
+				{
+					Order.Add(Module);
+				}
+				Counts.FindOrAdd(Module) += Stack.NumItems;
+			}
+		}
+	}
+	for (int32 Index = 0; Index < Order.Num(); ++Index)
+	{
+		UFPACellButton* Button = nullptr;
+		UWidget* Cell = MakeCell(Button, Order[Index], Counts[Order[Index]], false);
+		Button->Init(INDEX_NONE, Order[Index], FFPAOnCellClicked::CreateUObject(this, &UFPAModuleScreen::OnInventoryClicked));
+		InventoryGrid->AddChildToUniformGrid(Cell, Index / InventoryColumns, Index % InventoryColumns);
+	}
+	InventoryEmptyText->SetVisibility(Order.Num() == 0 ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+}
+
+void UFPAModuleScreen::OnSlotClicked(UFPACellButton* Cell)
+{
+	AFPAPowerArmor* SuitPtr = Suit.Get();
+	if (!SuitPtr || !Cell || !Cell->Module)
+	{
+		return;
+	}
+	const UFGInventoryComponent* Inventory = GetWearerInventory();
+	if (Inventory && !Inventory->HasEnoughSpaceForStack(FInventoryStack(1, Cell->Module)))
+	{
+		SetStatus(LOCTEXT("InventoryFull", "Your inventory is full."));
+		return;
+	}
+	SetStatus(FText::GetEmpty());
+	SuitPtr->RequestRemoveModule(Cell->SlotIndex);
+}
+
+void UFPAModuleScreen::OnInventoryClicked(UFPACellButton* Cell)
+{
+	AFPAPowerArmor* SuitPtr = Suit.Get();
+	if (!SuitPtr || !Cell || !Cell->Module)
+	{
+		return;
+	}
+	if (!SuitPtr->GetModules().Contains(nullptr))
+	{
+		SetStatus(LOCTEXT("SlotsFull", "All module slots are full. Take a module out first."));
+		return;
+	}
+	SetStatus(FText::GetEmpty());
+	SuitPtr->RequestInstallModule(Cell->Module);
+}
+
+void UFPAModuleScreen::SetStatus(const FText& Text)
+{
+	if (StatusText)
+	{
+		StatusText->SetText(Text);
+	}
+}
+
+#undef LOCTEXT_NAMESPACE
