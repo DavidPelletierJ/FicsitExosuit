@@ -74,6 +74,13 @@ public:
 	/** Ask the server to move the module in this slot back to the wearer's inventory. */
 	void RequestRemoveModule(int32 SlotIndex);
 
+	/**
+	 * Server only. Installs module items from an inventory stack into free slots (as many as fit).
+	 * Used when the wearer drags modules onto the suit's equipment slot.
+	 * @return how many were installed.
+	 */
+	int32 InstallFromInventoryStack(class UFGInventoryComponent* Source, int32 SourceIndex);
+
 	/** Opens or closes the module screen on this machine (wearer only). */
 	void ToggleModuleScreen();
 

@@ -188,6 +188,37 @@ void AFPAPowerArmor::Server_InstallModule_Implementation(TSubclassOf<UFPAModuleD
 	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Installed %s in slot %d"), *Module->GetName(), FreeSlot);
 }
 
+int32 AFPAPowerArmor::InstallFromInventoryStack(UFGInventoryComponent* Source, int32 SourceIndex)
+{
+	FInventoryStack Stack;
+	if (!HasAuthority() || !Source || !Source->GetStackFromIndex(SourceIndex, Stack) || !Stack.HasItems())
+	{
+		return 0;
+	}
+	const TSubclassOf<UFGItemDescriptor> ItemClass = Stack.Item.GetItemClass();
+	if (!ItemClass || !ItemClass->IsChildOf(UFPAModuleDescriptor::StaticClass()))
+	{
+		return 0;
+	}
+	NormalizeSlots();
+	int32 Installed = 0;
+	for (int32 Slot = 0; Slot < Modules.Num() && Installed < Stack.NumItems; ++Slot)
+	{
+		if (!Modules[Slot])
+		{
+			Modules[Slot] = TSubclassOf<UFPAModuleDescriptor>(*ItemClass);
+			++Installed;
+		}
+	}
+	if (Installed > 0)
+	{
+		Source->RemoveFromIndex(SourceIndex, Installed);
+		FlushItemState();
+		UE_LOG(LogFicsitPowerArmor, Log, TEXT("Installed %d x %s by drag and drop"), Installed, *ItemClass->GetName());
+	}
+	return Installed;
+}
+
 void AFPAPowerArmor::Server_RemoveModule_Implementation(int32 SlotIndex)
 {
 	AFGCharacterPlayer* Wearer = GetInstigatorCharacter();
