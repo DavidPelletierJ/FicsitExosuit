@@ -1,7 +1,6 @@
 #include "FPAResearch.h"
 #include "FicsitPowerArmorModule.h"
 #include "FGSchematicManager.h"
-#include "FGResearchTreeNode.h"
 #include "Unlocks/FGUnlock.h"
 #include "Engine/Texture2D.h"
 #include "UObject/UnrealType.h"
@@ -54,83 +53,33 @@ namespace
 		WriteGridPoint(Inner->Struct, Helper.GetRawPtr(Index), Point);
 	}
 
-	/** Reads a grid position from an IntVector2D Blueprint struct (fields X_..., Y_...). */
-	FIntPoint ReadGridPoint(const UScriptStruct* PointStruct, const void* PointData)
+	/**
+	 * The cells a MAM road walks from Parent to Child (Parent left out, Child last): diagonal steps toward the child's
+	 * column, then straight down. A diagonal step from an odd column stays on its row; from an even column it goes one
+	 * row down, since odd columns are drawn half a row higher.
+	 */
+	TArray<FIntPoint> WalkRoad(FIntPoint Parent, FIntPoint Child)
 	{
-		FIntPoint Point(0, 0);
-		if (const FIntProperty* X = CastField<FIntProperty>(FindResearchField(PointStruct, TEXT("X"))))
+		TArray<FIntPoint> Path;
+		FIntPoint At = Parent;
+		while (At.X != Child.X && At.Y <= Child.Y)
 		{
-			Point.X = X->GetPropertyValue_InContainer(PointData);
+			const bool bOdd = (At.X % 2) != 0;
+			At = FIntPoint(At.X + (Child.X > At.X ? 1 : -1), bOdd ? At.Y : At.Y + 1);
+			Path.Add(At);
 		}
-		if (const FIntProperty* Y = CastField<FIntProperty>(FindResearchField(PointStruct, TEXT("Y"))))
+		while (At.X == Child.X && At.Y < Child.Y)
 		{
-			Point.Y = Y->GetPropertyValue_InContainer(PointData);
+			++At.Y;
+			Path.Add(At);
 		}
-		return Point;
-	}
-
-	FString DescribeGridPoints(const FArrayProperty* ArrayProp, const void* Container)
-	{
-		const FStructProperty* Inner = ArrayProp ? CastField<FStructProperty>(ArrayProp->Inner) : nullptr;
-		if (!Inner)
+		if (At != Child)
 		{
-			return TEXT("?");
+			UE_LOG(LogFicsitPowerArmor, Warning, TEXT("MAM road (%d,%d) -> (%d,%d) can't be walked cell by cell; drawn straight"),
+				Parent.X, Parent.Y, Child.X, Child.Y);
+			Path.Add(Child);
 		}
-		FScriptArrayHelper Helper(ArrayProp, ArrayProp->ContainerPtrToValuePtr<void>(const_cast<void*>(Container)));
-		FString Text;
-		for (int32 Index = 0; Index < Helper.Num(); ++Index)
-		{
-			const FIntPoint Point = ReadGridPoint(Inner->Struct, Helper.GetRawPtr(Index));
-			Text += FString::Printf(TEXT("%s(%d,%d)"), Index ? TEXT(" ") : TEXT(""), Point.X, Point.Y);
-		}
-		return Text;
-	}
-
-	/** Debug: logs a vanilla MAM tree's nodes and roads, to copy how the game lays out its connecting lines. */
-	void DumpVanillaResearchTree(const TCHAR* ClassPath)
-	{
-		UClass* TreeClass = LoadClass<UFGResearchTree>(nullptr, ClassPath);
-		if (!TreeClass)
-		{
-			UE_LOG(LogFicsitPowerArmor, Warning, TEXT("Tree dump: %s not found"), ClassPath);
-			return;
-		}
-		for (UFGResearchTreeNode* Node : UFGResearchTree::GetNodes(TreeClass))
-		{
-			const FStructProperty* DataProp = Node ? CastField<FStructProperty>(Node->GetClass()->FindPropertyByName(TEXT("mNodeDataStruct"))) : nullptr;
-			if (!DataProp)
-			{
-				continue;
-			}
-			const UScriptStruct* DataStruct = DataProp->Struct;
-			const void* Data = DataProp->ContainerPtrToValuePtr<void>(Node);
-			const FClassProperty* SchematicProp = CastField<FClassProperty>(FindResearchField(DataStruct, TEXT("Schematic")));
-			const FStructProperty* CoordinatesProp = CastField<FStructProperty>(FindResearchField(DataStruct, TEXT("Coordinates")));
-			const FArrayProperty* ParentsProp = CastField<FArrayProperty>(FindResearchField(DataStruct, TEXT("Parents")));
-			const FMapProperty* RoadsProp = CastField<FMapProperty>(FindResearchField(DataStruct, TEXT("ChildrenAndRoads")));
-			const UObject* Schematic = SchematicProp ? SchematicProp->GetObjectPropertyValue_InContainer(Data) : nullptr;
-			const FIntPoint At = CoordinatesProp ? ReadGridPoint(CoordinatesProp->Struct, CoordinatesProp->ContainerPtrToValuePtr<void>(Data)) : FIntPoint();
-			UE_LOG(LogFicsitPowerArmor, Log, TEXT("Tree dump: node (%d,%d) %s, parents [%s]"), At.X, At.Y,
-				Schematic ? *Schematic->GetName() : TEXT("none"), *DescribeGridPoints(ParentsProp, Data));
-			const FStructProperty* KeyProp = RoadsProp ? CastField<FStructProperty>(RoadsProp->KeyProp) : nullptr;
-			const FStructProperty* RoadProp = RoadsProp ? CastField<FStructProperty>(RoadsProp->ValueProp) : nullptr;
-			if (!KeyProp || !RoadProp)
-			{
-				continue;
-			}
-			const FArrayProperty* PointsProp = CastField<FArrayProperty>(FindResearchField(RoadProp->Struct, TEXT("Points")));
-			FScriptMapHelper Map(const_cast<FMapProperty*>(RoadsProp), RoadsProp->ContainerPtrToValuePtr<void>(const_cast<void*>(Data)));
-			for (int32 Index = 0; Index < Map.GetMaxIndex(); ++Index)
-			{
-				if (!Map.IsValidIndex(Index))
-				{
-					continue;
-				}
-				const FIntPoint Child = ReadGridPoint(KeyProp->Struct, Map.GetKeyPtr(Index));
-				UE_LOG(LogFicsitPowerArmor, Log, TEXT("Tree dump:   road to (%d,%d): points [%s]"), Child.X, Child.Y,
-					*DescribeGridPoints(PointsProp, Map.GetValuePtr(Index)));
-			}
-		}
+		return Path;
 	}
 
 	void KeepResearchObjectAlive(UObject* Object)
@@ -790,12 +739,6 @@ void UFPAResearchTreeBase::BuildNodes(UClass* NodeClass, TSubclassOf<UFGSchemati
 		mUnlockDependencies.Add(Dependency);
 	}
 
-	if (Category == EFPAResearchTree::Power)
-	{
-		DumpVanillaResearchTree(TEXT("/Game/FactoryGame/Schematics/Research/BPD_ResearchTree_Sulfur.BPD_ResearchTree_Sulfur_C"));
-		DumpVanillaResearchTree(TEXT("/Game/FactoryGame/Schematics/Research/BPD_ResearchTree_Caterium.BPD_ResearchTree_Caterium_C"));
-	}
-
 	mNodes.Reset();
 	FStructProperty* DataProp = NodeClass ? CastField<FStructProperty>(NodeClass->FindPropertyByName(TEXT("mNodeDataStruct"))) : nullptr;
 	if (!DataProp)
@@ -838,10 +781,17 @@ void UFPAResearchTreeBase::BuildNodes(UClass* NodeClass, TSubclassOf<UFGSchemati
 		mNodes.Add(Node);
 	}
 
-	// Roads: each parent lists its children, with the grid points the connecting line passes through. The game draws
-	// parent -> each road point -> child, and puts a road point half a row BELOW the node with the same coordinates
-	// (the junction under it). So a road is: the junction under the parent, then the junction just above the child (the
-	// same point when the child sits right under the parent), so the line drops into the child from above.
+	// Roads: each parent lists its children, with the cells the connecting line walks through, as the vanilla trees do:
+	// every step goes to a neighbouring cell (one row straight down, or diagonally into the next column, remembering
+	// odd columns sit half a row higher), the parent itself is left out, and the last cell is the child.
+	TSet<FIntPoint> NodeCells;
+	for (const TSubclassOf<UFPAResearchSchematic>& Research : UFPAResearchSchematic::GetAll())
+	{
+		if (Research->GetDefaultObject<UFPAResearchSchematic>()->Tree == Category)
+		{
+			NodeCells.Add(Research->GetDefaultObject<UFPAResearchSchematic>()->TreeCoordinates);
+		}
+	}
 	if (RoadsProp)
 	{
 		const FStructProperty* KeyProp = CastField<FStructProperty>(RoadsProp->KeyProp);
@@ -867,10 +817,16 @@ void UFPAResearchTreeBase::BuildNodes(UClass* NodeClass, TSubclassOf<UFGSchemati
 				WriteGridPoint(KeyProp->Struct, Map.GetKeyPtr(Index), Child->TreeCoordinates);
 				if (PointsProp)
 				{
-					// Always two points: the game draws nothing for a road with only one.
-					const FIntPoint To = Child->TreeCoordinates;
-					AddGridPoint(PointsProp, Map.GetValuePtr(Index), From);
-					AddGridPoint(PointsProp, Map.GetValuePtr(Index), FIntPoint(To.X, To.Y - 1));
+					const TArray<FIntPoint> Path = WalkRoad(From, Child->TreeCoordinates);
+					for (int32 Step = 0; Step < Path.Num(); ++Step)
+					{
+						if (Step < Path.Num() - 1 && NodeCells.Contains(Path[Step]))
+						{
+							UE_LOG(LogFicsitPowerArmor, Warning, TEXT("MAM road to %s passes through the node at (%d,%d)"),
+								*Research->GetName(), Path[Step].X, Path[Step].Y);
+						}
+						AddGridPoint(PointsProp, Map.GetValuePtr(Index), Path[Step]);
+					}
 				}
 				Map.Rehash();
 			}
