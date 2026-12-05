@@ -265,7 +265,7 @@ UFPADesc_Module_SprintServos::UFPADesc_Module_SprintServos()
 {
 	SprintSpeedAdd = 1100.f;  // 9 -> 20 m/s; each MAM upgrade adds 10 m/s more
 	WalkSpeedAdd = 500.f;     // 5 -> 10 m/s; each MAM upgrade adds 5 m/s more
-	DrainWhileSprinting = 0.5f;
+	DrainWhileSprinting = 2.f;     // more than the base recharge plus one Capacitor (1.5 MJ/s), so sprinting shows on the bar
 	SetNameAndDescription(LOCTEXT("SprintServosName", "Sprint Servos Module"),
 		LOCTEXT("SprintServosFlavor", "Powered leg actuators that push your stride further."));
 }
@@ -273,7 +273,7 @@ UFPADesc_Module_SprintServos::UFPADesc_Module_SprintServos()
 UFPADesc_Module_JumpBoosters::UFPADesc_Module_JumpBoosters()
 {
 	JumpHeightBonus = 1.f;    // twice as high; each MAM upgrade adds another normal jump
-	EnergyPerJump = 1.f;
+	EnergyPerJump = 0.75f;
 	SetNameAndDescription(LOCTEXT("JumpBoostersName", "Jump Boosters Module"),
 		LOCTEXT("JumpBoostersFlavor", "Short bursts from the suit's calf thrusters lift every jump."));
 }
@@ -289,7 +289,7 @@ UFPADesc_Module_ZiplineAccelerator::UFPADesc_Module_ZiplineAccelerator()
 UFPADesc_Module_FallDampeners::UFPADesc_Module_FallDampeners()
 {
 	bPreventsFallDamage = true;
-	EnergyPerFallBlocked = 3.f;
+	EnergyPerFallBlocked = 1.f;     // boosted jumps make most landings hard ones, so keep this small
 	SetNameAndDescription(LOCTEXT("FallDampenersName", "Fall Dampeners Module"),
 		LOCTEXT("FallDampenersFlavor", "Shock absorbers in the suit's legs soak up hard landings."));
 }
@@ -312,7 +312,7 @@ UFPADesc_Module_GasFilter::UFPADesc_Module_GasFilter()
 UFPADesc_Module_RadiationShielding::UFPADesc_Module_RadiationShielding()
 {
 	bBlocksRadiation = true;
-	EnergyPerHazardDamage = 0.075f;
+	EnergyPerHazardDamage = 0.3f;  // about 0.3-0.5 MJ/s near uranium, several MJ/s in a hot zone
 	SetNameAndDescription(LOCTEXT("RadiationShieldingName", "Radiation Shielding Module"),
 		LOCTEXT("RadiationShieldingFlavor", "An iodine-infused lining with a powered field that turns away radiation."));
 }
