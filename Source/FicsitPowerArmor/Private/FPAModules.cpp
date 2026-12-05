@@ -20,6 +20,9 @@ UFPAGameWorldModule::UFPAGameWorldModule()
 {
 	bRootModule = true;
 	mSchematics.Add(UFPASchematic_PowerArmor::StaticClass());
-	// The tree brings its research schematics along (SML registers the schematics of its nodes).
-	mResearchTrees.Add(UFPAResearchTree_PowerArmor::StaticClass());
+	// The trees bring its research schematics along (SML registers the schematics of its nodes).
+	for (const TSubclassOf<UFPAResearchTreeBase>& Tree : UFPAResearchTreeBase::GetAll())
+	{
+		mResearchTrees.Add(Tree);
+	}
 }

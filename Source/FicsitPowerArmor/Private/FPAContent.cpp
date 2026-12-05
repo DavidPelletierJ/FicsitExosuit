@@ -669,7 +669,10 @@ void FFPAContent::InitializeDefaults()
 	}
 	UClass* ResearchNodeClass = LoadClass<UFGResearchTreeNode>(nullptr, TEXT("/Game/FactoryGame/Schematics/Research/BPD_ResearchTreeNode.BPD_ResearchTreeNode_C"));
 	KeepAlive(ResearchNodeClass);
-	GetMutableDefault<UFPAResearchTree_PowerArmor>()->BuildNodes(ResearchNodeClass, LoadTexture(SchematicIconPath), UFPASchematic_PowerArmor::StaticClass());
+	for (const TSubclassOf<UFPAResearchTreeBase>& Tree : UFPAResearchTreeBase::GetAll())
+	{
+		Tree->GetDefaultObject<UFPAResearchTreeBase>()->BuildNodes(ResearchNodeClass, UFPASchematic_PowerArmor::StaticClass());
+	}
 
 
 	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Power Armor content initialized"));

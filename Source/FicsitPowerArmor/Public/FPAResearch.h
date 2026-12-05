@@ -56,6 +56,15 @@ struct FICSITPOWERARMOR_API FFPAResearchEffect
 	static FFPAResearchEffect GetPurchased(const UObject* WorldContext);
 };
 
+/** Which of the Power Armor's MAM trees a research sits in. */
+enum class EFPAResearchTree : uint8
+{
+	Power,
+	Movement,
+	Protection,
+	Hazard,
+};
+
 /**
  * MAM research for the Power Armor. Every research's numbers, place in the tree, cost and icon come from one table in
  * FPAResearch.cpp, looked up by class name; the subclasses below only exist so each research is its own schematic.
@@ -68,6 +77,9 @@ public:
 	UFPAResearchSchematic();
 
 	FFPAResearchEffect Effect;
+
+	/** The MAM tree this research is shown in. */
+	EFPAResearchTree Tree = EFPAResearchTree::Power;
 
 	/** Where the node sits in the MAM tree (column, row; odd columns sit half a row higher), and the research that must be done first. */
 	FIntPoint TreeCoordinates = FIntPoint::ZeroValue;
@@ -386,14 +398,57 @@ class FICSITPOWERARMOR_API UFPAResearch_Repair4 : public UFPAResearchSchematic
 	GENERATED_BODY()
 };
 
-/** The "FICSIT Power Armor" tree in the MAM. Its nodes are built at startup (see BuildNodes). */
+/**
+ * One of the Power Armor's trees in the MAM (Power, Movement, Protection, Hazard Shielding). All open with the Power
+ * Armor milestone; their nodes are built at startup from the research table (see BuildNodes).
+ */
+UCLASS(Abstract)
+class FICSITPOWERARMOR_API UFPAResearchTreeBase : public UFGResearchTree
+{
+	GENERATED_BODY()
+public:
+	EFPAResearchTree Category = EFPAResearchTree::Power;
+
+	/** Makes one game node (BPD_ResearchTreeNode) per research in this tree and fills in the icon and unlock condition. */
+	void BuildNodes(UClass* NodeClass, TSubclassOf<UFGSchematic> UnlockedBy);
+
+	/** The four trees, in the order they are registered. */
+	static const TArray<TSubclassOf<UFPAResearchTreeBase>>& GetAll();
+
+protected:
+	/** Sets the category and the names and descriptions that go with it. Call from a subclass constructor. */
+	void SetCategory(EFPAResearchTree InCategory);
+};
+
+/** The Power tree. (Keeps the class name of the single tree in earlier versions, so saves still find it.) */
 UCLASS()
-class FICSITPOWERARMOR_API UFPAResearchTree_PowerArmor : public UFGResearchTree
+class FICSITPOWERARMOR_API UFPAResearchTree_PowerArmor : public UFPAResearchTreeBase
 {
 	GENERATED_BODY()
 public:
 	UFPAResearchTree_PowerArmor();
+};
 
-	/** Makes one game node (BPD_ResearchTreeNode) per research and fills in the tree's icon and unlock condition. */
-	void BuildNodes(UClass* NodeClass, class UTexture2D* Icon, TSubclassOf<UFGSchematic> UnlockedBy);
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearchTree_Movement : public UFPAResearchTreeBase
+{
+	GENERATED_BODY()
+public:
+	UFPAResearchTree_Movement();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearchTree_Protection : public UFPAResearchTreeBase
+{
+	GENERATED_BODY()
+public:
+	UFPAResearchTree_Protection();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearchTree_Hazard : public UFPAResearchTreeBase
+{
+	GENERATED_BODY()
+public:
+	UFPAResearchTree_Hazard();
 };
