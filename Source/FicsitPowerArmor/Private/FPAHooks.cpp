@@ -60,11 +60,12 @@ void FFPAHooks::Install()
 	// of writing the walk and sprint speed fields (other mods set those too, and adding to them drifted).
 	auto AroundGetMaxSpeed = [](auto& Scope, const UFGCharacterMovementComponent* Movement)
 	{
-		const float Bonus = AFPAPowerArmor::GetMaxSpeedBonus(Movement);
-		if (Bonus != 0.f)
+		if (!AFPAPowerArmor::HasSpeedBonus(Movement))
 		{
-			Scope.Override(Scope(Movement) + Bonus);
+			return;
 		}
+		const float GameSpeed = Scope(Movement);
+		Scope.Override(GameSpeed + AFPAPowerArmor::GetMaxSpeedBonus(Movement, GameSpeed));
 	};
 	SUBSCRIBE_METHOD_VIRTUAL(UFGCharacterMovementComponent::GetMaxSpeed, GetMutableDefault<UFGCharacterMovementComponent>(), AroundGetMaxSpeed);
 

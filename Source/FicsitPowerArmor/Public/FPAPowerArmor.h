@@ -134,7 +134,13 @@ public:
 	 * Extra top speed (cm/s) the suit gives this movement component right now: added by the GetMaxSpeed hook on top
 	 * of whatever the game and other mods work out. 0 when nobody wearing a powered suit owns it.
 	 */
-	static float GetMaxSpeedBonus(const class UFGCharacterMovementComponent* Movement);
+	static float GetMaxSpeedBonus(const class UFGCharacterMovementComponent* Movement, float GameSpeed);
+
+	/** The worn Blade Runners' speed factor (1 without them): it multiplies the suit's speed bonus too. */
+	static float GetBladeRunnersFactor(const class UFGCharacterMovementComponent* Movement);
+
+	/** Whether a powered suit is adding speed to this movement component right now (cheap check for the hook). */
+	static bool HasSpeedBonus(const class UFGCharacterMovementComponent* Movement) { return SpeedBonuses.Contains(Movement); }
 
 	/** Opens or closes the module screen on this machine (wearer only). */
 	void ToggleModuleScreen();

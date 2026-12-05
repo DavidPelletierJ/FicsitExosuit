@@ -5,6 +5,7 @@
 #include "FicsitPowerArmorModule.h"
 #include "FGCharacterPlayer.h"
 #include "FGCharacterMovementComponent.h"
+#include "FGJumpingStilts.h"
 #include "FGInventoryComponent.h"
 #include "FGDynamicStruct.h"
 #include "FGHealthComponent.h"
@@ -338,14 +339,34 @@ UFGCharacterMovementComponent* AFPAPowerArmor::GetWearerMovement() const
 
 TMap<const UFGCharacterMovementComponent*, AFPAPowerArmor::FSpeedAdd> AFPAPowerArmor::SpeedBonuses;
 
-float AFPAPowerArmor::GetMaxSpeedBonus(const UFGCharacterMovementComponent* Movement)
+float AFPAPowerArmor::GetBladeRunnersFactor(const UFGCharacterMovementComponent* Movement)
+{
+	const AFGCharacterPlayer* Wearer = Movement ? Cast<AFGCharacterPlayer>(Movement->GetCharacterOwner()) : nullptr;
+	const AFGJumpingStilts* Stilts = Wearer ? Cast<AFGJumpingStilts>(Wearer->GetEquipmentInSlot(EEquipmentSlot::ES_LEGS)) : nullptr;
+	if (!Stilts)
+	{
+		return 1.f;
+	}
+	// mSprintSpeedFactor is protected; read it by reflection (Mk+ Blade Runners and similar mods set their own value).
+	static const FFloatProperty* FactorProp = CastField<FFloatProperty>(AFGJumpingStilts::StaticClass()->FindPropertyByName(TEXT("mSprintSpeedFactor")));
+	return FactorProp ? FMath::Max(FactorProp->GetPropertyValue_InContainer(Stilts), 1.f) : 1.f;
+}
+
+float AFPAPowerArmor::GetMaxSpeedBonus(const UFGCharacterMovementComponent* Movement, float GameSpeed)
 {
 	const FSpeedAdd* Add = SpeedBonuses.Find(Movement);
 	if (!Add || Movement->MovementMode != MOVE_Walking || Movement->IsCrouching())
 	{
 		return 0.f;
 	}
-	return Movement->GetIsSprinting() ? Add->Sprint : Add->Walk;
+	// Blade Runners multiply the whole speed, suit bonus included (the user's choice). The game already applies their
+	// factor to the base sprint; walking it doesn't, so with Sprint Servos the base walk gets it here too.
+	const float Factor = GetBladeRunnersFactor(Movement);
+	if (Movement->GetIsSprinting())
+	{
+		return Add->Sprint * Factor;
+	}
+	return Add->Walk > 0.f ? Add->Walk * Factor + GameSpeed * (Factor - 1.f) : Add->Walk;
 }
 
 void AFPAPowerArmor::ApplyMovementBonuses(bool bActive, const FFPASuitStats& Stats)
