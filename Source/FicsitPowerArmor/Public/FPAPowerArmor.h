@@ -185,6 +185,12 @@ private:
 	mutable FFPAResearchEffect CachedResearch;
 	mutable double ResearchCacheTime = -1.0;
 
+	/** Last research summary written to the log, so a change shows up once. */
+	mutable FString LoggedResearch;
+
+	/** Last online state written to the log. */
+	bool bLoggedOnline = false;
+
 	/** Server: energy in and out for this frame. */
 	void TickEnergy(float DeltaSeconds, const FFPASuitStats& Stats);
 

@@ -46,6 +46,18 @@ const FFPAResearchEffect& AFPAPowerArmor::GetResearch() const
 	{
 		CachedResearch = FFPAResearchEffect::GetPurchased(this);
 		ResearchCacheTime = Now;
+
+		// One line whenever the purchased research changes, to check upgrades from the log.
+		const FFPAResearchEffect& R = CachedResearch;
+		const FString Summary = FString::Printf(
+			TEXT("capacity +%.0f MJ, recharge +%.2f, battery +%.0f%%, capacitor +%.0f%%, sprint +%.0f, walk +%.0f, jump +%.1f, zipline +%.1f, slots +%d"),
+			R.BaseCapacity, R.BaseRecharge, R.BatteryBoost * 100.f, R.CapacitorBoost * 100.f, R.SprintSpeed, R.WalkSpeed,
+			R.JumpHeight, R.ZiplineSpeed, R.ExtraSlots);
+		if (Summary != LoggedResearch)
+		{
+			LoggedResearch = Summary;
+			UE_LOG(LogFicsitPowerArmor, Log, TEXT("%s research seen by the suit: %s"), HasAuthority() ? TEXT("Server") : TEXT("Client"), *Summary);
+		}
 	}
 	return CachedResearch;
 }
@@ -236,6 +248,13 @@ void AFPAPowerArmor::Tick(float DeltaSeconds)
 	{
 		bModulesOnline = true;
 	}
+	if (IsEquipped() && bModulesOnline != bLoggedOnline)
+	{
+		bLoggedOnline = bModulesOnline;
+		UE_LOG(LogFicsitPowerArmor, Log, TEXT("Modules %s (energy %.1f / %.1f MJ, recharge %.2f MJ/s, sprint +%.0f, walk +%.0f, jump +%.1f, zipline +%.1f)"),
+			bModulesOnline ? TEXT("online") : TEXT("offline"), Energy, Stats.MaxEnergy, Stats.RechargeRate,
+			Stats.SprintSpeedAdd, Stats.WalkSpeedAdd, Stats.JumpHeightBonus, Stats.ZiplineSpeedBonus);
+	}
 
 	// Movement is simulated on the server and predicted by the wearer's client: both must apply the same bonuses.
 	if (HasAuthority() || IsLocalInstigator())
@@ -377,6 +396,28 @@ void AFPAPowerArmor::ApplyMovementBonuses(bool bActive, const FFPASuitStats& Sta
 	const float ZiplineBonus = Stats.ZiplineSpeedBonus;
 	const float WantZipline = bActive ? Defaults->mZiplineSpeed * ZiplineBonus : 0.f;
 	const float WantZiplineSprint = bActive ? Defaults->mZiplineSprintSpeed * ZiplineBonus : 0.f;
+
+	// If the game put a value back to its default behind our back, our delta is gone: add it again from scratch.
+	if (Movement == BonusTarget.Get())
+	{
+		auto Reset = [](float Value, float Default, float& Applied, const TCHAR* What)
+		{
+			if (Applied != 0.f && FMath::IsNearlyEqual(Value, Default))
+			{
+				UE_LOG(LogFicsitPowerArmor, Log, TEXT("%s was reset by the game; applying the bonus again"), What);
+				Applied = 0.f;
+			}
+		};
+		Reset(Movement->JumpZVelocity, Defaults->JumpZVelocity, AppliedJumpDelta, TEXT("Jump velocity"));
+		Reset(Movement->mZiplineSpeed, Defaults->mZiplineSpeed, AppliedZiplineDelta, TEXT("Zipline speed"));
+		Reset(Movement->mZiplineSprintSpeed, Defaults->mZiplineSprintSpeed, AppliedZiplineSprintDelta, TEXT("Zipline sprint speed"));
+	}
+	if (!FMath::IsNearlyEqual(WantJump, AppliedJumpDelta) || !FMath::IsNearlyEqual(WantZipline, AppliedZiplineDelta))
+	{
+		UE_LOG(LogFicsitPowerArmor, Log, TEXT("%s jump bonus %+.0f (velocity now %.0f), zipline bonus %+.0f (speed now %.0f)"),
+			HasAuthority() ? TEXT("Server") : TEXT("Client"), WantJump, Movement->JumpZVelocity + WantJump - AppliedJumpDelta,
+			WantZipline, Movement->mZiplineSpeed + WantZipline - AppliedZiplineDelta);
+	}
 
 	Movement->JumpZVelocity += WantJump - AppliedJumpDelta;
 	Movement->mZiplineSpeed += WantZipline - AppliedZiplineDelta;
@@ -715,6 +756,14 @@ void AFPAPowerArmor::LoadFromItemState_Implementation(const FFGDynamicStruct& It
 	const float Stored = State ? State->Energy : -1.f;
 	Energy = Stored >= 0.f ? FMath::Min(Stored, GetStats().MaxEnergy) : 0.f;
 	FuelBuffer = State ? FMath::Max(State->FuelBuffer, 0.f) : 0.f;
+
+	int32 Installed = 0;
+	for (const TSubclassOf<UFPAModuleDescriptor>& Module : Modules)
+	{
+		Installed += Module ? 1 : 0;
+	}
+	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Suit state loaded: %s, %d modules, %.1f MJ stored"),
+		State ? TEXT("saved state found") : TEXT("no saved state (new suit)"), Installed, Stored);
 }
 
 FFGDynamicStruct AFPAPowerArmor::SaveToItemState_Implementation() const

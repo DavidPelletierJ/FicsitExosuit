@@ -754,9 +754,8 @@ void UFPAResearchTreeBase::BuildNodes(UClass* NodeClass, TSubclassOf<UFGSchemati
 
 	// Roads: each parent lists its children, with the grid points the connecting line passes through. The game draws
 	// parent -> each road point -> child, and puts a road point half a row BELOW the node with the same coordinates
-	// (the junction under it). So a road is: the junction under the parent, then, when the child is in another column
-	// and more than a row down, the junction just above the child, so the line drops down its own column at the end
-	// instead of cutting across the nodes in between.
+	// (the junction under it). So a road is: the junction under the parent, then the junction just above the child (the
+	// same point when the child sits right under the parent), so the line drops into the child from above.
 	if (RoadsProp)
 	{
 		const FStructProperty* KeyProp = CastField<FStructProperty>(RoadsProp->KeyProp);
@@ -782,12 +781,10 @@ void UFPAResearchTreeBase::BuildNodes(UClass* NodeClass, TSubclassOf<UFGSchemati
 				WriteGridPoint(KeyProp->Struct, Map.GetKeyPtr(Index), Child->TreeCoordinates);
 				if (PointsProp)
 				{
+					// Always two points: the game draws nothing for a road with only one.
 					const FIntPoint To = Child->TreeCoordinates;
 					AddGridPoint(PointsProp, Map.GetValuePtr(Index), From);
-					if (To.X != From.X && To.Y - 1 > From.Y)
-					{
-						AddGridPoint(PointsProp, Map.GetValuePtr(Index), FIntPoint(To.X, To.Y - 1));
-					}
+					AddGridPoint(PointsProp, Map.GetValuePtr(Index), FIntPoint(To.X, To.Y - 1));
 				}
 				Map.Rehash();
 			}
