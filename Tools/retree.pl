@@ -5,9 +5,9 @@
 my %map = (
   # Power: root PowerCell1 at the top; each column is one module, Mk by Mk down the rows
   PowerCell1 => [q(Power), 3, 0, q()],
-  PowerCell2 => [q(Power), 0, 1, q(PowerCell1)],
-  PowerCell3 => [q(Power), 0, 2, q(PowerCell2)],
-  PowerCell4 => [q(Power), 0, 3, q(PowerCell3)],
+  PowerCell2 => [q(Power), 0, 2, q(PowerCell1)],
+  PowerCell3 => [q(Power), 0, 3, q(PowerCell2)],
+  PowerCell4 => [q(Power), 0, 4, q(PowerCell3)],
   Charger1 => [q(Power), 2, 1, q(PowerCell1)],
   Charger2 => [q(Power), 2, 2, q(Charger1)],
   Charger3 => [q(Power), 2, 3, q(Charger2)],
@@ -16,10 +16,10 @@ my %map = (
   Battery3 => [q(Power), 4, 2, q(DenseCells)],
   Battery4 => [q(Power), 4, 3, q(Battery3)],
   Battery5 => [q(Power), 4, 4, q(Battery4)],
-  CapacitorCoils => [q(Power), 6, 1, q(PowerCell1)],
-  Capacitor3 => [q(Power), 6, 2, q(CapacitorCoils)],
-  Capacitor4 => [q(Power), 6, 3, q(Capacitor3)],
-  Capacitor5 => [q(Power), 6, 4, q(Capacitor4)],
+  CapacitorCoils => [q(Power), 6, 2, q(PowerCell1)],
+  Capacitor3 => [q(Power), 6, 3, q(CapacitorCoils)],
+  Capacitor4 => [q(Power), 6, 4, q(Capacitor3)],
+  Capacitor5 => [q(Power), 6, 5, q(Capacitor4)],
   GeneratorTuning => [q(Power), 1, 2, q(PowerCell1)],
   Generator3 => [q(Power), 1, 3, q(GeneratorTuning)],
   Generator4 => [q(Power), 1, 4, q(Generator3)],
@@ -34,9 +34,9 @@ my %map = (
   Efficiency4 => [q(Power), 5, 5, q(Efficiency3)],
   # Movement: root Stride1 at the top; each column is one module, Mk by Mk down the rows
   Stride1 => [q(Movement), 3, 0, q()],
-  Stride2 => [q(Movement), 0, 1, q(Stride1)],
-  Stride3 => [q(Movement), 0, 2, q(Stride2)],
-  Stride4 => [q(Movement), 0, 3, q(Stride3)],
+  Stride2 => [q(Movement), 0, 2, q(Stride1)],
+  Stride3 => [q(Movement), 0, 3, q(Stride2)],
+  Stride4 => [q(Movement), 0, 4, q(Stride3)],
   Zipline1 => [q(Movement), 2, 1, q(Stride1)],
   Zipline2 => [q(Movement), 2, 2, q(Zipline1)],
   Zipline3 => [q(Movement), 2, 3, q(Zipline2)],
@@ -45,15 +45,15 @@ my %map = (
   Jump2 => [q(Movement), 4, 2, q(Jump1)],
   Jump3 => [q(Movement), 4, 3, q(Jump2)],
   Jump4 => [q(Movement), 4, 4, q(Jump3)],
-  Sprint1 => [q(Movement), 6, 1, q(Stride1)],
-  Sprint2 => [q(Movement), 6, 2, q(Sprint1)],
-  Sprint3 => [q(Movement), 6, 3, q(Sprint2)],
-  Sprint4 => [q(Movement), 6, 4, q(Sprint3)],
+  Sprint1 => [q(Movement), 6, 2, q(Stride1)],
+  Sprint2 => [q(Movement), 6, 3, q(Sprint1)],
+  Sprint3 => [q(Movement), 6, 4, q(Sprint2)],
+  Sprint4 => [q(Movement), 6, 5, q(Sprint3)],
   # Protection: root ShockAbsorbers at the top; each column is one module, Mk by Mk down the rows
   ShockAbsorbers => [q(Protection), 3, 0, q()],
-  Fall3 => [q(Protection), 0, 1, q(ShockAbsorbers)],
-  Fall4 => [q(Protection), 0, 2, q(Fall3)],
-  Fall5 => [q(Protection), 0, 3, q(Fall4)],
+  Fall3 => [q(Protection), 0, 2, q(ShockAbsorbers)],
+  Fall4 => [q(Protection), 0, 3, q(Fall3)],
+  Fall5 => [q(Protection), 0, 4, q(Fall4)],
   ShieldEmitters => [q(Protection), 2, 1, q(ShockAbsorbers)],
   Shield3 => [q(Protection), 2, 2, q(ShieldEmitters)],
   Shield4 => [q(Protection), 2, 3, q(Shield3)],
@@ -62,10 +62,10 @@ my %map = (
   Armor3 => [q(Protection), 4, 2, q(Plating)],
   Armor4 => [q(Protection), 4, 3, q(Armor3)],
   Armor5 => [q(Protection), 4, 4, q(Armor4)],
-  NanoRepair => [q(Protection), 6, 1, q(ShockAbsorbers)],
-  Repair3 => [q(Protection), 6, 2, q(NanoRepair)],
-  Repair4 => [q(Protection), 6, 3, q(Repair3)],
-  Repair5 => [q(Protection), 6, 4, q(Repair4)],
+  NanoRepair => [q(Protection), 6, 2, q(ShockAbsorbers)],
+  Repair3 => [q(Protection), 6, 3, q(NanoRepair)],
+  Repair4 => [q(Protection), 6, 4, q(Repair3)],
+  Repair5 => [q(Protection), 6, 5, q(Repair4)],
   # Hazard: root FilterEfficiency at the top; each column is one module, Mk by Mk down the rows
   FilterEfficiency => [q(Hazard), 3, 0, q()],
   Gas3 => [q(Hazard), 2, 1, q(FilterEfficiency)],
@@ -89,6 +89,11 @@ for my $name (sort keys %map) {
     die "$name and parent $p are in different trees\n" if $pt ne $tree;
     die "$name ($x,$y) is not below parent $p ($px,$py)
 " unless s_of($x, $y) > s_of($px, $py);
+    # Vanilla roads always end with a straight step down into the child: diagonals give one half row per column,
+    # so a child in another column must be at least one full row deeper than the diagonals alone reach.
+    my $dx = abs($x - $px);
+    die "$name ($x,$y) is too close to parent $p ($px,$py) for its road to end straight down\n"
+      if $dx && s_of($x, $y) - s_of($px, $py) < $dx + 2;
   }
 }
 

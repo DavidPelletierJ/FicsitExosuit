@@ -79,6 +79,14 @@ namespace
 				Parent.X, Parent.Y, Child.X, Child.Y);
 			Path.Add(Child);
 		}
+		// Every vanilla road ends with a straight step down into the child; one that ends diagonally makes the game draw
+		// a stray line from the middle of the parent. Tools/retree.pl keeps the layout deep enough to avoid this.
+		const FIntPoint Before = Path.Num() >= 2 ? Path[Path.Num() - 2] : Parent;
+		if (Before.X != Child.X)
+		{
+			UE_LOG(LogFicsitPowerArmor, Warning, TEXT("MAM road (%d,%d) -> (%d,%d) ends diagonally; expect a stray line"),
+				Parent.X, Parent.Y, Child.X, Child.Y);
+		}
 		return Path;
 	}
 
@@ -224,9 +232,9 @@ namespace
 			{ T::Power, TEXT("FPAResearch_PowerCell1"), LOCTEXT("RPowerCell1", "Suit Power Cell Mk.2"), LOCTEXT("RPowerCell1F", "A bigger cell in the suit itself. Suit capacity: 200 MJ."),
 				{3, 0}, {}, I::Battery, Fx(&E::BaseCapacity, 100.f) },
 			{ T::Power, TEXT("FPAResearch_PowerCell2"), LOCTEXT("RPowerCell2", "Suit Power Cell Mk.3"), LOCTEXT("RPowerCell2F", "Layered cells packed into the suit's frame. Suit capacity: 300 MJ."),
-				{0, 1}, {TEXT("FPAResearch_PowerCell1")}, I::Battery, Fx(&E::BaseCapacity, 100.f) },
+				{0, 2}, {TEXT("FPAResearch_PowerCell1")}, I::Battery, Fx(&E::BaseCapacity, 100.f) },
 			{ T::Power, TEXT("FPAResearch_PowerCell3"), LOCTEXT("RPowerCell3", "Suit Power Cell Mk.4"), LOCTEXT("RPowerCell3F", "Every hollow in the suit's frame holds a cell. Suit capacity: 400 MJ."),
-				{0, 2}, {TEXT("FPAResearch_PowerCell2")}, I::Battery, Fx(&E::BaseCapacity, 100.f) },
+				{0, 3}, {TEXT("FPAResearch_PowerCell2")}, I::Battery, Fx(&E::BaseCapacity, 100.f) },
 
 			// Trunk: module slots
 			{ T::Power, TEXT("FPAResearch_Expansion1"), LOCTEXT("RExpansion1", "Module Rack Mk.1"), LOCTEXT("RExpansion1F", "Room for more modules on the suit: 10 slots."),
@@ -254,11 +262,11 @@ namespace
 
 			// Capacitor Module
 			{ T::Power, TEXT("FPAResearch_CapacitorCoils"), LOCTEXT("RCapacitorCoils", "Capacitor Mk.2"), LOCTEXT("RCapacitorCoilsF", "Tighter coils. Each Capacitor Module adds 1.5 MJ/s."),
-				{6, 1}, {TEXT("FPAResearch_PowerCell1")}, I::Connector, Fx(&E::CapacitorBoost, 1.f) },
+				{6, 2}, {TEXT("FPAResearch_PowerCell1")}, I::Connector, Fx(&E::CapacitorBoost, 1.f) },
 			{ T::Power, TEXT("FPAResearch_Capacitor3"), LOCTEXT("RCapacitor3", "Capacitor Mk.3"), LOCTEXT("RCapacitor3F", "Quickwire windings. Each Capacitor Module adds 2.25 MJ/s."),
-				{6, 2}, {TEXT("FPAResearch_CapacitorCoils")}, I::Connector, Fx(&E::CapacitorBoost, 1.f) },
+				{6, 3}, {TEXT("FPAResearch_CapacitorCoils")}, I::Connector, Fx(&E::CapacitorBoost, 1.f) },
 			{ T::Power, TEXT("FPAResearch_Capacitor4"), LOCTEXT("RCapacitor4", "Capacitor Mk.4"), LOCTEXT("RCapacitor4F", "Oscillator-tuned discharge. Each Capacitor Module adds 3 MJ/s."),
-				{6, 3}, {TEXT("FPAResearch_Capacitor3")}, I::Oscillator, Fx(&E::CapacitorBoost, 1.f) },
+				{6, 4}, {TEXT("FPAResearch_Capacitor3")}, I::Oscillator, Fx(&E::CapacitorBoost, 1.f) },
 
 			// Fuel Generator Module
 			{ T::Power, TEXT("FPAResearch_GeneratorTuning"), LOCTEXT("RGeneratorTuning", "Fuel Generator Mk.2"), LOCTEXT("RGeneratorTuningF", "A hotter burn. Fuel Generator Module: 4 MJ/s, keeps 60% of the fuel's energy."),
@@ -278,19 +286,19 @@ namespace
 
 			// Sprint Servos Module: sprint
 			{ T::Movement, TEXT("FPAResearch_Sprint1"), LOCTEXT("RSprint1", "Sprint Servos Mk.2"), LOCTEXT("RSprint1F", "Retuned leg actuators. Sprint with Sprint Servos: 30 m/s."),
-				{6, 1}, {TEXT("FPAResearch_Stride1")}, I::Rotor, Fx(&E::SprintSpeed, 1000.f) },
+				{6, 2}, {TEXT("FPAResearch_Stride1")}, I::Rotor, Fx(&E::SprintSpeed, 1000.f) },
 			{ T::Movement, TEXT("FPAResearch_Sprint2"), LOCTEXT("RSprint2", "Sprint Servos Mk.3"), LOCTEXT("RSprint2F", "Motor-driven joints. Sprint with Sprint Servos: 40 m/s."),
-				{6, 2}, {TEXT("FPAResearch_Sprint1")}, I::Motor, Fx(&E::SprintSpeed, 1000.f) },
+				{6, 3}, {TEXT("FPAResearch_Sprint1")}, I::Motor, Fx(&E::SprintSpeed, 1000.f) },
 			{ T::Movement, TEXT("FPAResearch_Sprint3"), LOCTEXT("RSprint3", "Sprint Servos Mk.4"), LOCTEXT("RSprint3F", "The fastest pioneer FICSIT will insure. Sprint with Sprint Servos: 50 m/s."),
-				{6, 3}, {TEXT("FPAResearch_Sprint2")}, I::Motor, Fx(&E::SprintSpeed, 1000.f) },
+				{6, 4}, {TEXT("FPAResearch_Sprint2")}, I::Motor, Fx(&E::SprintSpeed, 1000.f) },
 
 			// Sprint Servos Module: walking
 			{ T::Movement, TEXT("FPAResearch_Stride1"), LOCTEXT("RStride1", "Stride Assist Mk.2"), LOCTEXT("RStride1F", "The servos help every step, not just sprints. Walk with Sprint Servos: 15 m/s."),
 				{3, 0}, {}, I::Plate, Fx(&E::WalkSpeed, 500.f) },
 			{ T::Movement, TEXT("FPAResearch_Stride2"), LOCTEXT("RStride2", "Stride Assist Mk.3"), LOCTEXT("RStride2F", "Rubber-damped knee braces. Walk with Sprint Servos: 20 m/s."),
-				{0, 1}, {TEXT("FPAResearch_Stride1")}, I::SteelBeam, Fx(&E::WalkSpeed, 500.f) },
+				{0, 2}, {TEXT("FPAResearch_Stride1")}, I::SteelBeam, Fx(&E::WalkSpeed, 500.f) },
 			{ T::Movement, TEXT("FPAResearch_Stride3"), LOCTEXT("RStride3", "Stride Assist Mk.4"), LOCTEXT("RStride3F", "Motors in the hips and knees. Walk with Sprint Servos: 25 m/s."),
-				{0, 2}, {TEXT("FPAResearch_Stride2")}, I::HeavyFrame, Fx(&E::WalkSpeed, 500.f) },
+				{0, 3}, {TEXT("FPAResearch_Stride2")}, I::HeavyFrame, Fx(&E::WalkSpeed, 500.f) },
 
 			// Jump Boosters Module
 			{ T::Movement, TEXT("FPAResearch_Jump1"), LOCTEXT("RJump1", "Jump Boosters Mk.2"), LOCTEXT("RJump1F", "More thrust from the calf thrusters. With Jump Boosters you jump 3x as high."),
@@ -312,9 +320,9 @@ namespace
 			{ T::Protection, TEXT("FPAResearch_ShockAbsorbers"), LOCTEXT("RShockAbsorbers", "Fall Dampeners Mk.2"), LOCTEXT("RShockAbsorbersF", "Shock absorbers recover energy from the landing. Half the energy per landing."),
 				{3, 0}, {}, I::Frame, Fx(&E::FallEfficiency, 1.f) },
 			{ T::Protection, TEXT("FPAResearch_Fall3"), LOCTEXT("RFall3", "Fall Dampeners Mk.3"), LOCTEXT("RFall3F", "Gel-filled soles. A third of the energy per landing."),
-				{0, 1}, {TEXT("FPAResearch_ShockAbsorbers")}, I::Frame, Fx(&E::FallEfficiency, 1.f) },
+				{0, 2}, {TEXT("FPAResearch_ShockAbsorbers")}, I::Frame, Fx(&E::FallEfficiency, 1.f) },
 			{ T::Protection, TEXT("FPAResearch_Fall4"), LOCTEXT("RFall4", "Fall Dampeners Mk.4"), LOCTEXT("RFall4F", "Landings charge the suit back up. A quarter of the energy per landing."),
-				{0, 2}, {TEXT("FPAResearch_Fall3")}, I::HeavyFrame, Fx(&E::FallEfficiency, 1.f) },
+				{0, 3}, {TEXT("FPAResearch_Fall3")}, I::HeavyFrame, Fx(&E::FallEfficiency, 1.f) },
 
 			// Armor Plating Module
 			{ T::Protection, TEXT("FPAResearch_Plating"), LOCTEXT("RPlating", "Armor Plating Mk.2"), LOCTEXT("RPlatingF", "Steel and rubber layers. Each plate blocks 40% of damage, up to 70% in total."),
@@ -334,11 +342,11 @@ namespace
 
 			// Auto-Repair Module (needs both armor and shield finished)
 			{ T::Protection, TEXT("FPAResearch_NanoRepair"), LOCTEXT("RNanoRepair", "Auto-Repair Mk.2"), LOCTEXT("RNanoRepairF", "Faster micro-injectors. Each Auto-Repair Module heals 2 health per second."),
-				{6, 1}, {TEXT("FPAResearch_ShockAbsorbers")}, I::Inhaler, Fx(&E::RepairRateBoost, 1.f) },
+				{6, 2}, {TEXT("FPAResearch_ShockAbsorbers")}, I::Inhaler, Fx(&E::RepairRateBoost, 1.f) },
 			{ T::Protection, TEXT("FPAResearch_Repair3"), LOCTEXT("RRepair3", "Auto-Repair Mk.3"), LOCTEXT("RRepair3F", "Circuit-timed doses. Each Auto-Repair Module heals 3 health per second."),
-				{6, 2}, {TEXT("FPAResearch_NanoRepair")}, I::Inhaler, Fx(&E::RepairRateBoost, 1.f) },
+				{6, 3}, {TEXT("FPAResearch_NanoRepair")}, I::Inhaler, Fx(&E::RepairRateBoost, 1.f) },
 			{ T::Protection, TEXT("FPAResearch_Repair4"), LOCTEXT("RRepair4", "Auto-Repair Mk.4"), LOCTEXT("RRepair4F", "A field medic in a box. Each Auto-Repair Module heals 4 health per second."),
-				{6, 3}, {TEXT("FPAResearch_Repair3")}, I::Inhaler, Fx(&E::RepairRateBoost, 1.f) },
+				{6, 4}, {TEXT("FPAResearch_Repair3")}, I::Inhaler, Fx(&E::RepairRateBoost, 1.f) },
 
 			// Gas Filter Module
 			{ T::Hazard, TEXT("FPAResearch_FilterEfficiency"), LOCTEXT("RFilterEfficiency", "Gas Filter Mk.2"), LOCTEXT("RFilterEfficiencyF", "Finer scrubbers. Half the energy per point of gas blocked."),
@@ -357,13 +365,13 @@ namespace
 				{4, 3}, {TEXT("FPAResearch_Radiation3")}, I::Iodine, Fx(&E::RadiationEfficiency, 1.f) },
 			// Mk.5 (Mk.4 for Power Management and Module Racks): the endgame step of every line
 			{ T::Power, TEXT("FPAResearch_PowerCell4"), LOCTEXT("RPowerCell4", "Suit Power Cell Mk.5"), LOCTEXT("RPowerCell4F", "A cell built into every plate of the suit. Suit capacity: 500 MJ."),
-				{0, 3}, {TEXT("FPAResearch_PowerCell3")}, I::Battery, Fx(&E::BaseCapacity, 100.f) },
+				{0, 4}, {TEXT("FPAResearch_PowerCell3")}, I::Battery, Fx(&E::BaseCapacity, 100.f) },
 			{ T::Power, TEXT("FPAResearch_Charger4"), LOCTEXT("RCharger4", "Suit Charger Mk.5"), LOCTEXT("RCharger4F", "The suit drinks power from the air around it. Recharge: 3.75 MJ/s."),
 				{2, 4}, {TEXT("FPAResearch_Charger3")}, I::Oscillator, Fx(&E::BaseRecharge, 0.75f) },
 			{ T::Power, TEXT("FPAResearch_Battery5"), LOCTEXT("RBattery5", "Battery Cell Mk.5"), LOCTEXT("RBattery5F", "Supercomputer-managed cells. Each Battery Cell Module holds 500 MJ."),
 				{4, 4}, {TEXT("FPAResearch_Battery4")}, I::Battery, Fx(&E::BatteryBoost, 1.f) },
 			{ T::Power, TEXT("FPAResearch_Capacitor5"), LOCTEXT("RCapacitor5", "Capacitor Mk.5"), LOCTEXT("RCapacitor5F", "Superconducting coils. Each Capacitor Module adds 3.75 MJ/s."),
-				{6, 4}, {TEXT("FPAResearch_Capacitor4")}, I::Connector, Fx(&E::CapacitorBoost, 1.f) },
+				{6, 5}, {TEXT("FPAResearch_Capacitor4")}, I::Connector, Fx(&E::CapacitorBoost, 1.f) },
 			{ T::Power, TEXT("FPAResearch_Generator5"), LOCTEXT("RGenerator5", "Fuel Generator Mk.5"), LOCTEXT("RGenerator5F", "Turbine-assisted burner. Fuel Generator Module: 10 MJ/s, keeps 90% of the fuel's energy."),
 				{1, 5}, {TEXT("FPAResearch_Generator4")}, I::Biofuel, Generator },
 			{ T::Power, TEXT("FPAResearch_Efficiency4"), LOCTEXT("REfficiency4", "Power Management Mk.4"), LOCTEXT("REfficiency4F", "Every joule goes exactly where it's needed. Modules use 80% less energy."),
@@ -371,21 +379,21 @@ namespace
 			{ T::Power, TEXT("FPAResearch_Expansion4"), LOCTEXT("RExpansion4", "Module Rack Mk.4"), LOCTEXT("RExpansion4F", "A fused frame with room for everything: 16 slots."),
 				{3, 5}, {TEXT("FPAResearch_Expansion3")}, I::HeavyFrame, Fx(&E::ExtraSlots, 2) },
 			{ T::Movement, TEXT("FPAResearch_Stride4"), LOCTEXT("RStride4", "Stride Assist Mk.5"), LOCTEXT("RStride4F", "Turbo motors in every joint. Walk with Sprint Servos: 30 m/s."),
-				{0, 3}, {TEXT("FPAResearch_Stride3")}, I::HeavyFrame, Fx(&E::WalkSpeed, 500.f) },
+				{0, 4}, {TEXT("FPAResearch_Stride3")}, I::HeavyFrame, Fx(&E::WalkSpeed, 500.f) },
 			{ T::Movement, TEXT("FPAResearch_Zipline4"), LOCTEXT("RZipline4", "Zipline Accelerator Mk.5"), LOCTEXT("RZipline4F", "The grip barely touches the line. Ziplines run 6x as fast."),
 				{2, 4}, {TEXT("FPAResearch_Zipline3")}, I::Zipline, Fx(&E::ZiplineSpeed, 1.f) },
 			{ T::Movement, TEXT("FPAResearch_Jump4"), LOCTEXT("RJump4", "Jump Boosters Mk.5"), LOCTEXT("RJump4F", "Practically flight. With Jump Boosters you jump 6x as high."),
 				{4, 4}, {TEXT("FPAResearch_Jump3")}, I::Stilts, Fx(&E::JumpHeight, 1.f) },
 			{ T::Movement, TEXT("FPAResearch_Sprint4"), LOCTEXT("RSprint4", "Sprint Servos Mk.5"), LOCTEXT("RSprint4F", "FICSIT will not insure this. Sprint with Sprint Servos: 60 m/s."),
-				{6, 4}, {TEXT("FPAResearch_Sprint3")}, I::Motor, Fx(&E::SprintSpeed, 1000.f) },
+				{6, 5}, {TEXT("FPAResearch_Sprint3")}, I::Motor, Fx(&E::SprintSpeed, 1000.f) },
 			{ T::Protection, TEXT("FPAResearch_Fall5"), LOCTEXT("RFall5", "Fall Dampeners Mk.5"), LOCTEXT("RFall5F", "Land from anywhere. A fifth of the energy per landing."),
-				{0, 3}, {TEXT("FPAResearch_Fall4")}, I::HeavyFrame, Fx(&E::FallEfficiency, 1.f) },
+				{0, 4}, {TEXT("FPAResearch_Fall4")}, I::HeavyFrame, Fx(&E::FallEfficiency, 1.f) },
 			{ T::Protection, TEXT("FPAResearch_Shield5"), LOCTEXT("RShield5", "Energy Shield Mk.5"), LOCTEXT("RShield5F", "A field that barely notices a hit. A fifth of the energy per point of damage."),
 				{2, 4}, {TEXT("FPAResearch_Shield4")}, I::Oscillator, Fx(&E::ShieldEfficiency, 1.f) },
 			{ T::Protection, TEXT("FPAResearch_Armor5"), LOCTEXT("RArmor5", "Armor Plating Mk.5"), LOCTEXT("RArmor5F", "Fused-frame plating. One plate is all you need: 95% of damage blocked."),
 				{4, 4}, {TEXT("FPAResearch_Armor4")}, I::HeavyFrame, Fx(&E::ArmorPerPlate, 0.2f) + Fx(&E::ArmorCap, 0.05f) },
 			{ T::Protection, TEXT("FPAResearch_Repair5"), LOCTEXT("RRepair5", "Auto-Repair Mk.5"), LOCTEXT("RRepair5F", "You heal faster than most things can hurt you. Each Auto-Repair Module heals 5 health per second."),
-				{6, 4}, {TEXT("FPAResearch_Repair4")}, I::Inhaler, Fx(&E::RepairRateBoost, 1.f) },
+				{6, 5}, {TEXT("FPAResearch_Repair4")}, I::Inhaler, Fx(&E::RepairRateBoost, 1.f) },
 			{ T::Hazard, TEXT("FPAResearch_Gas5"), LOCTEXT("RGas5", "Gas Filter Mk.5"), LOCTEXT("RGas5F", "Breathe anywhere. A fifth of the energy per point of gas blocked."),
 				{2, 3}, {TEXT("FPAResearch_Gas4")}, I::Filter, Fx(&E::GasEfficiency, 1.f) },
 			{ T::Hazard, TEXT("FPAResearch_Radiation5"), LOCTEXT("RRadiation5", "Radiation Shielding Mk.5"), LOCTEXT("RRadiation5F", "Walk through a reactor hall. A fifth of the energy per point of radiation blocked."),
@@ -817,15 +825,7 @@ void UFPAResearchTreeBase::BuildNodes(UClass* NodeClass, TSubclassOf<UFGSchemati
 				WriteGridPoint(KeyProp->Struct, Map.GetKeyPtr(Index), Child->TreeCoordinates);
 				if (PointsProp)
 				{
-					TArray<FIntPoint> Path = WalkRoad(From, Child->TreeCoordinates);
-					// A road that starts diagonally is drawn from the middle of the parent, a stray straight line next to the
-					// junction under it. Repeating its first cell makes the game draw it from that junction instead (seen in
-					// game: trees whose diagonal roads all start this way have no stray lines).
-					if (Path.Num() >= 2 && Path[0].X != From.X)
-					{
-						const FIntPoint First = Path[0];
-						Path.Insert(First, 0);
-					}
+					const TArray<FIntPoint> Path = WalkRoad(From, Child->TreeCoordinates);
 					for (int32 Step = 0; Step < Path.Num(); ++Step)
 					{
 						if (Step < Path.Num() - 1 && NodeCells.Contains(Path[Step]))
