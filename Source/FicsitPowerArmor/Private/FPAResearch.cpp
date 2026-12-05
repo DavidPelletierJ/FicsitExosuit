@@ -175,8 +175,8 @@ namespace
 	}
 
 	/**
-	 * All 51 research, in four MAM trees. The MAM shows 7 columns; odd columns sit half a row higher, so a node links
-	 * cleanly to the one below it or to a side neighbour half a row up or down. Every module has its own Mk.2-4 line,
+	 * All 68 research, in four MAM trees. The MAM shows 7 columns; odd columns sit half a row higher, so a node links
+	 * cleanly to the one below it or to a side neighbour half a row up or down. Every module has its own Mk.2-5 line,
 	 * and each tree grows from one root in column 3. Within a tree the weakest line is the root and the most powerful
 	 * sits at the bottom, Mk.2s come before Mk.3s and Mk.4s, and no line stacks three nodes straight down:
 	 *
@@ -202,21 +202,21 @@ namespace
 			{ T::Power, TEXT("FPAResearch_PowerCell2"), LOCTEXT("RPowerCell2", "Suit Power Cell Mk.3"), LOCTEXT("RPowerCell2F", "Layered cells packed into the suit's frame. Suit capacity: 300 MJ."),
 				{2, 0}, {TEXT("FPAResearch_PowerCell1")}, I::Battery, Fx(&E::BaseCapacity, 100.f) },
 			{ T::Power, TEXT("FPAResearch_PowerCell3"), LOCTEXT("RPowerCell3", "Suit Power Cell Mk.4"), LOCTEXT("RPowerCell3F", "Every hollow in the suit's frame holds a cell. Suit capacity: 400 MJ."),
-				{1, 1}, {TEXT("FPAResearch_PowerCell2")}, I::Battery, Fx(&E::BaseCapacity, 100.f) },
+				{2, 1}, {TEXT("FPAResearch_PowerCell2")}, I::Battery, Fx(&E::BaseCapacity, 100.f) },
 
 			// Trunk: module slots
 			{ T::Power, TEXT("FPAResearch_Expansion1"), LOCTEXT("RExpansion1", "Module Rack Mk.1"), LOCTEXT("RExpansion1F", "Room for more modules on the suit: 10 slots."),
-				{4, 5}, {TEXT("FPAResearch_Efficiency3"), TEXT("FPAResearch_Generator4")}, I::Frame, Fx(&E::ExtraSlots, 2) },
+				{3, 8}, {TEXT("FPAResearch_Efficiency4"), TEXT("FPAResearch_Generator5")}, I::Frame, Fx(&E::ExtraSlots, 2) },
 			{ T::Power, TEXT("FPAResearch_Expansion2"), LOCTEXT("RExpansion2", "Module Rack Mk.2"), LOCTEXT("RExpansion2F", "A heavier frame carries more modules: 12 slots."),
-				{4, 6}, {TEXT("FPAResearch_Expansion1")}, I::HeavyFrame, Fx(&E::ExtraSlots, 2) },
+				{4, 8}, {TEXT("FPAResearch_Expansion1")}, I::HeavyFrame, Fx(&E::ExtraSlots, 2) },
 			{ T::Power, TEXT("FPAResearch_Expansion3"), LOCTEXT("RExpansion3", "Module Rack Mk.3"), LOCTEXT("RExpansion3F", "Every free inch of the suit holds a module: 14 slots."),
-				{3, 7}, {TEXT("FPAResearch_Expansion2")}, I::Computer, Fx(&E::ExtraSlots, 2) },
+				{4, 9}, {TEXT("FPAResearch_Expansion2")}, I::Computer, Fx(&E::ExtraSlots, 2) },
 
 			// Suit charger
 			{ T::Power, TEXT("FPAResearch_Charger1"), LOCTEXT("RCharger1", "Suit Charger Mk.2"), LOCTEXT("RCharger1F", "Better induction coils for the suit's built-in charger. Recharge: 1.5 MJ/s."),
 				{4, 0}, {TEXT("FPAResearch_PowerCell1")}, I::Connector, Fx(&E::BaseRecharge, 0.75f) },
 			{ T::Power, TEXT("FPAResearch_Charger2"), LOCTEXT("RCharger2", "Suit Charger Mk.3"), LOCTEXT("RCharger2F", "A stator-driven charger that keeps up with heavy use. Recharge: 2.25 MJ/s."),
-				{5, 1}, {TEXT("FPAResearch_Charger1")}, I::Stator, Fx(&E::BaseRecharge, 0.75f) },
+				{4, 1}, {TEXT("FPAResearch_Charger1")}, I::Stator, Fx(&E::BaseRecharge, 0.75f) },
 			{ T::Power, TEXT("FPAResearch_Charger3"), LOCTEXT("RCharger3", "Suit Charger Mk.4"), LOCTEXT("RCharger3F", "Oscillator-timed charging. Recharge: 3 MJ/s."),
 				{5, 2}, {TEXT("FPAResearch_Charger2")}, I::Oscillator, Fx(&E::BaseRecharge, 0.75f) },
 
@@ -224,33 +224,33 @@ namespace
 			{ T::Power, TEXT("FPAResearch_DenseCells"), LOCTEXT("RDenseCells", "Battery Cell Mk.2"), LOCTEXT("RDenseCellsF", "Denser cells. Each Battery Cell Module holds 200 MJ."),
 				{3, 1}, {TEXT("FPAResearch_PowerCell1")}, I::Battery, Fx(&E::BatteryBoost, 1.f) },
 			{ T::Power, TEXT("FPAResearch_Battery3"), LOCTEXT("RBattery3", "Battery Cell Mk.3"), LOCTEXT("RBattery3F", "Rubber-sealed stacks. Each Battery Cell Module holds 300 MJ."),
-				{2, 1}, {TEXT("FPAResearch_DenseCells")}, I::Battery, Fx(&E::BatteryBoost, 1.f) },
+				{3, 2}, {TEXT("FPAResearch_DenseCells")}, I::Battery, Fx(&E::BatteryBoost, 1.f) },
 			{ T::Power, TEXT("FPAResearch_Battery4"), LOCTEXT("RBattery4", "Battery Cell Mk.4"), LOCTEXT("RBattery4F", "Computer-balanced cells. Each Battery Cell Module holds 400 MJ."),
 				{2, 2}, {TEXT("FPAResearch_Battery3")}, I::Battery, Fx(&E::BatteryBoost, 1.f) },
 
 			// Capacitor Module
 			{ T::Power, TEXT("FPAResearch_CapacitorCoils"), LOCTEXT("RCapacitorCoils", "Capacitor Mk.2"), LOCTEXT("RCapacitorCoilsF", "Tighter coils. Each Capacitor Module adds 1.5 MJ/s."),
-				{4, 1}, {TEXT("FPAResearch_Charger1")}, I::Connector, Fx(&E::CapacitorBoost, 1.f) },
+				{4, 2}, {TEXT("FPAResearch_Charger2"), TEXT("FPAResearch_Battery3")}, I::Connector, Fx(&E::CapacitorBoost, 1.f) },
 			{ T::Power, TEXT("FPAResearch_Capacitor3"), LOCTEXT("RCapacitor3", "Capacitor Mk.3"), LOCTEXT("RCapacitor3F", "Quickwire windings. Each Capacitor Module adds 2.25 MJ/s."),
-				{3, 2}, {TEXT("FPAResearch_CapacitorCoils")}, I::Connector, Fx(&E::CapacitorBoost, 1.f) },
+				{3, 3}, {TEXT("FPAResearch_CapacitorCoils")}, I::Connector, Fx(&E::CapacitorBoost, 1.f) },
 			{ T::Power, TEXT("FPAResearch_Capacitor4"), LOCTEXT("RCapacitor4", "Capacitor Mk.4"), LOCTEXT("RCapacitor4F", "Oscillator-tuned discharge. Each Capacitor Module adds 3 MJ/s."),
-				{3, 3}, {TEXT("FPAResearch_Capacitor3")}, I::Oscillator, Fx(&E::CapacitorBoost, 1.f) },
+				{3, 4}, {TEXT("FPAResearch_Capacitor3")}, I::Oscillator, Fx(&E::CapacitorBoost, 1.f) },
 
 			// Fuel Generator Module
 			{ T::Power, TEXT("FPAResearch_GeneratorTuning"), LOCTEXT("RGeneratorTuning", "Fuel Generator Mk.2"), LOCTEXT("RGeneratorTuningF", "A hotter burn. Fuel Generator Module: 4 MJ/s, keeps 60% of the fuel's energy."),
-				{4, 3}, {TEXT("FPAResearch_Capacitor4")}, I::Biofuel, Generator },
+				{5, 5}, {TEXT("FPAResearch_Capacitor5")}, I::Biofuel, Generator },
 			{ T::Power, TEXT("FPAResearch_Generator3"), LOCTEXT("RGenerator3", "Fuel Generator Mk.3"), LOCTEXT("RGenerator3F", "A motor-fed burner. Fuel Generator Module: 6 MJ/s, keeps 70% of the fuel's energy."),
-				{5, 4}, {TEXT("FPAResearch_GeneratorTuning")}, I::Biofuel, Generator },
+				{5, 6}, {TEXT("FPAResearch_GeneratorTuning")}, I::Biofuel, Generator },
 			{ T::Power, TEXT("FPAResearch_Generator4"), LOCTEXT("RGenerator4", "Fuel Generator Mk.4"), LOCTEXT("RGenerator4F", "A clean, total burn. Fuel Generator Module: 8 MJ/s, keeps 80% of the fuel's energy."),
-				{5, 5}, {TEXT("FPAResearch_Generator3")}, I::Biofuel, Generator },
+				{4, 6}, {TEXT("FPAResearch_Generator3")}, I::Biofuel, Generator },
 
 			// Power management (needs both power module lines finished)
 			{ T::Power, TEXT("FPAResearch_Efficiency1"), LOCTEXT("REfficiency1", "Power Management Mk.1"), LOCTEXT("REfficiency1F", "Smarter power routing between the suit's modules. Modules use 20% less energy."),
-				{2, 3}, {TEXT("FPAResearch_Battery4"), TEXT("FPAResearch_Capacitor4")}, I::Computer, Fx(&E::EnergyCostReduction, 0.2f) },
+				{2, 4}, {TEXT("FPAResearch_Battery5"), TEXT("FPAResearch_Capacitor4")}, I::Computer, Fx(&E::EnergyCostReduction, 0.2f) },
 			{ T::Power, TEXT("FPAResearch_Efficiency2"), LOCTEXT("REfficiency2", "Power Management Mk.2"), LOCTEXT("REfficiency2F", "Oscillator-timed power delivery. Modules use 40% less energy."),
-				{3, 4}, {TEXT("FPAResearch_Efficiency1")}, I::Oscillator, Fx(&E::EnergyCostReduction, 0.2f) },
+				{2, 5}, {TEXT("FPAResearch_Efficiency1")}, I::Oscillator, Fx(&E::EnergyCostReduction, 0.2f) },
 			{ T::Power, TEXT("FPAResearch_Efficiency3"), LOCTEXT("REfficiency3", "Power Management Mk.3"), LOCTEXT("REfficiency3F", "Nothing is wasted. Modules use 60% less energy."),
-				{3, 5}, {TEXT("FPAResearch_Efficiency2")}, I::Computer, Fx(&E::EnergyCostReduction, 0.2f) },
+				{3, 6}, {TEXT("FPAResearch_Efficiency2")}, I::Computer, Fx(&E::EnergyCostReduction, 0.2f) },
 
 			// Sprint Servos Module: sprint
 			{ T::Movement, TEXT("FPAResearch_Sprint1"), LOCTEXT("RSprint1", "Sprint Servos Mk.2"), LOCTEXT("RSprint1F", "Retuned leg actuators. Sprint with Sprint Servos: 30 m/s."),
@@ -331,6 +331,41 @@ namespace
 				{4, 1}, {TEXT("FPAResearch_Radiation2")}, I::Iodine, Fx(&E::RadiationEfficiency, 1.f) },
 			{ T::Hazard, TEXT("FPAResearch_Radiation4"), LOCTEXT("RRadiation4", "Radiation Shielding Mk.4"), LOCTEXT("RRadiation4F", "A field that bends radiation away. A quarter of the energy per point of radiation blocked."),
 				{3, 2}, {TEXT("FPAResearch_Radiation3"), TEXT("FPAResearch_Gas4")}, I::Iodine, Fx(&E::RadiationEfficiency, 1.f) },
+			// Mk.5 (Mk.4 for Power Management and Module Racks): the endgame step of every line
+			{ T::Power, TEXT("FPAResearch_PowerCell4"), LOCTEXT("RPowerCell4", "Suit Power Cell Mk.5"), LOCTEXT("RPowerCell4F", "A cell built into every plate of the suit. Suit capacity: 500 MJ."),
+				{1, 2}, {TEXT("FPAResearch_PowerCell3")}, I::Battery, Fx(&E::BaseCapacity, 100.f) },
+			{ T::Power, TEXT("FPAResearch_Charger4"), LOCTEXT("RCharger4", "Suit Charger Mk.5"), LOCTEXT("RCharger4F", "The suit drinks power from the air around it. Recharge: 3.75 MJ/s."),
+				{5, 3}, {TEXT("FPAResearch_Charger3")}, I::Oscillator, Fx(&E::BaseRecharge, 0.75f) },
+			{ T::Power, TEXT("FPAResearch_Battery5"), LOCTEXT("RBattery5", "Battery Cell Mk.5"), LOCTEXT("RBattery5F", "Supercomputer-managed cells. Each Battery Cell Module holds 500 MJ."),
+				{2, 3}, {TEXT("FPAResearch_Battery4")}, I::Battery, Fx(&E::BatteryBoost, 1.f) },
+			{ T::Power, TEXT("FPAResearch_Capacitor5"), LOCTEXT("RCapacitor5", "Capacitor Mk.5"), LOCTEXT("RCapacitor5F", "Superconducting coils. Each Capacitor Module adds 3.75 MJ/s."),
+				{4, 4}, {TEXT("FPAResearch_Capacitor4")}, I::Connector, Fx(&E::CapacitorBoost, 1.f) },
+			{ T::Power, TEXT("FPAResearch_Generator5"), LOCTEXT("RGenerator5", "Fuel Generator Mk.5"), LOCTEXT("RGenerator5F", "Turbine-assisted burner. Fuel Generator Module: 10 MJ/s, keeps 90% of the fuel's energy."),
+				{4, 7}, {TEXT("FPAResearch_Generator4")}, I::Biofuel, Generator },
+			{ T::Power, TEXT("FPAResearch_Efficiency4"), LOCTEXT("REfficiency4", "Power Management Mk.4"), LOCTEXT("REfficiency4F", "Every joule goes exactly where it's needed. Modules use 80% less energy."),
+				{3, 7}, {TEXT("FPAResearch_Efficiency3")}, I::Computer, Fx(&E::EnergyCostReduction, 0.2f) },
+			{ T::Power, TEXT("FPAResearch_Expansion4"), LOCTEXT("RExpansion4", "Module Rack Mk.4"), LOCTEXT("RExpansion4F", "A fused frame with room for everything: 16 slots."),
+				{3, 10}, {TEXT("FPAResearch_Expansion3")}, I::HeavyFrame, Fx(&E::ExtraSlots, 2) },
+			{ T::Movement, TEXT("FPAResearch_Stride4"), LOCTEXT("RStride4", "Stride Assist Mk.5"), LOCTEXT("RStride4F", "Turbo motors in every joint. Walk with Sprint Servos: 30 m/s."),
+				{1, 2}, {TEXT("FPAResearch_Stride3")}, I::HeavyFrame, Fx(&E::WalkSpeed, 500.f) },
+			{ T::Movement, TEXT("FPAResearch_Zipline4"), LOCTEXT("RZipline4", "Zipline Accelerator Mk.5"), LOCTEXT("RZipline4F", "The grip barely touches the line. Ziplines run 6x as fast."),
+				{4, 2}, {TEXT("FPAResearch_Zipline3")}, I::Zipline, Fx(&E::ZiplineSpeed, 1.f) },
+			{ T::Movement, TEXT("FPAResearch_Jump4"), LOCTEXT("RJump4", "Jump Boosters Mk.5"), LOCTEXT("RJump4F", "Practically flight. With Jump Boosters you jump 6x as high."),
+				{1, 3}, {TEXT("FPAResearch_Jump3")}, I::Stilts, Fx(&E::JumpHeight, 1.f) },
+			{ T::Movement, TEXT("FPAResearch_Sprint4"), LOCTEXT("RSprint4", "Sprint Servos Mk.5"), LOCTEXT("RSprint4F", "FICSIT will not insure this. Sprint with Sprint Servos: 60 m/s."),
+				{3, 5}, {TEXT("FPAResearch_Sprint3")}, I::Motor, Fx(&E::SprintSpeed, 1000.f) },
+			{ T::Protection, TEXT("FPAResearch_Fall5"), LOCTEXT("RFall5", "Fall Dampeners Mk.5"), LOCTEXT("RFall5F", "Land from anywhere. A fifth of the energy per landing."),
+				{1, 2}, {TEXT("FPAResearch_Fall4")}, I::HeavyFrame, Fx(&E::FallEfficiency, 1.f) },
+			{ T::Protection, TEXT("FPAResearch_Shield5"), LOCTEXT("RShield5", "Energy Shield Mk.5"), LOCTEXT("RShield5F", "A field that barely notices a hit. A fifth of the energy per point of damage."),
+				{4, 2}, {TEXT("FPAResearch_Shield4")}, I::Oscillator, Fx(&E::ShieldEfficiency, 1.f) },
+			{ T::Protection, TEXT("FPAResearch_Armor5"), LOCTEXT("RArmor5", "Armor Plating Mk.5"), LOCTEXT("RArmor5F", "Fused-frame plating. One plate is all you need: 95% of damage blocked."),
+				{1, 3}, {TEXT("FPAResearch_Armor4")}, I::HeavyFrame, Fx(&E::ArmorPerPlate, 0.2f) + Fx(&E::ArmorCap, 0.05f) },
+			{ T::Protection, TEXT("FPAResearch_Repair5"), LOCTEXT("RRepair5", "Auto-Repair Mk.5"), LOCTEXT("RRepair5F", "You heal faster than most things can hurt you. Each Auto-Repair Module heals 5 health per second."),
+				{3, 5}, {TEXT("FPAResearch_Repair4")}, I::Inhaler, Fx(&E::RepairRateBoost, 1.f) },
+			{ T::Hazard, TEXT("FPAResearch_Gas5"), LOCTEXT("RGas5", "Gas Filter Mk.5"), LOCTEXT("RGas5F", "Breathe anywhere. A fifth of the energy per point of gas blocked."),
+				{1, 2}, {TEXT("FPAResearch_Gas4")}, I::Filter, Fx(&E::GasEfficiency, 1.f) },
+			{ T::Hazard, TEXT("FPAResearch_Radiation5"), LOCTEXT("RRadiation5", "Radiation Shielding Mk.5"), LOCTEXT("RRadiation5F", "Walk through a reactor hall. A fifth of the energy per point of radiation blocked."),
+				{2, 2}, {TEXT("FPAResearch_Radiation4"), TEXT("FPAResearch_Gas5")}, I::Iodine, Fx(&E::RadiationEfficiency, 1.f) },
 		};
 		return Defs;
 	}
@@ -380,7 +415,7 @@ namespace
 
 	/**
 	 * 0-based cost tier: how far down its tree the research sits, split evenly over the tiers. A Mk.3 is never below
-	 * the second tier and a Mk.4 never below the third, so upgrading the same module always costs more.
+	 * the second tier, a Mk.4 never below the third, and a Mk.5 is always the top tier, so upgrading the same module always costs more.
 	 */
 	int32 GetResearchCostTier(const FResearchDef& Def)
 	{
@@ -403,6 +438,10 @@ namespace
 		if (MkAt != INDEX_NONE && MkAt + 3 < Name.Len() && FChar::IsDigit(Name[MkAt + 3]))
 		{
 			Tier = FMath::Max(Tier, int32(Name[MkAt + 3] - TEXT('2')));
+			if (Name[MkAt + 3] >= TEXT('5'))
+			{
+				Tier = NumTiers - 1;  // Mk.5 is the endgame step: always the top tier
+			}
 		}
 		return FMath::Clamp(Tier, 0, NumTiers - 1);
 	}
@@ -456,12 +495,12 @@ FText FFPAResearchEffect::Describe() const
 	Line(WalkSpeed > 0.f, FText::Format(LOCTEXT("EWalk", "Sprint Servos: +{0} m/s walking speed {1}"), MetersPerSecond(WalkSpeed), NeedsModule));
 	Line(JumpHeight > 0.f, FText::Format(LOCTEXT("EJump", "Jump Boosters: +{0}% of a normal jump's height {1}"), Percent(JumpHeight), NeedsModule));
 	Line(ZiplineSpeed > 0.f, FText::Format(LOCTEXT("EZipline", "Zipline Accelerator: +{0}% of normal zipline speed {1}"), Percent(ZiplineSpeed), NeedsModule));
-	Line(FallEfficiency > 0.f, LOCTEXT("EFall", "Fall Dampeners: one more step of efficiency (Mk.2 = 1/2 the energy, Mk.3 = 1/3, Mk.4 = 1/4)"));
+	Line(FallEfficiency > 0.f, LOCTEXT("EFall", "Fall Dampeners: one more step of efficiency (Mk.2 = 1/2 the energy, Mk.3 = 1/3, Mk.4 = 1/4, Mk.5 = 1/5)"));
 	Line(ArmorPerPlate > 0.f, FText::Format(LOCTEXT("EArmor", "Each Armor Plating Module blocks {0}% more damage"), Percent(ArmorPerPlate)));
 	Line(ArmorCap > 0.f, FText::Format(LOCTEXT("EArmorCap", "Plating can block up to {0}% more in total"), Percent(ArmorCap)));
-	Line(GasEfficiency > 0.f, LOCTEXT("EGas", "Gas Filter: one more step of efficiency (Mk.2 = 1/2 the energy, Mk.3 = 1/3, Mk.4 = 1/4)"));
-	Line(RadiationEfficiency > 0.f, LOCTEXT("ERadiation", "Radiation Shielding: one more step of efficiency (Mk.2 = 1/2 the energy, Mk.3 = 1/3, Mk.4 = 1/4)"));
-	Line(ShieldEfficiency > 0.f, LOCTEXT("EShield", "Energy Shield: one more step of efficiency (Mk.2 = 1/2 the energy, Mk.3 = 1/3, Mk.4 = 1/4)"));
+	Line(GasEfficiency > 0.f, LOCTEXT("EGas", "Gas Filter: one more step of efficiency (Mk.2 = 1/2 the energy, Mk.3 = 1/3, Mk.4 = 1/4, Mk.5 = 1/5)"));
+	Line(RadiationEfficiency > 0.f, LOCTEXT("ERadiation", "Radiation Shielding: one more step of efficiency (Mk.2 = 1/2 the energy, Mk.3 = 1/3, Mk.4 = 1/4, Mk.5 = 1/5)"));
+	Line(ShieldEfficiency > 0.f, LOCTEXT("EShield", "Energy Shield: one more step of efficiency (Mk.2 = 1/2 the energy, Mk.3 = 1/3, Mk.4 = 1/4, Mk.5 = 1/5)"));
 	Line(RepairRateBoost > 0.f, FText::Format(LOCTEXT("ERepair", "Auto-Repair Modules heal {0}% faster (the module's own rate again)"), Percent(RepairRateBoost)));
 	Line(ExtraSlots > 0, FText::Format(LOCTEXT("ESlots", "+{0} module slots"), FText::AsNumber(ExtraSlots)));
 	return FText::Join(FText::FromString(TEXT("\n")), Lines);
@@ -618,7 +657,7 @@ void UFPAResearchTreeBase::SetCategory(EFPAResearchTree InCategory)
 	mPreUnlockDisplayName = Name;
 	mDisplayName = Name;
 	mPreUnlockDescription = LOCTEXT("TreePreDesc", "Complete the FICSIT Power Armor milestone in the HUB to research upgrades for the suit.");
-	mPostUnlockDescription = FText::Format(LOCTEXT("TreePostDesc", "Upgrades for the FICSIT Power Armor: {0}\nEach module is Mk.1; every Mk.2-4 adds its strength again."), About);
+	mPostUnlockDescription = FText::Format(LOCTEXT("TreePostDesc", "Upgrades for the FICSIT Power Armor: {0}\nEach module is Mk.1; every Mk.2-5 adds its strength again."), About);
 }
 
 const TArray<TSubclassOf<UFPAResearchTreeBase>>& UFPAResearchTreeBase::GetAll()

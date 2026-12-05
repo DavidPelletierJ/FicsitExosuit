@@ -236,7 +236,7 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 	{
 		Lines.Add(LOCTEXT("StatNeedsPower", "Does nothing while the suit is out of energy"));
 	}
-	Lines.Add(LOCTEXT("StatUpgrades", "Mk.2, Mk.3 and Mk.4 upgrades in the MAM (FICSIT Power Armor tree) each add this module's strength again"));
+	Lines.Add(LOCTEXT("StatUpgrades", "Mk.2 to Mk.5 upgrades in the MAM (FICSIT Power, Movement, Protection and Hazard Shielding trees) each add this module's strength again"));
 	return FText::Join(FText::FromString(TEXT("\n")), Lines);
 }
 

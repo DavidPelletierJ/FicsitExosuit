@@ -17,8 +17,8 @@ public:
 
 /**
  * What a Power Armor research does to the suit. The suit adds up the effects of every research purchased in the
- * world. Module upgrades follow one pattern: the module is Mk.1, and each Mk.2-4 research adds the module's own
- * amount again (2x, 3x, 4x), or makes it that many times as energy-efficient. They only work with the module installed.
+ * world. Module upgrades follow one pattern: the module is Mk.1, and each Mk.2-5 research adds the module's own
+ * amount again (2x, 3x, 4x, 5x), or makes it that many times as energy-efficient. They only work with the module installed.
  */
 struct FICSITPOWERARMOR_API FFPAResearchEffect
 {
@@ -394,6 +394,108 @@ class FICSITPOWERARMOR_API UFPAResearch_Repair3 : public UFPAResearchSchematic
 
 UCLASS()
 class FICSITPOWERARMOR_API UFPAResearch_Repair4 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_PowerCell4 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Charger4 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Battery5 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Capacitor5 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Generator5 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Efficiency4 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Expansion4 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Stride4 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Zipline4 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Jump4 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Sprint4 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Fall5 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Shield5 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Armor5 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Repair5 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Gas5 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Radiation5 : public UFPAResearchSchematic
 {
 	GENERATED_BODY()
 };
