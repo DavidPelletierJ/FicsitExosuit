@@ -155,7 +155,7 @@ public:
 
 	/** Number of module slots. */
 	UPROPERTY(EditDefaultsOnly, Category = "PowerArmor")
-	int32 NumModuleSlots = 8;
+	int32 NumModuleSlots = 4;
 
 	/** Key that opens the module screen. */
 	UPROPERTY(EditDefaultsOnly, Category = "PowerArmor")

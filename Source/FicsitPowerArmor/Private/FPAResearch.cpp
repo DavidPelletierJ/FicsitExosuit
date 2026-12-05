@@ -1,6 +1,7 @@
 #include "FPAResearch.h"
 #include "FicsitPowerArmorModule.h"
 #include "FGSchematicManager.h"
+#include "FPAContent.h"
 #include "Unlocks/FGUnlock.h"
 #include "Engine/Texture2D.h"
 #include "UObject/UnrealType.h"
@@ -237,12 +238,12 @@ namespace
 				{0, 3}, {TEXT("FPAResearch_PowerCell2")}, I::Battery, Fx(&E::BaseCapacity, 100.f) },
 
 			// Trunk: module slots
-			{ T::Power, TEXT("FPAResearch_Expansion1"), LOCTEXT("RExpansion1", "Module Rack Mk.1"), LOCTEXT("RExpansion1F", "Room for more modules on the suit: 10 slots."),
-				{3, 2}, {TEXT("FPAResearch_PowerCell1")}, I::Frame, Fx(&E::ExtraSlots, 2) },
-			{ T::Power, TEXT("FPAResearch_Expansion2"), LOCTEXT("RExpansion2", "Module Rack Mk.2"), LOCTEXT("RExpansion2F", "A heavier frame carries more modules: 12 slots."),
-				{3, 3}, {TEXT("FPAResearch_Expansion1")}, I::HeavyFrame, Fx(&E::ExtraSlots, 2) },
-			{ T::Power, TEXT("FPAResearch_Expansion3"), LOCTEXT("RExpansion3", "Module Rack Mk.3"), LOCTEXT("RExpansion3F", "Every free inch of the suit holds a module: 14 slots."),
-				{3, 4}, {TEXT("FPAResearch_Expansion2")}, I::Computer, Fx(&E::ExtraSlots, 2) },
+			{ T::Power, TEXT("FPAResearch_Expansion1"), LOCTEXT("RExpansion1", "Module Rack Mk.1"), LOCTEXT("RExpansion1F", "Room for one more module on the suit."),
+				{3, 2}, {TEXT("FPAResearch_PowerCell1")}, I::Frame, Fx(&E::ExtraSlots, 1) },
+			{ T::Power, TEXT("FPAResearch_Expansion2"), LOCTEXT("RExpansion2", "Module Rack Mk.2"), LOCTEXT("RExpansion2F", "A heavier frame carries another module."),
+				{3, 3}, {TEXT("FPAResearch_Expansion1")}, I::HeavyFrame, Fx(&E::ExtraSlots, 1) },
+			{ T::Power, TEXT("FPAResearch_Expansion3"), LOCTEXT("RExpansion3", "Module Rack Mk.3"), LOCTEXT("RExpansion3F", "Every free inch of the suit holds a module."),
+				{3, 4}, {TEXT("FPAResearch_Expansion2")}, I::Computer, Fx(&E::ExtraSlots, 1) },
 
 			// Suit charger
 			{ T::Power, TEXT("FPAResearch_Charger1"), LOCTEXT("RCharger1", "Suit Charger Mk.2"), LOCTEXT("RCharger1F", "Better induction coils for the suit's built-in charger. Recharge: 1.5 MJ/s."),
@@ -376,8 +377,8 @@ namespace
 				{1, 5}, {TEXT("FPAResearch_Generator4")}, I::Biofuel, Generator },
 			{ T::Power, TEXT("FPAResearch_Efficiency4"), LOCTEXT("REfficiency4", "Power Management Mk.4"), LOCTEXT("REfficiency4F", "Every joule goes exactly where it's needed. Modules use 80% less energy."),
 				{5, 5}, {TEXT("FPAResearch_Efficiency3")}, I::Computer, Fx(&E::EnergyCostReduction, 0.2f) },
-			{ T::Power, TEXT("FPAResearch_Expansion4"), LOCTEXT("RExpansion4", "Module Rack Mk.4"), LOCTEXT("RExpansion4F", "A fused frame with room for everything: 16 slots."),
-				{3, 5}, {TEXT("FPAResearch_Expansion3")}, I::HeavyFrame, Fx(&E::ExtraSlots, 2) },
+			{ T::Power, TEXT("FPAResearch_Expansion4"), LOCTEXT("RExpansion4", "Module Rack Mk.4"), LOCTEXT("RExpansion4F", "A fused frame with room for one more."),
+				{3, 5}, {TEXT("FPAResearch_Expansion3")}, I::HeavyFrame, Fx(&E::ExtraSlots, 1) },
 			{ T::Movement, TEXT("FPAResearch_Stride4"), LOCTEXT("RStride4", "Stride Assist Mk.5"), LOCTEXT("RStride4F", "Turbo motors in every joint. Walk with Sprint Servos: 30 m/s."),
 				{0, 4}, {TEXT("FPAResearch_Stride3")}, I::HeavyFrame, Fx(&E::WalkSpeed, 500.f) },
 			{ T::Movement, TEXT("FPAResearch_Zipline4"), LOCTEXT("RZipline4", "Zipline Accelerator Mk.5"), LOCTEXT("RZipline4F", "The grip barely touches the line. Ziplines run 6x as fast."),
@@ -534,7 +535,7 @@ FText FFPAResearchEffect::Describe() const
 	Line(RadiationEfficiency > 0.f, LOCTEXT("ERadiation", "Radiation Shielding: one more step of efficiency (Mk.2 = 1/2 the energy, Mk.3 = 1/3, Mk.4 = 1/4, Mk.5 = 1/5)"));
 	Line(ShieldEfficiency > 0.f, LOCTEXT("EShield", "Energy Shield: one more step of efficiency (Mk.2 = 1/2 the energy, Mk.3 = 1/3, Mk.4 = 1/4, Mk.5 = 1/5)"));
 	Line(RepairRateBoost > 0.f, FText::Format(LOCTEXT("ERepair", "Auto-Repair Modules heal {0}% faster (the module's own rate again)"), Percent(RepairRateBoost)));
-	Line(ExtraSlots > 0, FText::Format(LOCTEXT("ESlots", "+{0} module slots"), FText::AsNumber(ExtraSlots)));
+	Line(ExtraSlots > 0, FText::Format(LOCTEXT("ESlots", "+{0} module {0}|plural(one=slot,other=slots)"), ExtraSlots));
 	return FText::Join(FText::FromString(TEXT("\n")), Lines);
 }
 
@@ -553,6 +554,11 @@ FFPAResearchEffect FFPAResearchEffect::GetPurchased(const UObject* WorldContext)
 		{
 			Total.Add(Research->GetDefaultObject<UFPAResearchSchematic>()->Effect);
 		}
+	}
+	// The Tier 5 milestone opens up the rest of the suit's frame.
+	if (Manager->IsSchematicPurchased(UFPASchematic_PowerArmorMk2::StaticClass()))
+	{
+		Total.ExtraSlots += FFPAContent::Mk2ExtraSlots;
 	}
 	return Total;
 }

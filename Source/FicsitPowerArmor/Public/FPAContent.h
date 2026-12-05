@@ -338,6 +338,16 @@ public:
 	UFPASchematic_PowerArmor();
 	void SetCostAndIcon(const TArray<FItemAmount>& Cost, class UTexture2D* Icon);
 	void SetUnlocks(const TArray<class UFGUnlock*>& Unlocks);
+	void SetDependencies(const TArray<class UFGAvailabilityDependency*>& Dependencies);
+};
+
+/** Tier 5 HUB milestone: opens the rest of the suit's frame, enough slots for one of every module. */
+UCLASS()
+class FICSITPOWERARMOR_API UFPASchematic_PowerArmorMk2 : public UFPASchematic_PowerArmor
+{
+	GENERATED_BODY()
+public:
+	UFPASchematic_PowerArmorMk2();
 };
 
 /**
@@ -372,4 +382,7 @@ struct FFPAContent
 
 	/** Auto-Repair stops below this share of the suit's capacity, keeping energy for the modules that protect you. */
 	static constexpr float RepairReserve = 0.25f;
+
+	/** Module slots the Tier 5 milestone adds (4 base + 8 = one of each of the 12 modules). */
+	static constexpr int32 Mk2ExtraSlots = 8;
 };

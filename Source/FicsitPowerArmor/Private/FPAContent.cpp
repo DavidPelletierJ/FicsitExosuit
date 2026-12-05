@@ -36,6 +36,10 @@ namespace
 	};
 	TArray<TSubclassOf<UDamageType>> GasDamageTypes;
 	TSubclassOf<UDamageType> RadiationDamageType;
+	const TCHAR* HeavyFramePath = TEXT("/Game/FactoryGame/Resource/Parts/ModularFrameHeavy/Desc_ModularFrameHeavy.Desc_ModularFrameHeavy_C");
+	const TCHAR* ComputerPath = TEXT("/Game/FactoryGame/Resource/Parts/Computer/Desc_Computer.Desc_Computer_C");
+	const TCHAR* PlasticPath = TEXT("/Game/FactoryGame/Resource/Parts/Plastic/Desc_Plastic.Desc_Plastic_C");
+	const TCHAR* RubberPath = TEXT("/Game/FactoryGame/Resource/Parts/Rubber/Desc_Rubber.Desc_Rubber_C");
 	const TCHAR* FilterPath = TEXT("/Game/FactoryGame/Resource/Parts/Filter/Desc_Filter.Desc_Filter_C");
 	const TCHAR* IodineFilterPath = TEXT("/Game/FactoryGame/Resource/Parts/IodineInfusedFilter/Desc_HazmatFilter.Desc_HazmatFilter_C");
 	const TCHAR* InhalerPath = TEXT("/Game/FactoryGame/Resource/Equipment/Medkit/Desc_Medkit.Desc_Medkit_C");
@@ -436,7 +440,7 @@ UFPASchematic_PowerArmor::UFPASchematic_PowerArmor()
 {
 	mType = ESchematicType::EST_Milestone;
 	mDisplayName = LOCTEXT("SchematicName", "FICSIT Power Armor");
-	mDescription = LOCTEXT("SchematicDesc", "Unlocks the FICSIT Power Armor and its first modules at the Equipment Workshop.");
+	mDescription = LOCTEXT("SchematicDesc", "Unlocks the FICSIT Power Armor (4 module slots) and its modules at the Equipment Workshop.");
 	mTechTier = 2;
 	mTimeToComplete = 120.f;
 #if WITH_EDITORONLY_DATA
@@ -459,6 +463,23 @@ void UFPASchematic_PowerArmor::SetUnlocks(const TArray<UFGUnlock*>& Unlocks)
 	{
 		mUnlocks.Add(Unlock);
 	}
+}
+
+void UFPASchematic_PowerArmor::SetDependencies(const TArray<UFGAvailabilityDependency*>& Dependencies)
+{
+	mSchematicDependencies.Reset();
+	for (UFGAvailabilityDependency* Dependency : Dependencies)
+	{
+		mSchematicDependencies.Add(Dependency);
+	}
+}
+
+UFPASchematic_PowerArmorMk2::UFPASchematic_PowerArmorMk2()
+{
+	mDisplayName = LOCTEXT("SchematicMk2Name", "FICSIT Power Armor Mk.2");
+	mDescription = LOCTEXT("SchematicMk2Desc", "Opens up the rest of the Power Armor's frame: +8 module slots, room for one of every module. Upgrades the suit you already have.");
+	mTechTier = 5;
+	mTimeToComplete = 240.f;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -674,6 +695,37 @@ void FFPAContent::InitializeDefaults()
 		Tree->GetDefaultObject<UFPAResearchTreeBase>()->BuildNodes(ResearchNodeClass, UFPASchematic_PowerArmor::StaticClass());
 	}
 
+
+	// Tier 5 milestone: no recipe, just more slots for the suit (counted in FFPAResearchEffect::GetPurchased).
+	UFPASchematic_PowerArmorMk2* Mk2 = GetMutableDefault<UFPASchematic_PowerArmorMk2>();
+	Mk2->SetCostAndIcon({
+		FItemAmount(LoadItem(HeavyFramePath), 20),
+		FItemAmount(LoadItem(ComputerPath), 20),
+		FItemAmount(LoadItem(PlasticPath), 200),
+		FItemAmount(LoadItem(RubberPath), 200),
+	}, LoadTexture(SchematicIconPath));
+	if (InfoOnlyUnlock)
+	{
+		UFGUnlock* Info = NewObject<UFGUnlock>(Mk2, InfoOnlyUnlock, TEXT("UnlockPowerArmorMk2"));
+		KeepAlive(Info);
+		auto SetInfo = [Info](const TCHAR* Name, auto Value)
+		{
+			if (FProperty* Prop = Info->GetClass()->FindPropertyByName(Name))
+			{
+				*Prop->ContainerPtrToValuePtr<decltype(Value)>(Info) = Value;
+			}
+		};
+		UTexture2D* Icon = LoadTexture(ArmorIconBigPath);
+		SetInfo(TEXT("mUnlockName"), LOCTEXT("Mk2UnlockName", "Power Armor: +8 module slots"));
+		SetInfo(TEXT("mUnlockDescription"), LOCTEXT("Mk2UnlockDesc", "Your FICSIT Power Armor gets 8 more module slots: enough for one of every module, with Module Racks adding more."));
+		SetInfo(TEXT("mUnlockIconBig"), TObjectPtr<UTexture2D>(Icon));
+		SetInfo(TEXT("mUnlockIconSmall"), TObjectPtr<UTexture2D>(Icon));
+		Mk2->SetUnlocks({ Info });
+	}
+	UFPASchematicPurchasedDependency* NeedsMk1 = NewObject<UFPASchematicPurchasedDependency>(Mk2);
+	KeepAlive(NeedsMk1);
+	NeedsMk1->SetSchematics({ UFPASchematic_PowerArmor::StaticClass() });
+	Mk2->SetDependencies({ NeedsMk1 });
 
 	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Power Armor content initialized"));
 }
