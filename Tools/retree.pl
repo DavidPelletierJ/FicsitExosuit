@@ -1,84 +1,83 @@
 # Rewrites each research row of GetResearchDefs: puts its tree first, and sets its coordinates and parents.
 # Usage: perl -0pi retree.pl FPAResearch.cpp
-# Grid: odd columns sit half a row higher; s = 2*row (even column) or 2*row-1 (odd). Links only between neighbours:
-# same column one row apart, or next column with s one apart. Weakest line at the top, most OP at the bottom, and no
-# line has three nodes stacked straight down.
+# Grid: odd columns sit half a row higher; s = 2*row (even column) or 2*row-1 (odd). Each tree: one root,
+# then every module in its own column, one Mk per row. Checks cells are unique and parents sit higher.
 my %map = (
-  # Power: Cell < Charger < Battery < Capacitor < Generator < Power Management < Module Racks (taller, 4-node lines)
+  # Power: root PowerCell1 at the top; each column is one module, Mk by Mk down the rows
   PowerCell1 => [q(Power), 3, 0, q()],
-  PowerCell2 => [q(Power), 2, 0, q(PowerCell1)],
-  PowerCell3 => [q(Power), 2, 1, q(PowerCell2)],
-  PowerCell4 => [q(Power), 1, 2, q(PowerCell3)],
-  Charger1 => [q(Power), 4, 0, q(PowerCell1)],
-  Charger2 => [q(Power), 4, 1, q(Charger1)],
-  Charger3 => [q(Power), 5, 2, q(Charger2)],
-  Charger4 => [q(Power), 5, 3, q(Charger3)],
-  DenseCells => [q(Power), 3, 1, q(PowerCell1)],
-  Battery3 => [q(Power), 3, 2, q(DenseCells)],
-  Battery4 => [q(Power), 2, 2, q(Battery3)],
-  Battery5 => [q(Power), 2, 3, q(Battery4)],
-  CapacitorCoils => [q(Power), 4, 2, q(Charger2,Battery3)],
-  Capacitor3 => [q(Power), 3, 3, q(CapacitorCoils)],
-  Capacitor4 => [q(Power), 3, 4, q(Capacitor3)],
-  Capacitor5 => [q(Power), 4, 4, q(Capacitor4)],
-  GeneratorTuning => [q(Power), 5, 5, q(Capacitor5)],
-  Generator3 => [q(Power), 5, 6, q(GeneratorTuning)],
-  Generator4 => [q(Power), 4, 6, q(Generator3)],
-  Generator5 => [q(Power), 4, 7, q(Generator4)],
-  Efficiency1 => [q(Power), 2, 4, q(Battery5,Capacitor4)],
-  Efficiency2 => [q(Power), 2, 5, q(Efficiency1)],
-  Efficiency3 => [q(Power), 3, 6, q(Efficiency2)],
-  Efficiency4 => [q(Power), 3, 7, q(Efficiency3)],
-  Expansion1 => [q(Power), 3, 8, q(Efficiency4,Generator5)],
-  Expansion2 => [q(Power), 4, 8, q(Expansion1)],
-  Expansion3 => [q(Power), 4, 9, q(Expansion2)],
-  Expansion4 => [q(Power), 3, 10, q(Expansion3)],
-  # Movement: Walk < Zipline < Jump < Sprint
-  Stride1 => ['Movement', 3, 0, ''],
-  Stride2 => ['Movement', 2, 0, 'Stride1'],
-  Stride3 => ['Movement', 1, 1, 'Stride2'],
-  Stride4 => [q(Movement), 1, 2, q(Stride3)],
-  Zipline1 => ['Movement', 4, 0, 'Stride1'],
-  Zipline2 => ['Movement', 4, 1, 'Zipline1'],
-  Zipline3 => ['Movement', 3, 2, 'Zipline2'],
-  Zipline4 => [q(Movement), 4, 2, q(Zipline3)],
-  Jump1 => ['Movement', 3, 1, 'Stride1'],
-  Jump2 => ['Movement', 2, 1, 'Jump1'],
-  Jump3 => ['Movement', 2, 2, 'Jump2'],
-  Jump4 => [q(Movement), 1, 3, q(Jump3)],
-  Sprint1 => ['Movement', 3, 3, 'Jump3,Zipline3'],
-  Sprint2 => ['Movement', 4, 3, 'Sprint1'],
-  Sprint3 => ['Movement', 3, 4, 'Sprint2'],
-  Sprint4 => [q(Movement), 3, 5, q(Sprint3)],
-  # Protection: Fall < Shield < Armor < Auto-Repair
-  ShockAbsorbers => ['Protection', 3, 0, ''],
-  Fall3 => ['Protection', 2, 0, 'ShockAbsorbers'],
-  Fall4 => ['Protection', 1, 1, 'Fall3'],
-  Fall5 => [q(Protection), 1, 2, q(Fall4)],
-  ShieldEmitters => ['Protection', 4, 0, 'ShockAbsorbers'],
-  Shield3 => ['Protection', 4, 1, 'ShieldEmitters'],
-  Shield4 => ['Protection', 3, 2, 'Shield3'],
-  Shield5 => [q(Protection), 4, 2, q(Shield4)],
-  Plating => ['Protection', 3, 1, 'ShockAbsorbers'],
-  Armor3 => ['Protection', 2, 1, 'Plating'],
-  Armor4 => ['Protection', 2, 2, 'Armor3'],
-  Armor5 => [q(Protection), 1, 3, q(Armor4)],
-  NanoRepair => ['Protection', 3, 3, 'Armor4,Shield4'],
-  Repair3 => ['Protection', 4, 3, 'NanoRepair'],
-  Repair4 => ['Protection', 3, 4, 'Repair3'],
-  Repair5 => [q(Protection), 3, 5, q(Repair4)],
-  # Hazard Shielding: Gas, then Radiation branching off Gas Mk.3; Radiation Mk.4 also needs Gas Mk.4
-  FilterEfficiency => ['Hazard', 3, 0, ''],
-  Gas3 => ['Hazard', 2, 0, 'FilterEfficiency'],
-  Gas4 => ['Hazard', 2, 1, 'Gas3'],
-  Gas5 => [q(Hazard), 1, 2, q(Gas4)],
-  Radiation2 => ['Hazard', 3, 1, 'Gas3'],
-  Radiation3 => ['Hazard', 4, 1, 'Radiation2'],
-  Radiation4 => ['Hazard', 3, 2, 'Radiation3,Gas4'],
-  Radiation5 => [q(Hazard), 2, 2, q(Radiation4,Gas5)],
+  PowerCell2 => [q(Power), 0, 1, q(PowerCell1)],
+  PowerCell3 => [q(Power), 0, 2, q(PowerCell2)],
+  PowerCell4 => [q(Power), 0, 3, q(PowerCell3)],
+  Charger1 => [q(Power), 2, 1, q(PowerCell1)],
+  Charger2 => [q(Power), 2, 2, q(Charger1)],
+  Charger3 => [q(Power), 2, 3, q(Charger2)],
+  Charger4 => [q(Power), 2, 4, q(Charger3)],
+  DenseCells => [q(Power), 4, 1, q(PowerCell1)],
+  Battery3 => [q(Power), 4, 2, q(DenseCells)],
+  Battery4 => [q(Power), 4, 3, q(Battery3)],
+  Battery5 => [q(Power), 4, 4, q(Battery4)],
+  CapacitorCoils => [q(Power), 6, 1, q(PowerCell1)],
+  Capacitor3 => [q(Power), 6, 2, q(CapacitorCoils)],
+  Capacitor4 => [q(Power), 6, 3, q(Capacitor3)],
+  Capacitor5 => [q(Power), 6, 4, q(Capacitor4)],
+  GeneratorTuning => [q(Power), 1, 2, q(PowerCell1)],
+  Generator3 => [q(Power), 1, 3, q(GeneratorTuning)],
+  Generator4 => [q(Power), 1, 4, q(Generator3)],
+  Generator5 => [q(Power), 1, 5, q(Generator4)],
+  Expansion1 => [q(Power), 3, 2, q(PowerCell1)],
+  Expansion2 => [q(Power), 3, 3, q(Expansion1)],
+  Expansion3 => [q(Power), 3, 4, q(Expansion2)],
+  Expansion4 => [q(Power), 3, 5, q(Expansion3)],
+  Efficiency1 => [q(Power), 5, 2, q(PowerCell1)],
+  Efficiency2 => [q(Power), 5, 3, q(Efficiency1)],
+  Efficiency3 => [q(Power), 5, 4, q(Efficiency2)],
+  Efficiency4 => [q(Power), 5, 5, q(Efficiency3)],
+  # Movement: root Stride1 at the top; each column is one module, Mk by Mk down the rows
+  Stride1 => [q(Movement), 3, 0, q()],
+  Stride2 => [q(Movement), 0, 1, q(Stride1)],
+  Stride3 => [q(Movement), 0, 2, q(Stride2)],
+  Stride4 => [q(Movement), 0, 3, q(Stride3)],
+  Zipline1 => [q(Movement), 2, 1, q(Stride1)],
+  Zipline2 => [q(Movement), 2, 2, q(Zipline1)],
+  Zipline3 => [q(Movement), 2, 3, q(Zipline2)],
+  Zipline4 => [q(Movement), 2, 4, q(Zipline3)],
+  Jump1 => [q(Movement), 4, 1, q(Stride1)],
+  Jump2 => [q(Movement), 4, 2, q(Jump1)],
+  Jump3 => [q(Movement), 4, 3, q(Jump2)],
+  Jump4 => [q(Movement), 4, 4, q(Jump3)],
+  Sprint1 => [q(Movement), 6, 1, q(Stride1)],
+  Sprint2 => [q(Movement), 6, 2, q(Sprint1)],
+  Sprint3 => [q(Movement), 6, 3, q(Sprint2)],
+  Sprint4 => [q(Movement), 6, 4, q(Sprint3)],
+  # Protection: root ShockAbsorbers at the top; each column is one module, Mk by Mk down the rows
+  ShockAbsorbers => [q(Protection), 3, 0, q()],
+  Fall3 => [q(Protection), 0, 1, q(ShockAbsorbers)],
+  Fall4 => [q(Protection), 0, 2, q(Fall3)],
+  Fall5 => [q(Protection), 0, 3, q(Fall4)],
+  ShieldEmitters => [q(Protection), 2, 1, q(ShockAbsorbers)],
+  Shield3 => [q(Protection), 2, 2, q(ShieldEmitters)],
+  Shield4 => [q(Protection), 2, 3, q(Shield3)],
+  Shield5 => [q(Protection), 2, 4, q(Shield4)],
+  Plating => [q(Protection), 4, 1, q(ShockAbsorbers)],
+  Armor3 => [q(Protection), 4, 2, q(Plating)],
+  Armor4 => [q(Protection), 4, 3, q(Armor3)],
+  Armor5 => [q(Protection), 4, 4, q(Armor4)],
+  NanoRepair => [q(Protection), 6, 1, q(ShockAbsorbers)],
+  Repair3 => [q(Protection), 6, 2, q(NanoRepair)],
+  Repair4 => [q(Protection), 6, 3, q(Repair3)],
+  Repair5 => [q(Protection), 6, 4, q(Repair4)],
+  # Hazard: root FilterEfficiency at the top; each column is one module, Mk by Mk down the rows
+  FilterEfficiency => [q(Hazard), 3, 0, q()],
+  Gas3 => [q(Hazard), 2, 1, q(FilterEfficiency)],
+  Gas4 => [q(Hazard), 2, 2, q(Gas3)],
+  Gas5 => [q(Hazard), 2, 3, q(Gas4)],
+  Radiation2 => [q(Hazard), 4, 1, q(FilterEfficiency)],
+  Radiation3 => [q(Hazard), 4, 2, q(Radiation2)],
+  Radiation4 => [q(Hazard), 4, 3, q(Radiation3)],
+  Radiation5 => [q(Hazard), 4, 4, q(Radiation4)],
 );
 
-# Check the layout before touching the file: unique cells per tree, and every parent a grid neighbour.
+# Check the layout before touching the file: unique cells per tree, and every parent sitting higher.
 sub s_of { my ($x, $y) = @_; return $x % 2 ? 2 * $y - 1 : 2 * $y; }
 my %seen;
 for my $name (sort keys %map) {
@@ -88,9 +87,8 @@ for my $name (sort keys %map) {
   for my $p (grep { length } split /,/, $parents) {
     my ($pt, $px, $py) = @{$map{$p} or die "unknown parent $p\n"};
     die "$name and parent $p are in different trees\n" if $pt ne $tree;
-    my $ds = abs(s_of($x, $y) - s_of($px, $py));
-    my $ok = ($px == $x && $ds == 2) || (abs($px - $x) == 1 && $ds == 1);
-    die "$name ($x,$y) is not next to parent $p ($px,$py)\n" unless $ok;
+    die "$name ($x,$y) is not below parent $p ($px,$py)
+" unless s_of($x, $y) > s_of($px, $py);
   }
 }
 
