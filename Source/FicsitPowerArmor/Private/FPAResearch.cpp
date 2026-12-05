@@ -789,6 +789,34 @@ void UFPAResearchTreeBase::BuildNodes(UClass* NodeClass, TSubclassOf<UFGSchemati
 		mNodes.Add(Node);
 	}
 
+	// Hidden nodes, as vanilla trees do: a node shows as a question mark ("Node unavailable") until one of the nodes
+	// in its UnhiddenBy list is researched, and each of those lists it in NodesToUnhide. Here that's its parents.
+	FArrayProperty* UnhideProp = CastField<FArrayProperty>(FindResearchField(DataStruct, TEXT("NodesToUnhide")));
+	FArrayProperty* UnhiddenByProp = CastField<FArrayProperty>(FindResearchField(DataStruct, TEXT("UnhiddenBy")));
+	if (!UnhideProp || !UnhiddenByProp || !CastField<FStructProperty>(UnhideProp->Inner) || !CastField<FStructProperty>(UnhiddenByProp->Inner))
+	{
+		const FProperty* Unhide = FindResearchField(DataStruct, TEXT("NodesToUnhide"));
+		const FProperty* UnhiddenBy = FindResearchField(DataStruct, TEXT("UnhiddenBy"));
+		UE_LOG(LogFicsitPowerArmor, Error, TEXT("MAM hidden nodes not set up: NodesToUnhide is %s, UnhiddenBy is %s"),
+			Unhide ? *Unhide->GetCPPType() : TEXT("missing"), UnhiddenBy ? *UnhiddenBy->GetCPPType() : TEXT("missing"));
+	}
+	else
+	{
+		for (const TPair<UClass*, void*>& Entry : DataByResearch)
+		{
+			const UFPAResearchSchematic* Child = Entry.Key->GetDefaultObject<UFPAResearchSchematic>();
+			for (const TSubclassOf<UFPAResearchSchematic>& Parent : Child->Parents)
+			{
+				void** ParentData = DataByResearch.Find(Parent.Get());
+				if (ParentData)
+				{
+					AddGridPoint(UnhiddenByProp, Entry.Value, Parent->GetDefaultObject<UFPAResearchSchematic>()->TreeCoordinates);
+					AddGridPoint(UnhideProp, *ParentData, Child->TreeCoordinates);
+				}
+			}
+		}
+	}
+
 	// Roads: each parent lists its children, with the cells the connecting line walks through, as the vanilla trees do:
 	// every step goes to a neighbouring cell (one row straight down, or diagonally into the next column, remembering
 	// odd columns sit half a row higher), the parent itself is left out, and the last cell is the child.
