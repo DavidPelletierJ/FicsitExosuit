@@ -177,12 +177,13 @@ namespace
 	/**
 	 * All 51 research, in four MAM trees. The MAM shows 7 columns; odd columns sit half a row higher, so a node links
 	 * cleanly to the one below it or to a side neighbour half a row up or down. Every module has its own Mk.2-4 line,
-	 * and each tree grows from one root in column 3:
+	 * and each tree grows from one root in column 3. Within a tree the weakest line is the root and the most powerful
+	 * sits at the bottom, Mk.2s come before Mk.3s and Mk.4s, and no line stacks three nodes straight down:
 	 *
-	 *   Power:      Suit Power Cell -> Module Rack trunk; Charger, Battery Cell, Power Management left; Capacitor, Fuel Generator right
-	 *   Movement:   Sprint Servos trunk; Stride Assist and Zipline Accelerator left; Jump Boosters right
-	 *   Protection: Armor Plating trunk; Fall Dampeners left; Energy Shield right; Auto-Repair below (needs Armor and Shield)
-	 *   Hazard:     Gas Filter trunk; Radiation Shielding right
+	 *   Power:      Suit Cell < Charger < Battery Cell < Capacitor < Fuel Generator < Power Management < Module Racks
+	 *   Movement:   Walk (Stride Assist) < Zipline < Jump < Sprint
+	 *   Protection: Fall Dampeners < Energy Shield < Armor Plating < Auto-Repair
+	 *   Hazard:     Gas Filter, then Radiation Shielding (its Mk.4 also needs Gas Mk.4)
 	 *
 	 * Class names are kept from earlier versions so research already done carries over.
 	 */
@@ -199,137 +200,137 @@ namespace
 			{ T::Power, TEXT("FPAResearch_PowerCell1"), LOCTEXT("RPowerCell1", "Suit Power Cell Mk.2"), LOCTEXT("RPowerCell1F", "A bigger cell in the suit itself. Suit capacity: 200 MJ."),
 				{3, 0}, {}, Mk2Seconds, {{ReinforcedPlate, 20}, {Wire, 100}}, I::Battery, Fx(&E::BaseCapacity, 100.f) },
 			{ T::Power, TEXT("FPAResearch_PowerCell2"), LOCTEXT("RPowerCell2", "Suit Power Cell Mk.3"), LOCTEXT("RPowerCell2F", "Layered cells packed into the suit's frame. Suit capacity: 300 MJ."),
-				{3, 1}, {TEXT("FPAResearch_PowerCell1")}, Mk3Seconds, {{ModularFrame, 10}, {SteelBeam, 30}}, I::Battery, Fx(&E::BaseCapacity, 100.f) },
+				{2, 0}, {TEXT("FPAResearch_PowerCell1")}, Mk3Seconds, {{ModularFrame, 10}, {SteelBeam, 30}}, I::Battery, Fx(&E::BaseCapacity, 100.f) },
 			{ T::Power, TEXT("FPAResearch_PowerCell3"), LOCTEXT("RPowerCell3", "Suit Power Cell Mk.4"), LOCTEXT("RPowerCell3F", "Every hollow in the suit's frame holds a cell. Suit capacity: 400 MJ."),
-				{3, 2}, {TEXT("FPAResearch_PowerCell2")}, Mk3Seconds, {{Motor, 10}, {CircuitBoard, 20}}, I::Battery, Fx(&E::BaseCapacity, 100.f) },
+				{1, 1}, {TEXT("FPAResearch_PowerCell2")}, Mk3Seconds, {{Motor, 10}, {CircuitBoard, 20}}, I::Battery, Fx(&E::BaseCapacity, 100.f) },
 
 			// Trunk: module slots
 			{ T::Power, TEXT("FPAResearch_Expansion1"), LOCTEXT("RExpansion1", "Module Rack Mk.1"), LOCTEXT("RExpansion1F", "Room for more modules on the suit: 10 slots."),
-				{3, 3}, {TEXT("FPAResearch_PowerCell3")}, 120.f, {{ModularFrame, 20}, {Rotor, 50}}, I::Frame, Fx(&E::ExtraSlots, 2) },
+				{4, 5}, {TEXT("FPAResearch_Efficiency3"), TEXT("FPAResearch_Generator4")}, 120.f, {{ModularFrame, 20}, {Rotor, 50}}, I::Frame, Fx(&E::ExtraSlots, 2) },
 			{ T::Power, TEXT("FPAResearch_Expansion2"), LOCTEXT("RExpansion2", "Module Rack Mk.2"), LOCTEXT("RExpansion2F", "A heavier frame carries more modules: 12 slots."),
-				{3, 4}, {TEXT("FPAResearch_Expansion1")}, 180.f, {{HeavyFrame, 10}, {CircuitBoard, 20}}, I::HeavyFrame, Fx(&E::ExtraSlots, 2) },
+				{4, 6}, {TEXT("FPAResearch_Expansion1")}, 180.f, {{HeavyFrame, 10}, {CircuitBoard, 20}}, I::HeavyFrame, Fx(&E::ExtraSlots, 2) },
 			{ T::Power, TEXT("FPAResearch_Expansion3"), LOCTEXT("RExpansion3", "Module Rack Mk.3"), LOCTEXT("RExpansion3F", "Every free inch of the suit holds a module: 14 slots."),
-				{3, 5}, {TEXT("FPAResearch_Expansion2")}, 300.f, {{Computer, 10}, {CrystalOscillator, 10}}, I::Computer, Fx(&E::ExtraSlots, 2) },
+				{3, 7}, {TEXT("FPAResearch_Expansion2")}, 300.f, {{Computer, 10}, {CrystalOscillator, 10}}, I::Computer, Fx(&E::ExtraSlots, 2) },
 
 			// Suit charger
 			{ T::Power, TEXT("FPAResearch_Charger1"), LOCTEXT("RCharger1", "Suit Charger Mk.2"), LOCTEXT("RCharger1F", "Better induction coils for the suit's built-in charger. Recharge: 1.5 MJ/s."),
-				{2, 0}, {TEXT("FPAResearch_PowerCell1")}, Mk2Seconds, {{Rotor, 25}, {Cable, 100}}, I::Connector, Fx(&E::BaseRecharge, 0.75f) },
+				{4, 0}, {TEXT("FPAResearch_PowerCell1")}, Mk2Seconds, {{Rotor, 25}, {Cable, 100}}, I::Connector, Fx(&E::BaseRecharge, 0.75f) },
 			{ T::Power, TEXT("FPAResearch_Charger2"), LOCTEXT("RCharger2", "Suit Charger Mk.3"), LOCTEXT("RCharger2F", "A stator-driven charger that keeps up with heavy use. Recharge: 2.25 MJ/s."),
-				{2, 1}, {TEXT("FPAResearch_Charger1")}, Mk3Seconds, {{Stator, 15}, {CircuitBoard, 15}}, I::Stator, Fx(&E::BaseRecharge, 0.75f) },
+				{5, 1}, {TEXT("FPAResearch_Charger1")}, Mk3Seconds, {{Stator, 15}, {CircuitBoard, 15}}, I::Stator, Fx(&E::BaseRecharge, 0.75f) },
 			{ T::Power, TEXT("FPAResearch_Charger3"), LOCTEXT("RCharger3", "Suit Charger Mk.4"), LOCTEXT("RCharger3F", "Oscillator-timed charging. Recharge: 3 MJ/s."),
-				{2, 2}, {TEXT("FPAResearch_Charger2")}, Mk4Seconds, {{CrystalOscillator, 8}, {Computer, 5}}, I::Oscillator, Fx(&E::BaseRecharge, 0.75f) },
+				{5, 2}, {TEXT("FPAResearch_Charger2")}, Mk4Seconds, {{CrystalOscillator, 8}, {Computer, 5}}, I::Oscillator, Fx(&E::BaseRecharge, 0.75f) },
 
 			// Battery Cell Module
 			{ T::Power, TEXT("FPAResearch_DenseCells"), LOCTEXT("RDenseCells", "Battery Cell Mk.2"), LOCTEXT("RDenseCellsF", "Denser cells. Each Battery Cell Module holds 200 MJ."),
-				{1, 1}, {TEXT("FPAResearch_Charger1")}, Mk2Seconds, {{ReinforcedPlate, 30}, {Rotor, 20}}, I::Battery, Fx(&E::BatteryBoost, 1.f) },
+				{3, 1}, {TEXT("FPAResearch_PowerCell1")}, Mk2Seconds, {{ReinforcedPlate, 30}, {Rotor, 20}}, I::Battery, Fx(&E::BatteryBoost, 1.f) },
 			{ T::Power, TEXT("FPAResearch_Battery3"), LOCTEXT("RBattery3", "Battery Cell Mk.3"), LOCTEXT("RBattery3F", "Rubber-sealed stacks. Each Battery Cell Module holds 300 MJ."),
-				{1, 2}, {TEXT("FPAResearch_DenseCells")}, Mk3Seconds, {{Rubber, 60}, {Plastic, 60}}, I::Battery, Fx(&E::BatteryBoost, 1.f) },
+				{2, 1}, {TEXT("FPAResearch_DenseCells")}, Mk3Seconds, {{Rubber, 60}, {Plastic, 60}}, I::Battery, Fx(&E::BatteryBoost, 1.f) },
 			{ T::Power, TEXT("FPAResearch_Battery4"), LOCTEXT("RBattery4", "Battery Cell Mk.4"), LOCTEXT("RBattery4F", "Computer-balanced cells. Each Battery Cell Module holds 400 MJ."),
-				{1, 3}, {TEXT("FPAResearch_Battery3")}, Mk4Seconds, {{Computer, 8}, {HeavyFrame, 8}}, I::Battery, Fx(&E::BatteryBoost, 1.f) },
+				{2, 2}, {TEXT("FPAResearch_Battery3")}, Mk4Seconds, {{Computer, 8}, {HeavyFrame, 8}}, I::Battery, Fx(&E::BatteryBoost, 1.f) },
 
 			// Capacitor Module
 			{ T::Power, TEXT("FPAResearch_CapacitorCoils"), LOCTEXT("RCapacitorCoils", "Capacitor Mk.2"), LOCTEXT("RCapacitorCoilsF", "Tighter coils. Each Capacitor Module adds 1.5 MJ/s."),
-				{4, 0}, {TEXT("FPAResearch_PowerCell1")}, Mk2Seconds, {{Rotor, 25}, {Cable, 100}}, I::Connector, Fx(&E::CapacitorBoost, 1.f) },
+				{4, 1}, {TEXT("FPAResearch_Charger1")}, Mk2Seconds, {{Rotor, 25}, {Cable, 100}}, I::Connector, Fx(&E::CapacitorBoost, 1.f) },
 			{ T::Power, TEXT("FPAResearch_Capacitor3"), LOCTEXT("RCapacitor3", "Capacitor Mk.3"), LOCTEXT("RCapacitor3F", "Quickwire windings. Each Capacitor Module adds 2.25 MJ/s."),
-				{4, 1}, {TEXT("FPAResearch_CapacitorCoils")}, Mk3Seconds, {{Stator, 15}, {Quickwire, 150}}, I::Connector, Fx(&E::CapacitorBoost, 1.f) },
+				{3, 2}, {TEXT("FPAResearch_CapacitorCoils")}, Mk3Seconds, {{Stator, 15}, {Quickwire, 150}}, I::Connector, Fx(&E::CapacitorBoost, 1.f) },
 			{ T::Power, TEXT("FPAResearch_Capacitor4"), LOCTEXT("RCapacitor4", "Capacitor Mk.4"), LOCTEXT("RCapacitor4F", "Oscillator-tuned discharge. Each Capacitor Module adds 3 MJ/s."),
-				{4, 2}, {TEXT("FPAResearch_Capacitor3")}, Mk4Seconds, {{CrystalOscillator, 8}, {Computer, 5}}, I::Oscillator, Fx(&E::CapacitorBoost, 1.f) },
+				{3, 3}, {TEXT("FPAResearch_Capacitor3")}, Mk4Seconds, {{CrystalOscillator, 8}, {Computer, 5}}, I::Oscillator, Fx(&E::CapacitorBoost, 1.f) },
 
 			// Fuel Generator Module
 			{ T::Power, TEXT("FPAResearch_GeneratorTuning"), LOCTEXT("RGeneratorTuning", "Fuel Generator Mk.2"), LOCTEXT("RGeneratorTuningF", "A hotter burn. Fuel Generator Module: 4 MJ/s, keeps 60% of the fuel's energy."),
-				{5, 1}, {TEXT("FPAResearch_CapacitorCoils")}, Mk2Seconds, {{SteelPipe, 30}, {Rotor, 20}}, I::Biofuel, Generator },
+				{4, 3}, {TEXT("FPAResearch_Capacitor4")}, Mk2Seconds, {{SteelPipe, 30}, {Rotor, 20}}, I::Biofuel, Generator },
 			{ T::Power, TEXT("FPAResearch_Generator3"), LOCTEXT("RGenerator3", "Fuel Generator Mk.3"), LOCTEXT("RGenerator3F", "A motor-fed burner. Fuel Generator Module: 6 MJ/s, keeps 70% of the fuel's energy."),
-				{5, 2}, {TEXT("FPAResearch_GeneratorTuning")}, Mk3Seconds, {{Motor, 10}, {SteelPipe, 50}}, I::Biofuel, Generator },
+				{5, 4}, {TEXT("FPAResearch_GeneratorTuning")}, Mk3Seconds, {{Motor, 10}, {SteelPipe, 50}}, I::Biofuel, Generator },
 			{ T::Power, TEXT("FPAResearch_Generator4"), LOCTEXT("RGenerator4", "Fuel Generator Mk.4"), LOCTEXT("RGenerator4F", "A clean, total burn. Fuel Generator Module: 8 MJ/s, keeps 80% of the fuel's energy."),
-				{5, 3}, {TEXT("FPAResearch_Generator3")}, Mk4Seconds, {{HeavyFrame, 10}, {Quickwire, 300}}, I::Biofuel, Generator },
+				{5, 5}, {TEXT("FPAResearch_Generator3")}, Mk4Seconds, {{HeavyFrame, 10}, {Quickwire, 300}}, I::Biofuel, Generator },
 
 			// Power management (needs both power module lines finished)
 			{ T::Power, TEXT("FPAResearch_Efficiency1"), LOCTEXT("REfficiency1", "Power Management Mk.1"), LOCTEXT("REfficiency1F", "Smarter power routing between the suit's modules. Modules use 20% less energy."),
-				{2, 3}, {TEXT("FPAResearch_Charger3"), TEXT("FPAResearch_Battery4")}, 180.f, {{Computer, 5}, {Quickwire, 100}}, I::Computer, Fx(&E::EnergyCostReduction, 0.2f) },
+				{2, 3}, {TEXT("FPAResearch_Battery4"), TEXT("FPAResearch_Capacitor4")}, 180.f, {{Computer, 5}, {Quickwire, 100}}, I::Computer, Fx(&E::EnergyCostReduction, 0.2f) },
 			{ T::Power, TEXT("FPAResearch_Efficiency2"), LOCTEXT("REfficiency2", "Power Management Mk.2"), LOCTEXT("REfficiency2F", "Oscillator-timed power delivery. Modules use 40% less energy."),
-				{2, 4}, {TEXT("FPAResearch_Efficiency1")}, 240.f, {{CrystalOscillator, 5}, {HeavyFrame, 5}}, I::Oscillator, Fx(&E::EnergyCostReduction, 0.2f) },
+				{3, 4}, {TEXT("FPAResearch_Efficiency1")}, 240.f, {{CrystalOscillator, 5}, {HeavyFrame, 5}}, I::Oscillator, Fx(&E::EnergyCostReduction, 0.2f) },
 			{ T::Power, TEXT("FPAResearch_Efficiency3"), LOCTEXT("REfficiency3", "Power Management Mk.3"), LOCTEXT("REfficiency3F", "Nothing is wasted. Modules use 60% less energy."),
-				{2, 5}, {TEXT("FPAResearch_Efficiency2")}, 300.f, {{Computer, 10}, {CrystalOscillator, 10}}, I::Computer, Fx(&E::EnergyCostReduction, 0.2f) },
+				{3, 5}, {TEXT("FPAResearch_Efficiency2")}, 300.f, {{Computer, 10}, {CrystalOscillator, 10}}, I::Computer, Fx(&E::EnergyCostReduction, 0.2f) },
 
 			// Sprint Servos Module: sprint
 			{ T::Movement, TEXT("FPAResearch_Sprint1"), LOCTEXT("RSprint1", "Sprint Servos Mk.2"), LOCTEXT("RSprint1F", "Retuned leg actuators. Sprint with Sprint Servos: 30 m/s."),
-				{3, 0}, {}, Mk2Seconds, {{Rotor, 25}, {Wire, 100}}, I::Rotor, Fx(&E::SprintSpeed, 1000.f) },
+				{3, 3}, {TEXT("FPAResearch_Jump3"), TEXT("FPAResearch_Zipline3")}, Mk2Seconds, {{Rotor, 25}, {Wire, 100}}, I::Rotor, Fx(&E::SprintSpeed, 1000.f) },
 			{ T::Movement, TEXT("FPAResearch_Sprint2"), LOCTEXT("RSprint2", "Sprint Servos Mk.3"), LOCTEXT("RSprint2F", "Motor-driven joints. Sprint with Sprint Servos: 40 m/s."),
-				{3, 1}, {TEXT("FPAResearch_Sprint1")}, Mk3Seconds, {{Motor, 10}, {Quickwire, 150}}, I::Motor, Fx(&E::SprintSpeed, 1000.f) },
+				{4, 3}, {TEXT("FPAResearch_Sprint1")}, Mk3Seconds, {{Motor, 10}, {Quickwire, 150}}, I::Motor, Fx(&E::SprintSpeed, 1000.f) },
 			{ T::Movement, TEXT("FPAResearch_Sprint3"), LOCTEXT("RSprint3", "Sprint Servos Mk.4"), LOCTEXT("RSprint3F", "The fastest pioneer FICSIT will insure. Sprint with Sprint Servos: 50 m/s."),
-				{3, 2}, {TEXT("FPAResearch_Sprint2")}, Mk4Seconds, {{Computer, 8}, {HeavyFrame, 8}}, I::Motor, Fx(&E::SprintSpeed, 1000.f) },
+				{3, 4}, {TEXT("FPAResearch_Sprint2")}, Mk4Seconds, {{Computer, 8}, {HeavyFrame, 8}}, I::Motor, Fx(&E::SprintSpeed, 1000.f) },
 
 			// Sprint Servos Module: walking
 			{ T::Movement, TEXT("FPAResearch_Stride1"), LOCTEXT("RStride1", "Stride Assist Mk.2"), LOCTEXT("RStride1F", "The servos help every step, not just sprints. Walk with Sprint Servos: 15 m/s."),
-				{2, 0}, {TEXT("FPAResearch_Sprint1")}, Mk2Seconds, {{ReinforcedPlate, 30}, {Screw, 200}}, I::Plate, Fx(&E::WalkSpeed, 500.f) },
+				{3, 0}, {}, Mk2Seconds, {{ReinforcedPlate, 30}, {Screw, 200}}, I::Plate, Fx(&E::WalkSpeed, 500.f) },
 			{ T::Movement, TEXT("FPAResearch_Stride2"), LOCTEXT("RStride2", "Stride Assist Mk.3"), LOCTEXT("RStride2F", "Rubber-damped knee braces. Walk with Sprint Servos: 20 m/s."),
-				{2, 1}, {TEXT("FPAResearch_Stride1")}, Mk3Seconds, {{SteelBeam, 30}, {Rubber, 50}}, I::SteelBeam, Fx(&E::WalkSpeed, 500.f) },
+				{2, 0}, {TEXT("FPAResearch_Stride1")}, Mk3Seconds, {{SteelBeam, 30}, {Rubber, 50}}, I::SteelBeam, Fx(&E::WalkSpeed, 500.f) },
 			{ T::Movement, TEXT("FPAResearch_Stride3"), LOCTEXT("RStride3", "Stride Assist Mk.4"), LOCTEXT("RStride3F", "Motors in the hips and knees. Walk with Sprint Servos: 25 m/s."),
-				{2, 2}, {TEXT("FPAResearch_Stride2")}, Mk4Seconds, {{HeavyFrame, 8}, {Motor, 10}}, I::HeavyFrame, Fx(&E::WalkSpeed, 500.f) },
+				{1, 1}, {TEXT("FPAResearch_Stride2")}, Mk4Seconds, {{HeavyFrame, 8}, {Motor, 10}}, I::HeavyFrame, Fx(&E::WalkSpeed, 500.f) },
 
 			// Jump Boosters Module
 			{ T::Movement, TEXT("FPAResearch_Jump1"), LOCTEXT("RJump1", "Jump Boosters Mk.2"), LOCTEXT("RJump1F", "More thrust from the calf thrusters. With Jump Boosters you jump 3x as high."),
-				{4, 0}, {TEXT("FPAResearch_Sprint1")}, Mk2Seconds, {{ReinforcedPlate, 30}, {Rotor, 20}}, I::Stilts, Fx(&E::JumpHeight, 1.f) },
+				{3, 1}, {TEXT("FPAResearch_Stride1")}, Mk2Seconds, {{ReinforcedPlate, 30}, {Rotor, 20}}, I::Stilts, Fx(&E::JumpHeight, 1.f) },
 			{ T::Movement, TEXT("FPAResearch_Jump2"), LOCTEXT("RJump2", "Jump Boosters Mk.3"), LOCTEXT("RJump2F", "Wider nozzles. With Jump Boosters you jump 4x as high."),
-				{4, 1}, {TEXT("FPAResearch_Jump1")}, Mk3Seconds, {{SteelPipe, 50}, {Motor, 8}}, I::Stilts, Fx(&E::JumpHeight, 1.f) },
+				{2, 1}, {TEXT("FPAResearch_Jump1")}, Mk3Seconds, {{SteelPipe, 50}, {Motor, 8}}, I::Stilts, Fx(&E::JumpHeight, 1.f) },
 			{ T::Movement, TEXT("FPAResearch_Jump3"), LOCTEXT("RJump3", "Jump Boosters Mk.4"), LOCTEXT("RJump3F", "Motor-assisted launch. With Jump Boosters you jump 5x as high."),
-				{4, 2}, {TEXT("FPAResearch_Jump2")}, Mk4Seconds, {{Computer, 8}, {HeavyFrame, 8}}, I::Stilts, Fx(&E::JumpHeight, 1.f) },
+				{2, 2}, {TEXT("FPAResearch_Jump2")}, Mk4Seconds, {{Computer, 8}, {HeavyFrame, 8}}, I::Stilts, Fx(&E::JumpHeight, 1.f) },
 
 			// Zipline Accelerator Module
 			{ T::Movement, TEXT("FPAResearch_Zipline1"), LOCTEXT("RZipline1", "Zipline Accelerator Mk.2"), LOCTEXT("RZipline1F", "More power into the grip. Ziplines run 3x as fast."),
-				{1, 1}, {TEXT("FPAResearch_Stride1")}, Mk2Seconds, {{Rotor, 20}, {Cable, 200}}, I::Zipline, Fx(&E::ZiplineSpeed, 1.f) },
+				{4, 0}, {TEXT("FPAResearch_Stride1")}, Mk2Seconds, {{Rotor, 20}, {Cable, 200}}, I::Zipline, Fx(&E::ZiplineSpeed, 1.f) },
 			{ T::Movement, TEXT("FPAResearch_Zipline2"), LOCTEXT("RZipline2", "Zipline Accelerator Mk.3"), LOCTEXT("RZipline2F", "A proper motor in the grip. Ziplines run 4x as fast."),
-				{1, 2}, {TEXT("FPAResearch_Zipline1")}, Mk3Seconds, {{Motor, 8}, {Cable, 200}}, I::Zipline, Fx(&E::ZiplineSpeed, 1.f) },
+				{4, 1}, {TEXT("FPAResearch_Zipline1")}, Mk3Seconds, {{Motor, 8}, {Cable, 200}}, I::Zipline, Fx(&E::ZiplineSpeed, 1.f) },
 			{ T::Movement, TEXT("FPAResearch_Zipline3"), LOCTEXT("RZipline3", "Zipline Accelerator Mk.4"), LOCTEXT("RZipline3F", "Quickwire-wound grip motors. Ziplines run 5x as fast."),
-				{1, 3}, {TEXT("FPAResearch_Zipline2")}, Mk4Seconds, {{Computer, 5}, {Quickwire, 300}}, I::Zipline, Fx(&E::ZiplineSpeed, 1.f) },
+				{3, 2}, {TEXT("FPAResearch_Zipline2")}, Mk4Seconds, {{Computer, 5}, {Quickwire, 300}}, I::Zipline, Fx(&E::ZiplineSpeed, 1.f) },
 
 			// Fall Dampeners Module
 			{ T::Protection, TEXT("FPAResearch_ShockAbsorbers"), LOCTEXT("RShockAbsorbers", "Fall Dampeners Mk.2"), LOCTEXT("RShockAbsorbersF", "Shock absorbers recover energy from the landing. Half the energy per landing."),
-				{2, 0}, {TEXT("FPAResearch_Plating")}, Mk2Seconds, {{SteelPipe, 30}, {Rubber, 30}}, I::Frame, Fx(&E::FallEfficiency, 1.f) },
+				{3, 0}, {}, Mk2Seconds, {{SteelPipe, 30}, {Rubber, 30}}, I::Frame, Fx(&E::FallEfficiency, 1.f) },
 			{ T::Protection, TEXT("FPAResearch_Fall3"), LOCTEXT("RFall3", "Fall Dampeners Mk.3"), LOCTEXT("RFall3F", "Gel-filled soles. A third of the energy per landing."),
-				{2, 1}, {TEXT("FPAResearch_ShockAbsorbers")}, Mk3Seconds, {{Rubber, 60}, {Plastic, 60}}, I::Frame, Fx(&E::FallEfficiency, 1.f) },
+				{2, 0}, {TEXT("FPAResearch_ShockAbsorbers")}, Mk3Seconds, {{Rubber, 60}, {Plastic, 60}}, I::Frame, Fx(&E::FallEfficiency, 1.f) },
 			{ T::Protection, TEXT("FPAResearch_Fall4"), LOCTEXT("RFall4", "Fall Dampeners Mk.4"), LOCTEXT("RFall4F", "Landings charge the suit back up. A quarter of the energy per landing."),
-				{2, 2}, {TEXT("FPAResearch_Fall3")}, Mk4Seconds, {{HeavyFrame, 10}, {Quickwire, 300}}, I::HeavyFrame, Fx(&E::FallEfficiency, 1.f) },
+				{1, 1}, {TEXT("FPAResearch_Fall3")}, Mk4Seconds, {{HeavyFrame, 10}, {Quickwire, 300}}, I::HeavyFrame, Fx(&E::FallEfficiency, 1.f) },
 
 			// Armor Plating Module
 			{ T::Protection, TEXT("FPAResearch_Plating"), LOCTEXT("RPlating", "Armor Plating Mk.2"), LOCTEXT("RPlatingF", "Steel and rubber layers. Each plate blocks 40% of damage, up to 70% in total."),
-				{3, 0}, {}, Mk2Seconds, {{ReinforcedPlate, 40}, {SteelBeam, 20}}, I::Plate, Armor },
+				{3, 1}, {TEXT("FPAResearch_ShockAbsorbers")}, Mk2Seconds, {{ReinforcedPlate, 40}, {SteelBeam, 20}}, I::Plate, Armor },
 			{ T::Protection, TEXT("FPAResearch_Armor3"), LOCTEXT("RArmor3", "Armor Plating Mk.3"), LOCTEXT("RArmor3F", "Pipe-braced composite. Each plate blocks 60% of damage, up to 80% in total."),
-				{3, 1}, {TEXT("FPAResearch_Plating")}, Mk3Seconds, {{SteelPipe, 50}, {Rubber, 60}}, I::Plate, Armor },
+				{2, 1}, {TEXT("FPAResearch_Plating")}, Mk3Seconds, {{SteelPipe, 50}, {Rubber, 60}}, I::Plate, Armor },
 			{ T::Protection, TEXT("FPAResearch_Armor4"), LOCTEXT("RArmor4", "Armor Plating Mk.4"), LOCTEXT("RArmor4F", "Heavy-frame plating. Each plate blocks 80% of damage, up to 90% in total."),
-				{3, 2}, {TEXT("FPAResearch_Armor3")}, Mk4Seconds, {{HeavyFrame, 10}, {Plastic, 100}}, I::HeavyFrame, Armor },
+				{2, 2}, {TEXT("FPAResearch_Armor3")}, Mk4Seconds, {{HeavyFrame, 10}, {Plastic, 100}}, I::HeavyFrame, Armor },
 
 			// Energy Shield Module
 			{ T::Protection, TEXT("FPAResearch_ShieldEmitters"), LOCTEXT("RShieldEmitters", "Energy Shield Mk.2"), LOCTEXT("RShieldEmittersF", "A tighter field. Half the energy per point of damage."),
-				{4, 0}, {TEXT("FPAResearch_Plating")}, Mk2Seconds, {{Rotor, 25}, {Cable, 100}}, I::Stator, Fx(&E::ShieldEfficiency, 1.f) },
+				{4, 0}, {TEXT("FPAResearch_ShockAbsorbers")}, Mk2Seconds, {{Rotor, 25}, {Cable, 100}}, I::Stator, Fx(&E::ShieldEfficiency, 1.f) },
 			{ T::Protection, TEXT("FPAResearch_Shield3"), LOCTEXT("RShield3", "Energy Shield Mk.3"), LOCTEXT("RShield3F", "Stator-driven emitters. A third of the energy per point of damage."),
 				{4, 1}, {TEXT("FPAResearch_ShieldEmitters")}, Mk3Seconds, {{Stator, 15}, {CircuitBoard, 15}}, I::Stator, Fx(&E::ShieldEfficiency, 1.f) },
 			{ T::Protection, TEXT("FPAResearch_Shield4"), LOCTEXT("RShield4", "Energy Shield Mk.4"), LOCTEXT("RShield4F", "Oscillator-locked field. A quarter of the energy per point of damage."),
-				{4, 2}, {TEXT("FPAResearch_Shield3")}, Mk4Seconds, {{CrystalOscillator, 8}, {Computer, 5}}, I::Oscillator, Fx(&E::ShieldEfficiency, 1.f) },
+				{3, 2}, {TEXT("FPAResearch_Shield3")}, Mk4Seconds, {{CrystalOscillator, 8}, {Computer, 5}}, I::Oscillator, Fx(&E::ShieldEfficiency, 1.f) },
 
 			// Auto-Repair Module (needs both armor and shield finished)
 			{ T::Protection, TEXT("FPAResearch_NanoRepair"), LOCTEXT("RNanoRepair", "Auto-Repair Mk.2"), LOCTEXT("RNanoRepairF", "Faster micro-injectors. Each Auto-Repair Module heals 2 health per second."),
 				{3, 3}, {TEXT("FPAResearch_Armor4"), TEXT("FPAResearch_Shield4")}, Mk2Seconds, {{Rubber, 50}, {Wire, 200}}, I::Inhaler, Fx(&E::RepairRateBoost, 1.f) },
 			{ T::Protection, TEXT("FPAResearch_Repair3"), LOCTEXT("RRepair3", "Auto-Repair Mk.3"), LOCTEXT("RRepair3F", "Circuit-timed doses. Each Auto-Repair Module heals 3 health per second."),
-				{3, 4}, {TEXT("FPAResearch_NanoRepair")}, Mk3Seconds, {{CircuitBoard, 20}, {Plastic, 60}}, I::Inhaler, Fx(&E::RepairRateBoost, 1.f) },
+				{4, 3}, {TEXT("FPAResearch_NanoRepair")}, Mk3Seconds, {{CircuitBoard, 20}, {Plastic, 60}}, I::Inhaler, Fx(&E::RepairRateBoost, 1.f) },
 			{ T::Protection, TEXT("FPAResearch_Repair4"), LOCTEXT("RRepair4", "Auto-Repair Mk.4"), LOCTEXT("RRepair4F", "A field medic in a box. Each Auto-Repair Module heals 4 health per second."),
-				{3, 5}, {TEXT("FPAResearch_Repair3")}, Mk4Seconds, {{Computer, 8}, {Rubber, 100}}, I::Inhaler, Fx(&E::RepairRateBoost, 1.f) },
+				{3, 4}, {TEXT("FPAResearch_Repair3")}, Mk4Seconds, {{Computer, 8}, {Rubber, 100}}, I::Inhaler, Fx(&E::RepairRateBoost, 1.f) },
 
 			// Gas Filter Module
 			{ T::Hazard, TEXT("FPAResearch_FilterEfficiency"), LOCTEXT("RFilterEfficiency", "Gas Filter Mk.2"), LOCTEXT("RFilterEfficiencyF", "Finer scrubbers. Half the energy per point of gas blocked."),
 				{3, 0}, {}, Mk2Seconds, {{ReinforcedPlate, 30}, {Wire, 150}}, I::Filter, Fx(&E::GasEfficiency, 1.f) },
 			{ T::Hazard, TEXT("FPAResearch_Gas3"), LOCTEXT("RGas3", "Gas Filter Mk.3"), LOCTEXT("RGas3F", "Rubber-sealed intakes. A third of the energy per point of gas blocked."),
-				{3, 1}, {TEXT("FPAResearch_FilterEfficiency")}, Mk3Seconds, {{Rubber, 60}, {Plastic, 60}}, I::Filter, Fx(&E::GasEfficiency, 1.f) },
+				{2, 0}, {TEXT("FPAResearch_FilterEfficiency")}, Mk3Seconds, {{Rubber, 60}, {Plastic, 60}}, I::Filter, Fx(&E::GasEfficiency, 1.f) },
 			{ T::Hazard, TEXT("FPAResearch_Gas4"), LOCTEXT("RGas4", "Gas Filter Mk.4"), LOCTEXT("RGas4F", "Self-cleaning filters. A quarter of the energy per point of gas blocked."),
-				{3, 2}, {TEXT("FPAResearch_Gas3")}, Mk4Seconds, {{Computer, 5}, {HeavyFrame, 5}}, I::Filter, Fx(&E::GasEfficiency, 1.f) },
+				{2, 1}, {TEXT("FPAResearch_Gas3")}, Mk4Seconds, {{Computer, 5}, {HeavyFrame, 5}}, I::Filter, Fx(&E::GasEfficiency, 1.f) },
 
 			// Radiation Shielding Module
 			{ T::Hazard, TEXT("FPAResearch_Radiation2"), LOCTEXT("RRadiation2", "Radiation Shielding Mk.2"), LOCTEXT("RRadiation2F", "A thicker lining. Half the energy per point of radiation blocked."),
-				{4, 0}, {TEXT("FPAResearch_FilterEfficiency")}, Mk2Seconds, {{SteelBeam, 30}, {Cable, 100}}, I::Iodine, Fx(&E::RadiationEfficiency, 1.f) },
+				{3, 1}, {TEXT("FPAResearch_Gas3")}, Mk2Seconds, {{SteelBeam, 30}, {Cable, 100}}, I::Iodine, Fx(&E::RadiationEfficiency, 1.f) },
 			{ T::Hazard, TEXT("FPAResearch_Radiation3"), LOCTEXT("RRadiation3", "Radiation Shielding Mk.3"), LOCTEXT("RRadiation3F", "Layered plastic and iodine. A third of the energy per point of radiation blocked."),
 				{4, 1}, {TEXT("FPAResearch_Radiation2")}, Mk3Seconds, {{Plastic, 60}, {Stator, 10}}, I::Iodine, Fx(&E::RadiationEfficiency, 1.f) },
 			{ T::Hazard, TEXT("FPAResearch_Radiation4"), LOCTEXT("RRadiation4", "Radiation Shielding Mk.4"), LOCTEXT("RRadiation4F", "A field that bends radiation away. A quarter of the energy per point of radiation blocked."),
-				{4, 2}, {TEXT("FPAResearch_Radiation3")}, Mk4Seconds, {{HeavyFrame, 8}, {CrystalOscillator, 5}}, I::Iodine, Fx(&E::RadiationEfficiency, 1.f) },
+				{3, 2}, {TEXT("FPAResearch_Radiation3"), TEXT("FPAResearch_Gas4")}, Mk4Seconds, {{HeavyFrame, 8}, {CrystalOscillator, 5}}, I::Iodine, Fx(&E::RadiationEfficiency, 1.f) },
 		};
 		return Defs;
 	}
