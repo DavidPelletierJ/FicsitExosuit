@@ -818,10 +818,10 @@ void UFPAResearchTreeBase::BuildNodes(UClass* NodeClass, TSubclassOf<UFGSchemati
 				if (PointsProp)
 				{
 					TArray<FIntPoint> Path = WalkRoad(From, Child->TreeCoordinates);
-					// A two-point road that starts diagonally is drawn from the middle of the parent, which adds a stray
-					// straight line next to the longer roads (drawn from the junction under the parent). Repeating its
-					// first cell makes it a three-point road, drawn from the junction like the rest.
-					if (Path.Num() == 2 && Path[0].X != From.X)
+					// A road that starts diagonally is drawn from the middle of the parent, a stray straight line next to the
+					// junction under it. Repeating its first cell makes the game draw it from that junction instead (seen in
+					// game: trees whose diagonal roads all start this way have no stray lines).
+					if (Path.Num() >= 2 && Path[0].X != From.X)
 					{
 						const FIntPoint First = Path[0];
 						Path.Insert(First, 0);
