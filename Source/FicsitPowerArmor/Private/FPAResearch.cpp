@@ -817,7 +817,15 @@ void UFPAResearchTreeBase::BuildNodes(UClass* NodeClass, TSubclassOf<UFGSchemati
 				WriteGridPoint(KeyProp->Struct, Map.GetKeyPtr(Index), Child->TreeCoordinates);
 				if (PointsProp)
 				{
-					const TArray<FIntPoint> Path = WalkRoad(From, Child->TreeCoordinates);
+					TArray<FIntPoint> Path = WalkRoad(From, Child->TreeCoordinates);
+					// A two-point road that starts diagonally is drawn from the middle of the parent, which adds a stray
+					// straight line next to the longer roads (drawn from the junction under the parent). Repeating its
+					// first cell makes it a three-point road, drawn from the junction like the rest.
+					if (Path.Num() == 2 && Path[0].X != From.X)
+					{
+						const FIntPoint First = Path[0];
+						Path.Insert(First, 0);
+					}
 					for (int32 Step = 0; Step < Path.Num(); ++Step)
 					{
 						if (Step < Path.Num() - 1 && NodeCells.Contains(Path[Step]))
