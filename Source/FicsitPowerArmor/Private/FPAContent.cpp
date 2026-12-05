@@ -173,22 +173,24 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 		Lines.Add(FText::Format(LOCTEXT("StatGenerator", "Charges up to {0} MJ/s by burning fuel from your inventory\n(Leaves, Mycelia, Wood, Biomass, Solid Biofuel, Coal; {1}% of their energy)"),
 			FText::AsNumber(Defaults->GeneratorRate), FText::AsNumber(FMath::RoundToInt(FFPAContent::GeneratorEfficiency * 100.f))));
 	}
-	if (Defaults->SprintSpeedBonus != 0.f)
+	auto MetersPerSecond = [](float CmPerSecond) { return FText::AsNumber(FMath::RoundToInt(CmPerSecond / 10.f) / 10.f); };
+	if (Defaults->SprintSpeedAdd != 0.f)
 	{
-		Lines.Add(FText::Format(LOCTEXT("StatSprint", "{0}% sprint speed"), FormatSigned(Defaults->SprintSpeedBonus * 100.f, 0)));
+		Lines.Add(FText::Format(LOCTEXT("StatSprint", "+{0} m/s sprint speed (a normal {1} m/s sprint becomes {2} m/s)"), MetersPerSecond(Defaults->SprintSpeedAdd),
+			MetersPerSecond(FFPAContent::BaseSprintSpeed), MetersPerSecond(FFPAContent::BaseSprintSpeed + Defaults->SprintSpeedAdd)));
 	}
-	if (Defaults->WalkSpeedBonus != 0.f)
+	if (Defaults->WalkSpeedAdd != 0.f)
 	{
-		Lines.Add(FText::Format(LOCTEXT("StatWalk", "{0}% walking speed"), FormatSigned(Defaults->WalkSpeedBonus * 100.f, 0)));
+		Lines.Add(FText::Format(LOCTEXT("StatWalk", "+{0} m/s walking speed (a normal {1} m/s walk becomes {2} m/s)"), MetersPerSecond(Defaults->WalkSpeedAdd),
+			MetersPerSecond(FFPAContent::BaseWalkSpeed), MetersPerSecond(FFPAContent::BaseWalkSpeed + Defaults->WalkSpeedAdd)));
 	}
 	if (Defaults->DrainWhileSprinting > 0.f)
 	{
 		Lines.Add(FText::Format(LOCTEXT("StatSprintDrain", "Uses {0} MJ/s while sprinting"), FText::AsNumber(Defaults->DrainWhileSprinting)));
 	}
-	if (Defaults->JumpVelocityBonus != 0.f)
+	if (Defaults->JumpHeightBonus != 0.f)
 	{
-		const float HeightBonus = FMath::Square(1.f + Defaults->JumpVelocityBonus) - 1.f;
-		Lines.Add(FText::Format(LOCTEXT("StatJump", "{0}% jump height"), FormatSigned(HeightBonus * 100.f, 0)));
+		Lines.Add(FText::Format(LOCTEXT("StatJump", "Jumps {0}x as high"), FText::AsNumber(1.f + Defaults->JumpHeightBonus)));
 	}
 	if (Defaults->EnergyPerJump > 0.f)
 	{
@@ -196,7 +198,7 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 	}
 	if (Defaults->ZiplineSpeedBonus != 0.f)
 	{
-		Lines.Add(FText::Format(LOCTEXT("StatZipline", "{0}% zipline speed"), FormatSigned(Defaults->ZiplineSpeedBonus * 100.f, 0)));
+		Lines.Add(FText::Format(LOCTEXT("StatZipline", "{0}x zipline speed"), FText::AsNumber(1.f + Defaults->ZiplineSpeedBonus)));
 	}
 	if (Defaults->DrainWhileZiplining > 0.f)
 	{
@@ -234,6 +236,7 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 	{
 		Lines.Add(LOCTEXT("StatNeedsPower", "Does nothing while the suit is out of energy"));
 	}
+	Lines.Add(LOCTEXT("StatUpgrades", "Mk.2, Mk.3 and Mk.4 upgrades in the MAM (FICSIT Power Armor tree) each add this module's strength again"));
 	return FText::Join(FText::FromString(TEXT("\n")), Lines);
 }
 
@@ -246,7 +249,7 @@ UFPADesc_Module_BatteryCell::UFPADesc_Module_BatteryCell()
 
 UFPADesc_Module_Capacitor::UFPADesc_Module_Capacitor()
 {
-	RechargeBonus = 0.5f;
+	RechargeBonus = 0.75f;
 	SetNameAndDescription(LOCTEXT("CapacitorName", "Capacitor Module"),
 		LOCTEXT("CapacitorFlavor", "Speeds up the Power Armor's built-in charger."));
 }
@@ -260,8 +263,8 @@ UFPADesc_Module_FuelGenerator::UFPADesc_Module_FuelGenerator()
 
 UFPADesc_Module_SprintServos::UFPADesc_Module_SprintServos()
 {
-	SprintSpeedBonus = 0.5f;
-	WalkSpeedBonus = 0.25f;
+	SprintSpeedAdd = 1100.f;  // 9 -> 20 m/s; each MAM upgrade adds 10 m/s more
+	WalkSpeedAdd = 500.f;     // 5 -> 10 m/s; each MAM upgrade adds 5 m/s more
 	DrainWhileSprinting = 0.5f;
 	SetNameAndDescription(LOCTEXT("SprintServosName", "Sprint Servos Module"),
 		LOCTEXT("SprintServosFlavor", "Powered leg actuators that push your stride further."));
@@ -269,7 +272,7 @@ UFPADesc_Module_SprintServos::UFPADesc_Module_SprintServos()
 
 UFPADesc_Module_JumpBoosters::UFPADesc_Module_JumpBoosters()
 {
-	JumpVelocityBonus = 0.15f;
+	JumpHeightBonus = 1.f;    // twice as high; each MAM upgrade adds another normal jump
 	EnergyPerJump = 1.f;
 	SetNameAndDescription(LOCTEXT("JumpBoostersName", "Jump Boosters Module"),
 		LOCTEXT("JumpBoostersFlavor", "Short bursts from the suit's calf thrusters lift every jump."));
@@ -277,7 +280,7 @@ UFPADesc_Module_JumpBoosters::UFPADesc_Module_JumpBoosters()
 
 UFPADesc_Module_ZiplineAccelerator::UFPADesc_Module_ZiplineAccelerator()
 {
-	ZiplineSpeedBonus = 0.5f;
+	ZiplineSpeedBonus = 1.f;  // twice as fast; each MAM upgrade adds the normal speed again
 	DrainWhileZiplining = 0.5f;
 	SetNameAndDescription(LOCTEXT("ZiplineAcceleratorName", "Zipline Accelerator Module"),
 		LOCTEXT("ZiplineAcceleratorFlavor", "Feeds suit power into your zipline grip for a faster ride."));

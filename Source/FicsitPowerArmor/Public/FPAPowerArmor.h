@@ -42,10 +42,12 @@ struct FICSITPOWERARMOR_API FFPASuitStats
 	float Drain = 0.f;
 
 	float GeneratorRate = 0.f;
-	float SprintSpeedBonus = 0.f;
-	float WalkSpeedBonus = 0.f;
+	/** cm/s added to the top sprint and walking speed. */
+	float SprintSpeedAdd = 0.f;
+	float WalkSpeedAdd = 0.f;
 	float DrainWhileSprinting = 0.f;
-	float JumpVelocityBonus = 0.f;
+	/** Extra jump height as a share of the normal jump. */
+	float JumpHeightBonus = 0.f;
 	float EnergyPerJump = 0.f;
 	float ZiplineSpeedBonus = 0.f;
 	float DrainWhileZiplining = 0.f;

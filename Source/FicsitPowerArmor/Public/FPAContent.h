@@ -44,21 +44,21 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Module|Power")
 	float GeneratorRate = 0.f;
 
-	/** Sprint speed bonus as a fraction of the base sprint speed (0.25 = +25%). */
+	/** Added to the top sprint speed, in cm/s. Movement modules don't stack: the best one installed counts. */
 	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
-	float SprintSpeedBonus = 0.f;
+	float SprintSpeedAdd = 0.f;
 
-	/** Walking speed bonus as a fraction of the base walk speed. */
+	/** Added to the top walking speed, in cm/s. */
 	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
-	float WalkSpeedBonus = 0.f;
+	float WalkSpeedAdd = 0.f;
 
 	/** MJ per second while sprinting. */
 	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
 	float DrainWhileSprinting = 0.f;
 
-	/** Jump velocity bonus as a fraction of the base jump velocity. Jump height grows with its square. */
+	/** Extra jump height as a share of the normal jump (1 = twice as high). */
 	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
-	float JumpVelocityBonus = 0.f;
+	float JumpHeightBonus = 0.f;
 
 	/** MJ per jump. */
 	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
@@ -359,6 +359,10 @@ struct FFPAContent
 
 	/** Share of a fuel item's energy value the Fuel Generator turns into suit energy. */
 	static constexpr float GeneratorEfficiency = 0.5f;
+
+	/** The pioneer's normal top speeds in cm/s, for module descriptions. */
+	static constexpr float BaseSprintSpeed = 900.f;
+	static constexpr float BaseWalkSpeed = 500.f;
 
 	/** Most damage Armor Plating can take off, however many plates are installed. */
 	static constexpr float MaxDamageReduction = 0.6f;

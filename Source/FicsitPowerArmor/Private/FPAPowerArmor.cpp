@@ -89,13 +89,14 @@ FFPASuitStats AFPAPowerArmor::GetStats() const
 			ModuleRecharge += Defaults->RechargeBonus;
 			Stats.Drain += Defaults->PassiveDrain;
 			Stats.GeneratorRate += Defaults->GeneratorRate;
-			Stats.SprintSpeedBonus += Defaults->SprintSpeedBonus;
-			Stats.WalkSpeedBonus += Defaults->WalkSpeedBonus;
-			Stats.DrainWhileSprinting += Defaults->DrainWhileSprinting;
-			Stats.JumpVelocityBonus += Defaults->JumpVelocityBonus;
-			Stats.EnergyPerJump += Defaults->EnergyPerJump;
-			Stats.ZiplineSpeedBonus += Defaults->ZiplineSpeedBonus;
-			Stats.DrainWhileZiplining += Defaults->DrainWhileZiplining;
+			// Movement modules don't stack: a second copy adds nothing, so keep the best one.
+			Stats.SprintSpeedAdd = FMath::Max(Stats.SprintSpeedAdd, Defaults->SprintSpeedAdd);
+			Stats.WalkSpeedAdd = FMath::Max(Stats.WalkSpeedAdd, Defaults->WalkSpeedAdd);
+			Stats.DrainWhileSprinting = FMath::Max(Stats.DrainWhileSprinting, Defaults->DrainWhileSprinting);
+			Stats.JumpHeightBonus = FMath::Max(Stats.JumpHeightBonus, Defaults->JumpHeightBonus);
+			Stats.EnergyPerJump = FMath::Max(Stats.EnergyPerJump, Defaults->EnergyPerJump);
+			Stats.ZiplineSpeedBonus = FMath::Max(Stats.ZiplineSpeedBonus, Defaults->ZiplineSpeedBonus);
+			Stats.DrainWhileZiplining = FMath::Max(Stats.DrainWhileZiplining, Defaults->DrainWhileZiplining);
 			Stats.bPreventsFallDamage |= Defaults->bPreventsFallDamage;
 			Stats.EnergyPerFallBlocked = Defaults->bPreventsFallDamage
 				? FMath::Max(Stats.EnergyPerFallBlocked, Defaults->EnergyPerFallBlocked) : Stats.EnergyPerFallBlocked;
@@ -134,30 +135,39 @@ FFPASuitStats AFPAPowerArmor::GetStats() const
 	Stats.GeneratorRate *= 1.f + Research.GeneratorRateBoost;
 	Stats.GeneratorEfficiency = FFPAContent::GeneratorEfficiency + Research.GeneratorEfficiency;
 
-	// Movement: sprint, walk and zipline research work on their own; jump research improves Jump Boosters.
-	Stats.SprintSpeedBonus += Research.SprintSpeed;
-	Stats.WalkSpeedBonus += Research.WalkSpeed;
-	Stats.ZiplineSpeedBonus += Research.ZiplineSpeed;
-	if (Stats.JumpVelocityBonus > 0.f)
+	// Movement: each upgrade line improves its module, so it needs the module installed.
+	if (Stats.SprintSpeedAdd > 0.f)
 	{
-		Stats.JumpVelocityBonus += Research.JumpVelocity;
+		Stats.SprintSpeedAdd += Research.SprintSpeed;
+	}
+	if (Stats.WalkSpeedAdd > 0.f)
+	{
+		Stats.WalkSpeedAdd += Research.WalkSpeed;
+	}
+	if (Stats.JumpHeightBonus > 0.f)
+	{
+		Stats.JumpHeightBonus += Research.JumpHeight;
+	}
+	if (Stats.ZiplineSpeedBonus > 0.f)
+	{
+		Stats.ZiplineSpeedBonus += Research.ZiplineSpeed;
 	}
 
 	// Protection.
 	Stats.DamageReduction = FMath::Clamp(PlatingReduction, 0.f, FFPAContent::MaxDamageReduction + Research.ArmorCap);
 	Stats.RepairRate *= 1.f + Research.RepairRateBoost;
 
-	// Energy use: every module gets the general reduction, some also their own.
+	// Energy use: every module gets the general reduction; protection upgrades make their module 2x, 3x, 4x as efficient.
 	const float General = 1.f - FMath::Clamp(Research.EnergyCostReduction, 0.f, 0.9f);
-	auto Specific = [](float Reduction) { return 1.f - FMath::Clamp(Reduction, 0.f, 0.9f); };
+	auto Efficient = [](float Efficiency) { return 1.f / (1.f + FMath::Max(Efficiency, 0.f)); };
 	Stats.Drain *= General;
 	Stats.DrainWhileSprinting *= General;
 	Stats.EnergyPerJump *= General;
 	Stats.DrainWhileZiplining *= General;
-	Stats.EnergyPerFallBlocked *= General * Specific(Research.FallCostReduction);
-	Stats.GasEnergyPerDamage *= General * Specific(Research.HazardCostReduction);
-	Stats.RadiationEnergyPerDamage *= General * Specific(Research.HazardCostReduction);
-	Stats.ShieldEnergyPerDamage *= General * Specific(Research.ShieldCostReduction);
+	Stats.EnergyPerFallBlocked *= General * Efficient(Research.FallEfficiency);
+	Stats.GasEnergyPerDamage *= General * Efficient(Research.GasEfficiency);
+	Stats.RadiationEnergyPerDamage *= General * Efficient(Research.RadiationEfficiency);
+	Stats.ShieldEnergyPerDamage *= General * Efficient(Research.ShieldEfficiency);
 	Stats.EnergyPerHealthRepaired *= General;
 
 	Stats.NumSlots = GetNumSlots();
@@ -343,8 +353,8 @@ void AFPAPowerArmor::ApplyMovementBonuses(bool bActive, const FFPASuitStats& Sta
 	FSpeedAdd Speed;
 	if (bActive)
 	{
-		Speed.Sprint = Defaults->mMaxSprintSpeed * (Stats.SprintSpeedBonus);
-		Speed.Walk = Defaults->MaxWalkSpeed * (Stats.WalkSpeedBonus);
+		Speed.Sprint = Stats.SprintSpeedAdd;
+		Speed.Walk = Stats.WalkSpeedAdd;
 	}
 	const FSpeedAdd* Old = SpeedBonuses.Find(Movement);
 	const FSpeedAdd Before = Old ? *Old : FSpeedAdd();
@@ -362,7 +372,8 @@ void AFPAPowerArmor::ApplyMovementBonuses(bool bActive, const FFPASuitStats& Sta
 		SpeedBonuses.Remove(Movement);
 	}
 
-	const float WantJump = bActive ? Defaults->JumpZVelocity * Stats.JumpVelocityBonus : 0.f;
+	// Jump height grows with the square of launch speed: (1 + extra height) times as high needs sqrt of that times the speed.
+	const float WantJump = bActive ? Defaults->JumpZVelocity * (FMath::Sqrt(1.f + FMath::Max(Stats.JumpHeightBonus, 0.f)) - 1.f) : 0.f;
 	const float ZiplineBonus = Stats.ZiplineSpeedBonus;
 	const float WantZipline = bActive ? Defaults->mZiplineSpeed * ZiplineBonus : 0.f;
 	const float WantZiplineSprint = bActive ? Defaults->mZiplineSprintSpeed * ZiplineBonus : 0.f;

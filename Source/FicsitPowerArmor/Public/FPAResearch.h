@@ -16,8 +16,9 @@ public:
 };
 
 /**
- * What a Power Armor research does to the suit. Fractions are shares (0.1 = 10%). The suit adds up the effects of
- * every research purchased in the world; they apply while the suit has energy, like the modules.
+ * What a Power Armor research does to the suit. The suit adds up the effects of every research purchased in the
+ * world. Module upgrades follow one pattern: the module is Mk.1, and each Mk.2-4 research adds the module's own
+ * amount again (2x, 3x, 4x), or makes it that many times as energy-efficient. They only work with the module installed.
  */
 struct FICSITPOWERARMOR_API FFPAResearchEffect
 {
@@ -30,17 +31,18 @@ struct FICSITPOWERARMOR_API FFPAResearchEffect
 	float CapacitorBoost = 0.f;        // extra share of Capacitor recharge
 	float GeneratorRateBoost = 0.f;    // extra share of Fuel Generator rate
 	float GeneratorEfficiency = 0.f;   // added to the share of fuel energy the generator keeps
-	// Movement (sprint and walk apply with or without modules; jump needs Jump Boosters installed)
-	float SprintSpeed = 0.f;
-	float WalkSpeed = 0.f;
-	float JumpVelocity = 0.f;
-	float ZiplineSpeed = 0.f;
-	float FallCostReduction = 0.f;     // share off Fall Dampeners' energy per landing
+	// Movement modules
+	float SprintSpeed = 0.f;           // cm/s added to Sprint Servos' sprint
+	float WalkSpeed = 0.f;             // cm/s added to Sprint Servos' walk
+	float JumpHeight = 0.f;            // added to Jump Boosters' extra height (share of a normal jump)
+	float ZiplineSpeed = 0.f;          // added to Zipline Accelerator's extra speed (share)
+	float FallEfficiency = 0.f;        // Fall Dampeners' energy per landing is divided by 1 + this
 	// Protection modules
 	float ArmorPerPlate = 0.f;         // added to each Armor Plating's damage reduction
 	float ArmorCap = 0.f;              // added to the plating cap
-	float HazardCostReduction = 0.f;   // share off Gas Filter and Radiation Shielding energy use
-	float ShieldCostReduction = 0.f;   // share off Energy Shield energy use
+	float GasEfficiency = 0.f;         // Gas Filter energy use is divided by 1 + this
+	float RadiationEfficiency = 0.f;   // Radiation Shielding energy use is divided by 1 + this
+	float ShieldEfficiency = 0.f;      // Energy Shield energy use is divided by 1 + this
 	float RepairRateBoost = 0.f;       // extra share of Auto-Repair healing
 	// Slots
 	int32 ExtraSlots = 0;
@@ -242,6 +244,144 @@ class FICSITPOWERARMOR_API UFPAResearch_Expansion2 : public UFPAResearchSchemati
 
 UCLASS()
 class FICSITPOWERARMOR_API UFPAResearch_Expansion3 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_PowerCell3 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Charger3 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Efficiency3 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Battery3 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Battery4 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Capacitor3 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Capacitor4 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Generator3 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Generator4 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Zipline3 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Fall3 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Fall4 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Armor3 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Armor4 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Shield3 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Shield4 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Gas3 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Gas4 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Radiation2 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Radiation3 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Radiation4 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Repair3 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Repair4 : public UFPAResearchSchematic
 {
 	GENERATED_BODY()
 };
