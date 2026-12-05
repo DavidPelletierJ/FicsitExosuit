@@ -1,6 +1,7 @@
 #include "FPAResearch.h"
 #include "FicsitPowerArmorModule.h"
 #include "FGSchematicManager.h"
+#include "FGResearchTreeNode.h"
 #include "Unlocks/FGUnlock.h"
 #include "Engine/Texture2D.h"
 #include "UObject/UnrealType.h"
@@ -51,6 +52,85 @@ namespace
 		FScriptArrayHelper Helper(ArrayProp, ArrayProp->ContainerPtrToValuePtr<void>(Container));
 		const int32 Index = Helper.AddValue();
 		WriteGridPoint(Inner->Struct, Helper.GetRawPtr(Index), Point);
+	}
+
+	/** Reads a grid position from an IntVector2D Blueprint struct (fields X_..., Y_...). */
+	FIntPoint ReadGridPoint(const UScriptStruct* PointStruct, const void* PointData)
+	{
+		FIntPoint Point(0, 0);
+		if (const FIntProperty* X = CastField<FIntProperty>(FindResearchField(PointStruct, TEXT("X"))))
+		{
+			Point.X = X->GetPropertyValue_InContainer(PointData);
+		}
+		if (const FIntProperty* Y = CastField<FIntProperty>(FindResearchField(PointStruct, TEXT("Y"))))
+		{
+			Point.Y = Y->GetPropertyValue_InContainer(PointData);
+		}
+		return Point;
+	}
+
+	FString DescribeGridPoints(const FArrayProperty* ArrayProp, const void* Container)
+	{
+		const FStructProperty* Inner = ArrayProp ? CastField<FStructProperty>(ArrayProp->Inner) : nullptr;
+		if (!Inner)
+		{
+			return TEXT("?");
+		}
+		FScriptArrayHelper Helper(ArrayProp, ArrayProp->ContainerPtrToValuePtr<void>(const_cast<void*>(Container)));
+		FString Text;
+		for (int32 Index = 0; Index < Helper.Num(); ++Index)
+		{
+			const FIntPoint Point = ReadGridPoint(Inner->Struct, Helper.GetRawPtr(Index));
+			Text += FString::Printf(TEXT("%s(%d,%d)"), Index ? TEXT(" ") : TEXT(""), Point.X, Point.Y);
+		}
+		return Text;
+	}
+
+	/** Debug: logs a vanilla MAM tree's nodes and roads, to copy how the game lays out its connecting lines. */
+	void DumpVanillaResearchTree(const TCHAR* ClassPath)
+	{
+		UClass* TreeClass = LoadClass<UFGResearchTree>(nullptr, ClassPath);
+		if (!TreeClass)
+		{
+			UE_LOG(LogFicsitPowerArmor, Warning, TEXT("Tree dump: %s not found"), ClassPath);
+			return;
+		}
+		for (UFGResearchTreeNode* Node : UFGResearchTree::GetNodes(TreeClass))
+		{
+			const FStructProperty* DataProp = Node ? CastField<FStructProperty>(Node->GetClass()->FindPropertyByName(TEXT("mNodeDataStruct"))) : nullptr;
+			if (!DataProp)
+			{
+				continue;
+			}
+			const UScriptStruct* DataStruct = DataProp->Struct;
+			const void* Data = DataProp->ContainerPtrToValuePtr<void>(Node);
+			const FClassProperty* SchematicProp = CastField<FClassProperty>(FindResearchField(DataStruct, TEXT("Schematic")));
+			const FStructProperty* CoordinatesProp = CastField<FStructProperty>(FindResearchField(DataStruct, TEXT("Coordinates")));
+			const FArrayProperty* ParentsProp = CastField<FArrayProperty>(FindResearchField(DataStruct, TEXT("Parents")));
+			const FMapProperty* RoadsProp = CastField<FMapProperty>(FindResearchField(DataStruct, TEXT("ChildrenAndRoads")));
+			const UObject* Schematic = SchematicProp ? SchematicProp->GetObjectPropertyValue_InContainer(Data) : nullptr;
+			const FIntPoint At = CoordinatesProp ? ReadGridPoint(CoordinatesProp->Struct, CoordinatesProp->ContainerPtrToValuePtr<void>(Data)) : FIntPoint();
+			UE_LOG(LogFicsitPowerArmor, Log, TEXT("Tree dump: node (%d,%d) %s, parents [%s]"), At.X, At.Y,
+				Schematic ? *Schematic->GetName() : TEXT("none"), *DescribeGridPoints(ParentsProp, Data));
+			const FStructProperty* KeyProp = RoadsProp ? CastField<FStructProperty>(RoadsProp->KeyProp) : nullptr;
+			const FStructProperty* RoadProp = RoadsProp ? CastField<FStructProperty>(RoadsProp->ValueProp) : nullptr;
+			if (!KeyProp || !RoadProp)
+			{
+				continue;
+			}
+			const FArrayProperty* PointsProp = CastField<FArrayProperty>(FindResearchField(RoadProp->Struct, TEXT("Points")));
+			FScriptMapHelper Map(const_cast<FMapProperty*>(RoadsProp), RoadsProp->ContainerPtrToValuePtr<void>(const_cast<void*>(Data)));
+			for (int32 Index = 0; Index < Map.GetMaxIndex(); ++Index)
+			{
+				if (!Map.IsValidIndex(Index))
+				{
+					continue;
+				}
+				const FIntPoint Child = ReadGridPoint(KeyProp->Struct, Map.GetKeyPtr(Index));
+				UE_LOG(LogFicsitPowerArmor, Log, TEXT("Tree dump:   road to (%d,%d): points [%s]"), Child.X, Child.Y,
+					*DescribeGridPoints(PointsProp, Map.GetValuePtr(Index)));
+			}
+		}
 	}
 
 	void KeepResearchObjectAlive(UObject* Object)
@@ -708,6 +788,12 @@ void UFPAResearchTreeBase::BuildNodes(UClass* NodeClass, TSubclassOf<UFGSchemati
 		KeepResearchObjectAlive(Dependency);
 		Dependency->SetSchematics({ UnlockedBy });
 		mUnlockDependencies.Add(Dependency);
+	}
+
+	if (Category == EFPAResearchTree::Power)
+	{
+		DumpVanillaResearchTree(TEXT("/Game/FactoryGame/Schematics/Research/BPD_ResearchTree_Sulfur.BPD_ResearchTree_Sulfur_C"));
+		DumpVanillaResearchTree(TEXT("/Game/FactoryGame/Schematics/Research/BPD_ResearchTree_Caterium.BPD_ResearchTree_Caterium_C"));
 	}
 
 	mNodes.Reset();
