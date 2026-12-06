@@ -172,6 +172,9 @@ public:
 	/** Whether a powered suit is adding speed to this movement component right now (cheap check for the hook). */
 	static bool HasSpeedBonus(const class UFGCharacterMovementComponent* Movement) { return SpeedBonuses.Contains(Movement); }
 
+	/** Jetpack Thrusters: the air-control multiplier for this movement component right now (1 unless its Jetpack is thrusting). */
+	static float GetJetpackAirFactor(const class UFGCharacterMovementComponent* Movement);
+
 	/** Opens or closes the module screen on this machine (wearer only). */
 	void ToggleModuleScreen();
 
@@ -274,6 +277,8 @@ private:
 	{
 		float Sprint = 0.f;
 		float Walk = 0.f;
+		/** Jetpack Thrusters: sideways speed and air control while the Jetpack thrusts are multiplied by this. */
+		float JetpackFactor = 1.f;
 	};
 	static TMap<const class UFGCharacterMovementComponent*, FSpeedAdd> SpeedBonuses;
 

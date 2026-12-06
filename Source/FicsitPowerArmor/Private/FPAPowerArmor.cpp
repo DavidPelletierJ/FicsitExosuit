@@ -422,6 +422,11 @@ float AFPAPowerArmor::GetBladeRunnersFactor(const UFGCharacterMovementComponent*
 float AFPAPowerArmor::GetMaxSpeedBonus(const UFGCharacterMovementComponent* Movement, float GameSpeed)
 {
 	const FSpeedAdd* Add = SpeedBonuses.Find(Movement);
+	if (Add && Movement->MovementMode == MOVE_Falling)
+	{
+		// Jetpack Thrusters: sideways top speed while thrusting grows with the thrust.
+		return GameSpeed * (GetJetpackAirFactor(Movement) - 1.f);
+	}
 	if (!Add || Movement->MovementMode != MOVE_Walking || Movement->IsCrouching())
 	{
 		return 0.f;
@@ -462,6 +467,7 @@ void AFPAPowerArmor::ApplyMovementBonuses(bool bActive, const FFPASuitStats& Sta
 	{
 		Speed.Sprint = Stats.SprintSpeedAdd;
 		Speed.Walk = Stats.WalkSpeedAdd;
+		Speed.JetpackFactor = 1.f + FMath::Max(Stats.JetpackThrustBonus, 0.f);
 	}
 	const FSpeedAdd* Old = SpeedBonuses.Find(Movement);
 	const FSpeedAdd Before = Old ? *Old : FSpeedAdd();
@@ -1098,8 +1104,34 @@ bool AFPAPowerArmor::GetJetpackBoost(const AFGJetPack* Jetpack, FFPASuitStats& O
 	return OutStats.JetpackThrustBonus > 0.f;
 }
 
+float AFPAPowerArmor::GetJetpackAirFactor(const UFGCharacterMovementComponent* Movement)
+{
+	const FSpeedAdd* Add = SpeedBonuses.Find(Movement);
+	if (!Add || Add->JetpackFactor <= 1.f)
+	{
+		return 1.f;
+	}
+	const AFGCharacterPlayer* Wearer = Cast<AFGCharacterPlayer>(Movement->GetCharacterOwner());
+	const AFGJetPack* Jetpack = Wearer ? Cast<AFGJetPack>(Wearer->GetEquipmentInSlot(EEquipmentSlot::ES_BACK)) : nullptr;
+	return Jetpack && Jetpack->IsThrusting() ? Add->JetpackFactor : 1.f;
+}
+
 void AFPAPowerArmor::InstallJetpackHooks()
 {
+	// Sideways steering: the jetpack boosts air control while it thrusts; the Thrusters multiply that boost. (Sideways
+	// top speed is raised in GetMaxSpeedBonus.)
+	SUBSCRIBE_METHOD(AFGJetPack::BoostAirControl,
+		[](auto& Scope, const AFGJetPack* Jetpack, float DeltaTime, float TickAirControl, const FVector& FallAcceleration)
+		{
+			FFPASuitStats Stats;
+			if (!Jetpack->IsThrusting() || !GetJetpackBoost(Jetpack, Stats))
+			{
+				return;
+			}
+			const float AirControl = Scope(Jetpack, DeltaTime, TickAirControl, FallAcceleration);
+			Scope.Override(AirControl * (1.f + Stats.JetpackThrustBonus));
+		});
+
 	// Thrust: the jetpack's fuel parameters are shared by every jetpack burning that fuel, so they are only raised for
 	// the length of this one call (game thread), then put back. The climb-speed cap goes up with the thrust, or more
 	// thrust would only reach the same top speed sooner.

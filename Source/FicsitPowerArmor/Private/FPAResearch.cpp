@@ -454,13 +454,13 @@ namespace
 				{4, 4}, {TEXT("FPAResearch_Radiation4")}, I::Iodine, Fx(&E::RadiationEfficiency, 1.f) },
 
 			// Jetpack Thrusters Module (FICSIT Jetpack tree): thrust down the root's column, fuel and refill beside it
-			{ T::Jetpack, TEXT("FPAResearch_JetThrust2"), LOCTEXT("RJetThrust2", "Jetpack Thrusters Mk.2"), LOCTEXT("RJetThrust2F", "Hotter burners fed by the suit. With Jetpack Thrusters your Jetpack pushes 2x as hard."),
+			{ T::Jetpack, TEXT("FPAResearch_JetThrust2"), LOCTEXT("RJetThrust2", "Jetpack Thrusters Mk.2"), LOCTEXT("RJetThrust2F", "Hotter burners fed by the suit. With Jetpack Thrusters your Jetpack pushes 2x as hard, up and sideways."),
 				{3, 0}, {}, I::Motor, Fx(&E::JetpackThrust, 0.5f) },
-			{ T::Jetpack, TEXT("FPAResearch_JetThrust3"), LOCTEXT("RJetThrust3", "Jetpack Thrusters Mk.3"), LOCTEXT("RJetThrust3F", "Motor-driven fuel pumps. With Jetpack Thrusters your Jetpack pushes 2.5x as hard."),
+			{ T::Jetpack, TEXT("FPAResearch_JetThrust3"), LOCTEXT("RJetThrust3", "Jetpack Thrusters Mk.3"), LOCTEXT("RJetThrust3F", "Motor-driven fuel pumps. With Jetpack Thrusters your Jetpack pushes 2.5x as hard, up and sideways."),
 				{2, 1}, {TEXT("FPAResearch_JetThrust2")}, I::Motor, Fx(&E::JetpackThrust, 0.5f) },
-			{ T::Jetpack, TEXT("FPAResearch_JetThrust4"), LOCTEXT("RJetThrust4", "Jetpack Thrusters Mk.4"), LOCTEXT("RJetThrust4F", "Twin-stage nozzles. With Jetpack Thrusters your Jetpack pushes 3x as hard."),
+			{ T::Jetpack, TEXT("FPAResearch_JetThrust4"), LOCTEXT("RJetThrust4", "Jetpack Thrusters Mk.4"), LOCTEXT("RJetThrust4F", "Twin-stage nozzles. With Jetpack Thrusters your Jetpack pushes 3x as hard, up and sideways."),
 				{2, 2}, {TEXT("FPAResearch_JetThrust3")}, I::Motor, Fx(&E::JetpackThrust, 0.5f) },
-			{ T::Jetpack, TEXT("FPAResearch_JetThrust5"), LOCTEXT("RJetThrust5", "Jetpack Thrusters Mk.5"), LOCTEXT("RJetThrust5F", "Turbo-fed afterburners. With Jetpack Thrusters your Jetpack pushes 3.5x as hard."),
+			{ T::Jetpack, TEXT("FPAResearch_JetThrust5"), LOCTEXT("RJetThrust5", "Jetpack Thrusters Mk.5"), LOCTEXT("RJetThrust5F", "Turbo-fed afterburners. With Jetpack Thrusters your Jetpack pushes 3.5x as hard, up and sideways."),
 				{2, 3}, {TEXT("FPAResearch_JetThrust4")}, I::Motor, Fx(&E::JetpackThrust, 0.5f) },
 			{ T::Jetpack, TEXT("FPAResearch_JetFuel2"), LOCTEXT("RJetFuel2", "Jetpack Fuel Injectors Mk.2"), LOCTEXT("RJetFuel2F", "Finer injectors. With Jetpack Thrusters your Jetpack burns half the fuel."),
 				{4, 1}, {TEXT("FPAResearch_JetThrust2")}, I::Biofuel, Fx(&E::JetpackFuelEfficiency, 1.f) },
@@ -627,7 +627,7 @@ FText FFPAResearchEffect::Describe() const
 	Line(JumpHeight > 0.f, FText::Format(LOCTEXT("EJump", "Jump Boosters: +{0}% of a normal jump's height {1}"), Percent(JumpHeight), NeedsModule));
 	Line(ZiplineSpeed > 0.f, FText::Format(LOCTEXT("EZipline", "Zipline Accelerator: +{0}% of normal zipline speed {1}"), Percent(ZiplineSpeed), NeedsModule));
 	Line(FallEfficiency > 0.f, LOCTEXT("EFall", "Fall Dampeners: one more step of efficiency (Mk.2 = 1/2 the energy, Mk.3 = 1/3, Mk.4 = 1/4, Mk.5 = 1/5)"));
-	Line(JetpackThrust > 0.f, FText::Format(LOCTEXT("EJetThrust", "Jetpack Thrusters: +{0}% of the Jetpack's normal thrust {1}"), Percent(JetpackThrust), NeedsModule));
+	Line(JetpackThrust > 0.f, FText::Format(LOCTEXT("EJetThrust", "Jetpack Thrusters: +{0}% of the Jetpack's normal thrust, climb and sideways speed {1}"), Percent(JetpackThrust), NeedsModule));
 	Line(JetpackFuelEfficiency > 0.f, LOCTEXT("EJetFuel", "Jetpack Thrusters: one more step of fuel efficiency (Mk.2 = 1/2 the fuel, Mk.3 = 1/3, Mk.4 = 1/4, Mk.5 = 1/5)"));
 	Line(JetpackRefill > 0.f, LOCTEXT("EJetRefill", "Jetpack Thrusters: the tank refills faster (Mk.2 = 2x, Mk.3 = 3x, Mk.4 = 4x, Mk.5 = 5x)"));
 	Line(ArmorPerPlate > 0.f, FText::Format(LOCTEXT("EArmor", "Each Armor Plating Module blocks {0}% more damage"), Percent(ArmorPerPlate)));
@@ -824,7 +824,7 @@ void UFPAResearchTreeBase::SetCategory(EFPAResearchTree InCategory)
 		break;
 	case EFPAResearchTree::Jetpack:
 		Name = LOCTEXT("TreeJetpack", "FICSIT Jetpack");
-		About = LOCTEXT("TreeJetpackDesc", "The Jetpack Thrusters Module: thrust, fuel use and refill speed for a Jetpack worn with the suit.");
+		About = LOCTEXT("TreeJetpackDesc", "The Jetpack Thrusters Module: thrust (up and sideways), fuel use and refill speed for a Jetpack worn with the suit.");
 		break;
 	}
 	mPreUnlockDisplayName = Name;

@@ -306,7 +306,7 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 	}
 	if (JetThrust > 0.f)
 	{
-		Lines.Add(FText::Format(LOCTEXT("StatJetThrust", "Your Jetpack pushes {0}x as hard and climbs {0}x as fast"), Number(1.f + JetThrust)));
+		Lines.Add(FText::Format(LOCTEXT("StatJetThrust", "Your Jetpack pushes {0}x as hard: it climbs, steers and flies sideways {0}x as fast"), Number(1.f + JetThrust)));
 		// Fuel and refill only change with FICSIT Jetpack research.
 		if (R.JetpackFuelEfficiency > 0.f)
 		{
