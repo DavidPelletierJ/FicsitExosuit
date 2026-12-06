@@ -618,7 +618,7 @@ void UFPASchematic_PowerArmor::SetDependencies(const TArray<UFGAvailabilityDepen
 UFPASchematic_PowerArmorMk2::UFPASchematic_PowerArmorMk2()
 {
 	mDisplayName = LOCTEXT("SchematicMk2Name", "FICSIT Power Armor Mk.2");
-	mDescription = LOCTEXT("SchematicMk2Desc", "Opens up the rest of the Power Armor's frame: +8 module slots. Upgrades the suit you already have.");
+	mDescription = LOCTEXT("SchematicMk2Desc", "Opens up the rest of the Power Armor's frame: +9 module slots. Upgrades the suit you already have.");
 	mTechTier = 5;
 	mTimeToComplete = 240.f;
 }
@@ -867,8 +867,8 @@ void FFPAContent::InitializeDefaults()
 			}
 		};
 		UTexture2D* Icon = FFPAIcons::Get(FFPAIcons::SuitMk2);
-		SetInfo(TEXT("mUnlockName"), LOCTEXT("Mk2UnlockName", "Power Armor: +8 module slots"));
-		SetInfo(TEXT("mUnlockDescription"), LOCTEXT("Mk2UnlockDesc", "Your FICSIT Power Armor gets 8 more module slots: enough for one of every module, with Module Racks adding more."));
+		SetInfo(TEXT("mUnlockName"), LOCTEXT("Mk2UnlockName", "Power Armor: +9 module slots"));
+		SetInfo(TEXT("mUnlockDescription"), LOCTEXT("Mk2UnlockDesc", "Your FICSIT Power Armor gets 9 more module slots: enough for one of every module, with Module Racks adding more."));
 		SetInfo(TEXT("mUnlockIconBig"), TObjectPtr<UTexture2D>(Icon));
 		SetInfo(TEXT("mUnlockIconSmall"), TObjectPtr<UTexture2D>(Icon));
 		Mk2->SetUnlocks({ Info });

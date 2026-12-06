@@ -440,5 +440,5 @@ struct FFPAContent
 	static constexpr float RepairReserve = 0.25f;
 
 	/** Module slots the Tier 5 milestone adds (4 base + 8 = one of each of the 12 modules). */
-	static constexpr int32 Mk2ExtraSlots = 8;
+	static constexpr int32 Mk2ExtraSlots = 9;
 };
