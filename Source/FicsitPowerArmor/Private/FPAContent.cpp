@@ -169,86 +169,151 @@ FText UFPAModuleDescriptor::GetStatsText(TSubclassOf<UFPAModuleDescriptor> Modul
 	return GetStatsTextFor(Module ? Module->GetDefaultObject<UFPAModuleDescriptor>() : nullptr);
 }
 
-FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults)
+int32 UFPAModuleDescriptor::GetMkLevel(const UFPAModuleDescriptor* Defaults, const FFPAResearchEffect& Research)
+{
+	if (!Defaults)
+	{
+		return 1;
+	}
+	// Each MAM Mk adds the module's own strength again (or divides its energy use by one more), so the level is 1 + the
+	// research bonus measured in Mk.1 modules.
+	float Extra = 0.f;
+	auto Share = [](float Added, float Base) { return Base > 0.f ? Added / Base : 0.f; };
+	if (Defaults->CapacityBonus > 0.f) Extra = FMath::Max(Extra, Research.BatteryBoost);
+	if (Defaults->RechargeBonus > 0.f) Extra = FMath::Max(Extra, Research.CapacitorBoost);
+	if (Defaults->GeneratorRate > 0.f) Extra = FMath::Max(Extra, Research.GeneratorRateBoost);
+	if (Defaults->SprintSpeedAdd > 0.f) Extra = FMath::Max(Extra, Share(Research.SprintSpeed, Defaults->SprintSpeedAdd));
+	if (Defaults->JumpHeightBonus > 0.f) Extra = FMath::Max(Extra, Share(Research.JumpHeight, Defaults->JumpHeightBonus));
+	if (Defaults->ZiplineSpeedBonus > 0.f) Extra = FMath::Max(Extra, Share(Research.ZiplineSpeed, Defaults->ZiplineSpeedBonus));
+	if (Defaults->bPreventsFallDamage) Extra = FMath::Max(Extra, Research.FallEfficiency);
+	if (Defaults->DamageReduction > 0.f) Extra = FMath::Max(Extra, Share(Research.ArmorPerPlate, Defaults->DamageReduction));
+	if (Defaults->bBlocksGas) Extra = FMath::Max(Extra, Research.GasEfficiency);
+	if (Defaults->bBlocksRadiation) Extra = FMath::Max(Extra, Research.RadiationEfficiency);
+	if (Defaults->ShieldEnergyPerDamage > 0.f) Extra = FMath::Max(Extra, Research.ShieldEfficiency);
+	if (Defaults->RepairRate > 0.f) Extra = FMath::Max(Extra, Research.RepairRateBoost);
+	return FMath::Clamp(1 + FMath::RoundToInt(Extra), 1, 5);
+}
+
+FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults, const FFPAResearchEffect* InResearch)
 {
 	if (!Defaults)
 	{
 		return FText::GetEmpty();
 	}
+
+	// The module's numbers with MAM research applied the same way the suit applies it (FFPASuitStats). Without research
+	// (item descriptions) these are the plain Mk.1 numbers.
+	const FFPAResearchEffect NoResearch;
+	const FFPAResearchEffect& R = InResearch ? *InResearch : NoResearch;
+	const float General = 1.f - FMath::Clamp(R.EnergyCostReduction, 0.f, 0.9f);
+	auto Efficient = [](float Efficiency) { return 1.f / (1.f + FMath::Max(Efficiency, 0.f)); };
+	auto Upgraded = [](float Base, float Added) { return Base > 0.f ? Base + Added : Base; };
+
+	const float Capacity = Defaults->CapacityBonus * (1.f + R.BatteryBoost);
+	const float Recharge = Defaults->RechargeBonus * (1.f + R.CapacitorBoost);
+	const float PassiveDrain = Defaults->PassiveDrain * General;
+	const float GeneratorRate = Defaults->GeneratorRate * (1.f + R.GeneratorRateBoost);
+	const float GeneratorShare = FFPAContent::GeneratorEfficiency + R.GeneratorEfficiency;
+	const float SprintAdd = Upgraded(Defaults->SprintSpeedAdd, R.SprintSpeed);
+	const float WalkAdd = Upgraded(Defaults->WalkSpeedAdd, R.WalkSpeed);
+	const float SprintDrain = Defaults->DrainWhileSprinting * General;
+	const float JumpBonus = Upgraded(Defaults->JumpHeightBonus, R.JumpHeight);
+	const float JumpCost = Defaults->EnergyPerJump * General;
+	const float ZiplineBonus = Upgraded(Defaults->ZiplineSpeedBonus, R.ZiplineSpeed);
+	const float ZiplineDrain = Defaults->DrainWhileZiplining * General;
+	const float FallCost = Defaults->EnergyPerFallMeter * General * Efficient(R.FallEfficiency);
+	const float Armor = Upgraded(Defaults->DamageReduction, R.ArmorPerPlate);
+	const float ArmorCap = FFPAContent::MaxDamageReduction + R.ArmorCap;
+	const float GasDrain = Defaults->HazardDrain * General * Efficient(R.GasEfficiency);
+	const float RadiationDrain = Defaults->HazardDrain * General * Efficient(R.RadiationEfficiency);
+	const float ShieldCost = Defaults->ShieldEnergyPerDamage * General * Efficient(R.ShieldEfficiency);
+	const float RepairRate = Defaults->RepairRate * (1.f + R.RepairRateBoost);
+	const float RepairCost = Defaults->EnergyPerHealthRepaired * General;
+
+	auto Number = [](float Value, int32 Decimals = 2)
+	{
+		FNumberFormattingOptions Options;
+		Options.MinimumFractionalDigits = 0;
+		Options.MaximumFractionalDigits = Decimals;
+		return FText::AsNumber(Value, &Options);
+	};
+
 	TArray<FText> Lines;
-	if (Defaults->CapacityBonus != 0.f)
+	if (Capacity != 0.f)
 	{
-		Lines.Add(FText::Format(LOCTEXT("StatCapacity", "{0} MJ capacity"), FormatSigned(Defaults->CapacityBonus, 0)));
+		Lines.Add(FText::Format(LOCTEXT("StatCapacity", "{0} MJ capacity"), FormatSigned(Capacity, 0)));
 	}
-	if (Defaults->RechargeBonus != 0.f)
+	if (Recharge != 0.f)
 	{
-		Lines.Add(FText::Format(LOCTEXT("StatRecharge", "{0} MJ/s recharge"), FormatSigned(Defaults->RechargeBonus, 2)));
+		Lines.Add(FText::Format(LOCTEXT("StatRecharge", "{0} MJ/s recharge"), FormatSigned(Recharge, 2)));
 	}
-	if (Defaults->PassiveDrain != 0.f)
+	if (PassiveDrain != 0.f)
 	{
-		Lines.Add(FText::Format(LOCTEXT("StatDrain", "Uses {0} MJ/s"), FText::AsNumber(Defaults->PassiveDrain)));
+		Lines.Add(FText::Format(LOCTEXT("StatDrain", "Uses {0} MJ/s"), Number(PassiveDrain)));
 	}
-	if (Defaults->GeneratorRate > 0.f)
+	if (GeneratorRate > 0.f)
 	{
 		Lines.Add(FText::Format(LOCTEXT("StatGenerator", "Charges up to {0} MJ/s by burning fuel from your inventory\n({1}% of their energy; pick the fuels, from Leaves to Ionized Fuel, in the module screen)"),
-			FText::AsNumber(Defaults->GeneratorRate), FText::AsNumber(FMath::RoundToInt(FFPAContent::GeneratorEfficiency * 100.f))));
+			Number(GeneratorRate, 1), FText::AsNumber(FMath::RoundToInt(GeneratorShare * 100.f))));
 	}
 	auto MetersPerSecond = [](float CmPerSecond) { return FText::AsNumber(FMath::RoundToInt(CmPerSecond / 10.f) / 10.f); };
-	if (Defaults->SprintSpeedAdd != 0.f)
+	if (SprintAdd != 0.f)
 	{
-		Lines.Add(FText::Format(LOCTEXT("StatSprint", "+{0} m/s sprint speed (a normal {1} m/s sprint becomes {2} m/s)"), MetersPerSecond(Defaults->SprintSpeedAdd),
-			MetersPerSecond(FFPAContent::BaseSprintSpeed), MetersPerSecond(FFPAContent::BaseSprintSpeed + Defaults->SprintSpeedAdd)));
+		Lines.Add(FText::Format(LOCTEXT("StatSprint", "+{0} m/s sprint speed (a normal {1} m/s sprint becomes {2} m/s)"), MetersPerSecond(SprintAdd),
+			MetersPerSecond(FFPAContent::BaseSprintSpeed), MetersPerSecond(FFPAContent::BaseSprintSpeed + SprintAdd)));
 	}
-	if (Defaults->WalkSpeedAdd != 0.f)
+	if (WalkAdd != 0.f)
 	{
-		Lines.Add(FText::Format(LOCTEXT("StatWalk", "+{0} m/s walking speed (a normal {1} m/s walk becomes {2} m/s)"), MetersPerSecond(Defaults->WalkSpeedAdd),
-			MetersPerSecond(FFPAContent::BaseWalkSpeed), MetersPerSecond(FFPAContent::BaseWalkSpeed + Defaults->WalkSpeedAdd)));
+		Lines.Add(FText::Format(LOCTEXT("StatWalk", "+{0} m/s walking speed (a normal {1} m/s walk becomes {2} m/s)"), MetersPerSecond(WalkAdd),
+			MetersPerSecond(FFPAContent::BaseWalkSpeed), MetersPerSecond(FFPAContent::BaseWalkSpeed + WalkAdd)));
 	}
-	if (Defaults->DrainWhileSprinting > 0.f)
+	if (SprintDrain > 0.f)
 	{
-		Lines.Add(FText::Format(LOCTEXT("StatSprintDrain", "Uses {0} MJ/s while sprinting"), FText::AsNumber(Defaults->DrainWhileSprinting)));
+		Lines.Add(FText::Format(LOCTEXT("StatSprintDrain", "Uses {0} MJ/s while sprinting"), Number(SprintDrain)));
 	}
-	if (Defaults->JumpHeightBonus != 0.f)
+	if (JumpBonus != 0.f)
 	{
-		Lines.Add(FText::Format(LOCTEXT("StatJump", "Jumps {0}x as high"), FText::AsNumber(1.f + Defaults->JumpHeightBonus)));
+		Lines.Add(FText::Format(LOCTEXT("StatJump", "Jumps {0}x as high"), Number(1.f + JumpBonus)));
 	}
-	if (Defaults->EnergyPerJump > 0.f)
+	if (JumpCost > 0.f)
 	{
-		Lines.Add(FText::Format(LOCTEXT("StatJumpCost", "Uses {0} MJ per jump"), FText::AsNumber(Defaults->EnergyPerJump)));
+		Lines.Add(FText::Format(LOCTEXT("StatJumpCost", "Uses {0} MJ per jump"), Number(JumpCost)));
 	}
-	if (Defaults->ZiplineSpeedBonus != 0.f)
+	if (ZiplineBonus != 0.f)
 	{
-		Lines.Add(FText::Format(LOCTEXT("StatZipline", "{0}x zipline speed"), FText::AsNumber(1.f + Defaults->ZiplineSpeedBonus)));
+		Lines.Add(FText::Format(LOCTEXT("StatZipline", "{0}x zipline speed"), Number(1.f + ZiplineBonus)));
 	}
-	if (Defaults->DrainWhileZiplining > 0.f)
+	if (ZiplineDrain > 0.f)
 	{
-		Lines.Add(FText::Format(LOCTEXT("StatZiplineDrain", "Uses {0} MJ/s on a zipline"), FText::AsNumber(Defaults->DrainWhileZiplining)));
+		Lines.Add(FText::Format(LOCTEXT("StatZiplineDrain", "Uses {0} MJ/s on a zipline"), Number(ZiplineDrain)));
 	}
 	if (Defaults->bPreventsFallDamage)
 	{
-		Lines.Add(FText::Format(LOCTEXT("StatFall", "Blocks fall damage (uses {0} MJ per meter fallen)"), FText::AsNumber(Defaults->EnergyPerFallMeter)));
+		Lines.Add(FText::Format(LOCTEXT("StatFall", "Blocks fall damage (uses {0} MJ per meter fallen)"), Number(FallCost)));
 	}
-	if (Defaults->DamageReduction != 0.f)
+	if (Armor != 0.f)
 	{
 		Lines.Add(FText::Format(LOCTEXT("StatArmor", "{0}% damage from attacks and hits (no energy needed; plates stack up to {1}%)"),
-			FormatSigned(-Defaults->DamageReduction * 100.f, 0), FText::AsNumber(FMath::RoundToInt(FFPAContent::MaxDamageReduction * 100.f))));
+			FormatSigned(-Armor * 100.f, 0), FText::AsNumber(FMath::RoundToInt(ArmorCap * 100.f))));
 	}
 	if (Defaults->bBlocksGas)
 	{
-		Lines.Add(FText::Format(LOCTEXT("StatGas", "Blocks poison gas damage (uses {0}-{1} MJ/s while in gas)"), FText::AsNumber(Defaults->HazardDrain), FText::AsNumber(Defaults->HazardDrain * FFPAContent::HeavyExposureFactor)));
+		Lines.Add(FText::Format(LOCTEXT("StatGas", "Blocks poison gas damage (uses {0}-{1} MJ/s while in gas)"),
+			Number(GasDrain), Number(GasDrain * FFPAContent::HeavyExposureFactor)));
 	}
 	if (Defaults->bBlocksRadiation)
 	{
-		Lines.Add(FText::Format(LOCTEXT("StatRadiation", "Blocks radiation damage (uses {0}-{1} MJ/s while exposed)"), FText::AsNumber(Defaults->HazardDrain), FText::AsNumber(Defaults->HazardDrain * FFPAContent::HeavyExposureFactor)));
+		Lines.Add(FText::Format(LOCTEXT("StatRadiation", "Blocks radiation damage (uses {0}-{1} MJ/s while exposed)"),
+			Number(RadiationDrain), Number(RadiationDrain * FFPAContent::HeavyExposureFactor)));
 	}
-	if (Defaults->ShieldEnergyPerDamage > 0.f)
+	if (ShieldCost > 0.f)
 	{
-		Lines.Add(FText::Format(LOCTEXT("StatShield", "Absorbs damage from attacks and hits with suit energy ({0} MJ per point)"), FText::AsNumber(Defaults->ShieldEnergyPerDamage)));
+		Lines.Add(FText::Format(LOCTEXT("StatShield", "Absorbs damage from attacks and hits with suit energy ({0} MJ per point)"), Number(ShieldCost)));
 	}
-	if (Defaults->RepairRate > 0.f)
+	if (RepairRate > 0.f)
 	{
 		Lines.Add(FText::Format(LOCTEXT("StatRepair", "Heals {0} health per second after {1} s without taking damage ({2} MJ per point; only while the suit is above {3}% energy)"),
-			FText::AsNumber(Defaults->RepairRate), FText::AsNumber(FFPAContent::RepairDelay), FText::AsNumber(Defaults->EnergyPerHealthRepaired),
+			Number(RepairRate), FText::AsNumber(FFPAContent::RepairDelay), Number(RepairCost),
 			FText::AsNumber(FMath::RoundToInt(FFPAContent::RepairReserve * 100.f))));
 	}
 	if (Defaults->DrainWhileSprinting > 0.f || Defaults->EnergyPerJump > 0.f || Defaults->DrainWhileZiplining > 0.f || Defaults->bPreventsFallDamage
@@ -256,7 +321,16 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 	{
 		Lines.Add(LOCTEXT("StatNeedsPower", "Does nothing while the suit is out of energy"));
 	}
-	Lines.Add(LOCTEXT("StatUpgrades", "Mk.2 to Mk.5 upgrades in the MAM (FICSIT Power, Movement, Protection and Hazard Shielding trees) each add this module's strength again"));
+	if (!InResearch)
+	{
+		Lines.Add(LOCTEXT("StatUpgrades", "Mk.2 to Mk.5 upgrades in the MAM (FICSIT Power, Movement, Protection and Hazard Shielding trees) each add this module's strength again"));
+	}
+	else
+	{
+		const int32 Mk = GetMkLevel(Defaults, R);
+		Lines.Add(Mk >= 5 ? LOCTEXT("StatMkMax", "Fully upgraded (Mk.5)")
+			: FText::Format(LOCTEXT("StatMkNext", "Numbers above are Mk.{0}, with your MAM research so far. Mk.{1} is next in the MAM."), FText::AsNumber(Mk), FText::AsNumber(Mk + 1)));
+	}
 	return FText::Join(FText::FromString(TEXT("\n")), Lines);
 }
 

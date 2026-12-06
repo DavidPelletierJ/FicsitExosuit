@@ -15,6 +15,8 @@
 #include "Components/Overlay.h"
 #include "Components/OverlaySlot.h"
 #include "Components/SizeBox.h"
+#include "Components/ScrollBox.h"
+#include "Blueprint/WidgetLayoutLibrary.h"
 #include "Components/TextBlock.h"
 #include "Components/UniformGridPanel.h"
 #include "Components/UniformGridSlot.h"
@@ -32,7 +34,9 @@ namespace
 	const FLinearColor MutedText(0.65f, 0.65f, 0.65f, 1.f);
 	const FLinearColor StatusYellow(1.f, 0.85f, 0.3f, 1.f);
 	constexpr float CellSize = 72.f;
-	constexpr int32 InventoryColumns = 6;
+	constexpr int32 InventoryColumns = 12;
+	constexpr int32 SlotColumns = 12;
+	constexpr int32 FuelColumns = 14;
 
 	void StyleText(UTextBlock* Text, int32 Size, const FLinearColor& Color)
 	{
@@ -92,8 +96,14 @@ void UFPAModuleScreen::BuildLayout()
 	PanelSlot->SetAlignment(FVector2D(0.5f, 0.5f));
 	PanelSlot->SetAutoSize(true);
 
+	// Never taller than the screen: past that the contents scroll (see FitToScreen).
+	HeightLimit = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass(), TEXT("HeightLimit"));
+	Panel->SetContent(HeightLimit);
+	UScrollBox* Scroll = WidgetTree->ConstructWidget<UScrollBox>(UScrollBox::StaticClass(), TEXT("Scroll"));
+	HeightLimit->SetContent(Scroll);
+
 	UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("Column"));
-	Panel->SetContent(Column);
+	Scroll->AddChild(Column);
 
 	auto AddText = [this, Column](const FName Name, const FText& Text, int32 Size, const FLinearColor& Color, float TopPadding)
 	{
@@ -187,8 +197,12 @@ UWidget* UFPAModuleScreen::MakeCell(UFPACellButton*& OutButton, TSubclassOf<UFPA
 			IconSlot->SetHorizontalAlignment(HAlign_Fill);
 			IconSlot->SetVerticalAlignment(VAlign_Fill);
 		}
-		OutButton->SetToolTipText(FText::Format(LOCTEXT("CellTooltip", "{0}\n{1}"),
-			UFGItemDescriptor::GetItemName(Module), UFPAModuleDescriptor::GetStatsText(Module)));
+		// The numbers at the Mk this world's MAM research has reached, so upgrades show up here.
+		const UFPAModuleDescriptor* Defaults = Module->GetDefaultObject<UFPAModuleDescriptor>();
+		const FFPAResearchEffect* Research = Suit.IsValid() ? &Suit->GetResearch() : nullptr;
+		const int32 Mk = Research ? UFPAModuleDescriptor::GetMkLevel(Defaults, *Research) : 1;
+		OutButton->SetToolTipText(FText::Format(LOCTEXT("CellTooltip", "{0}  (Mk.{1})\n{2}"),
+			UFGItemDescriptor::GetItemName(Module), FText::AsNumber(Mk), UFPAModuleDescriptor::GetStatsTextFor(Defaults, Research)));
 	}
 	else if (bEmptySlot)
 	{
@@ -279,6 +293,7 @@ void UFPAModuleScreen::Open(AFPAPowerArmor* InSuit, FKey InCloseKey)
 
 	AddToViewport(50);
 	SetIsFocusable(true);
+	FitToScreen();
 	Refresh(true);
 
 	if (APlayerController* PC = GetOwningPlayer())
@@ -332,6 +347,7 @@ FReply UFPAModuleScreen::NativeOnKeyDown(const FGeometry& InGeometry, const FKey
 void UFPAModuleScreen::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);
+	FitToScreen();
 	Refresh(false);
 }
 
@@ -369,6 +385,12 @@ FString UFPAModuleScreen::MakeSignature() const
 			}
 		}
 	}
+	// Research, so tooltips pick up a finished MAM upgrade.
+	const FFPAResearchEffect& R = SuitPtr->GetResearch();
+	Signature += FString::Printf(TEXT("|%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g"), R.EnergyCostReduction, R.BatteryBoost, R.CapacitorBoost,
+		R.GeneratorRateBoost, R.GeneratorEfficiency, R.SprintSpeed, R.WalkSpeed, R.JumpHeight, R.ZiplineSpeed, R.FallEfficiency,
+		R.ArmorPerPlate, R.ArmorCap, R.GasEfficiency, R.RadiationEfficiency, R.ShieldEfficiency, R.RepairRateBoost, R.BaseCapacity);
+
 	// Fuel Generator fuels: whether the row shows, each fuel's on/off state and how many are carried.
 	Signature += TEXT("|");
 	if (SuitPtr->GetStats().GeneratorRate > 0.f)
@@ -446,8 +468,8 @@ void UFPAModuleScreen::Refresh(bool bForce)
 		UFPACellButton* Button = nullptr;
 		UWidget* Cell = MakeCell(Button, Modules[Index], 0, true);
 		Button->Init(Index, Modules[Index], FFPAOnCellClicked::CreateUObject(this, &UFPAModuleScreen::OnSlotClicked));
-		// Rows of 8, so research that adds slots wraps instead of widening the screen.
-		SlotsBox->AddChildToUniformGrid(Cell, Index / 8, Index % 8);
+		// Rows of SlotColumns, so research that adds slots wraps instead of widening the screen.
+		SlotsBox->AddChildToUniformGrid(Cell, Index / SlotColumns, Index % SlotColumns);
 	}
 
 	// Module items in the wearer's inventory, one cell per type with its total count.
@@ -497,7 +519,7 @@ void UFPAModuleScreen::Refresh(bool bForce)
 				SuitPtr->IsFuelEnabled(Fuels[Index]), Stats.GeneratorEfficiency);
 			Button->Init(INDEX_NONE, nullptr, FFPAOnCellClicked::CreateUObject(this, &UFPAModuleScreen::OnFuelClicked));
 			Button->Fuel = Fuels[Index];
-			FuelGrid->AddChildToUniformGrid(Cell, Index / 7, Index % 7);
+			FuelGrid->AddChildToUniformGrid(Cell, Index / FuelColumns, Index % FuelColumns);
 		}
 	}
 }
@@ -544,6 +566,21 @@ void UFPAModuleScreen::OnInventoryClicked(UFPACellButton* Cell)
 	}
 	SetStatus(FText::GetEmpty());
 	SuitPtr->RequestInstallModule(Cell->Module);
+}
+
+void UFPAModuleScreen::FitToScreen()
+{
+	if (!HeightLimit)
+	{
+		return;
+	}
+	// The viewport in the same units as the widgets (after the game's UI scaling), less room for the panel's padding.
+	const float Scale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(this), 0.01f);
+	const float Height = UWidgetLayoutLibrary::GetViewportSize(this).Y / Scale;
+	if (Height > 1.f)
+	{
+		HeightLimit->SetMaxDesiredHeight(FMath::Max(Height - 100.f, 200.f));
+	}
 }
 
 void UFPAModuleScreen::SetStatus(const FText& Text)

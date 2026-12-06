@@ -110,7 +110,11 @@ public:
 
 	/** One line per stat, e.g. "+100 MJ capacity". */
 	static FText GetStatsText(TSubclassOf<UFPAModuleDescriptor> Module);
-	static FText GetStatsTextFor(const UFPAModuleDescriptor* Module);
+	/** With Research: the numbers at the Mk that research has reached (module screen). Without: the plain Mk.1 numbers. */
+	static FText GetStatsTextFor(const UFPAModuleDescriptor* Module, const struct FFPAResearchEffect* Research = nullptr);
+
+	/** The Mk (1-5) this module has reached with MAM research. */
+	static int32 GetMkLevel(const UFPAModuleDescriptor* Module, const struct FFPAResearchEffect& Research);
 
 protected:
 	/** Sets name and description; the description gets the stat lines appended. Call at the end of a subclass constructor. */

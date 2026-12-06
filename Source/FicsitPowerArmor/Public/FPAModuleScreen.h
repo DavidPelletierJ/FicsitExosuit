@@ -69,6 +69,9 @@ private:
 	class UWidget* MakeFuelCell(UFPACellButton*& OutButton, TSubclassOf<class UFGItemDescriptor> Fuel, int32 Count, bool bEnabled, float Efficiency);
 	void SetStatus(const FText& Text);
 
+	/** Caps the panel at the screen height; anything taller scrolls. */
+	void FitToScreen();
+
 	UFUNCTION()
 	void HandleCloseClicked();
 
@@ -93,6 +96,10 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<class UTextBlock> InventoryEmptyText;
+
+	/** Caps the panel's height (see FitToScreen). */
+	UPROPERTY(Transient)
+	TObjectPtr<class USizeBox> HeightLimit;
 
 	/** Fuel Generator fuels (shown only while a Fuel Generator is installed). */
 	UPROPERTY(Transient)
