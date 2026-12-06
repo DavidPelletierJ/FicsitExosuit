@@ -607,6 +607,9 @@ void UFPASchematic_PowerArmor::SetDependencies(const TArray<UFGAvailabilityDepen
 	{
 		mSchematicDependencies.Add(Dependency);
 	}
+	// Not shown or buyable in the HUB before its requirement is met (the Mk.2 milestone waits for the Tier 2 one).
+	mHiddenUntilDependenciesMet = Dependencies.Num() > 0;
+	mDependenciesBlocksSchematicAccess = Dependencies.Num() > 0;
 }
 
 UFPASchematic_PowerArmorMk2::UFPASchematic_PowerArmorMk2()

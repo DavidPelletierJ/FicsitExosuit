@@ -9,6 +9,7 @@
 #include "FGInventoryLibrary.h"
 #include "Patching/NativeHookManager.h"
 #include "FGRecipeManager.h"
+#include "FGSchematicManager.h"
 
 namespace
 {
@@ -75,6 +76,29 @@ void FFPAHooks::Install()
 
 	// Jetpack Thrusters (see AFPAPowerArmor::InstallJetpackHooks).
 	AFPAPowerArmor::InstallJetpackHooks();
+
+	// The HUB lights a tier tab while any of its milestones is unbought, even one still waiting for its requirement. Our
+	// Tier 5 Mk.2 milestone waits for the Tier 2 one, so it lit Tier 5 for players who had finished it: leave it out.
+	SUBSCRIBE_METHOD(AFGSchematicManager::GetTechTierState,
+		[](auto& Scope, const AFGSchematicManager* Manager, int32 Tier)
+		{
+			if (Scope(Manager, Tier) != ETechTierState::ETTS_Available)
+			{
+				return;
+			}
+			TArray<TSubclassOf<UFGSchematic>> Schematics;
+			Manager->GetHubSchematicsForTier(Tier, Schematics);
+			for (const TSubclassOf<UFGSchematic>& Schematic : Schematics)
+			{
+				const bool bWaiting = Schematic == UFPASchematic_PowerArmorMk2::StaticClass()
+					&& !UFGSchematic::AreSchematicDependenciesMet(Schematic, const_cast<AFGSchematicManager*>(Manager));
+				if (!bWaiting && !Manager->IsSchematicPurchased(Schematic))
+				{
+					return;  // something real left to buy
+				}
+			}
+			Scope.Override(ETechTierState::ETTS_FullyPurchased);
+		});
 
 	// Modules that wait for later game content unlock once the player has what they need (see FFPAContent::UnlockLateModules).
 	SUBSCRIBE_METHOD_AFTER(AFGRecipeManager::AddAvailableRecipe,
