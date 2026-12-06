@@ -660,7 +660,7 @@ TArray<FFPAResearchEffect> UFPAResearchSchematic::GetLineSteps(const TCHAR* Line
 	return Steps;
 }
 
-void UFPAResearchSchematic::Setup(UClass* InfoUnlockClass, UClass* RecipeUnlockClass)
+void UFPAResearchSchematic::Setup(UClass* InfoUnlockClass)
 {
 	const FResearchDef* Def = FindResearchDef(GetClass());
 	if (!Def)
@@ -730,14 +730,6 @@ void UFPAResearchSchematic::Setup(UClass* InfoUnlockClass, UClass* RecipeUnlockC
 		SetReflected(Info, TEXT("mUnlockIconBig"), TObjectPtr<UTexture2D>(Icon));
 		SetReflected(Info, TEXT("mUnlockIconSmall"), TObjectPtr<UTexture2D>(Icon));
 		mUnlocks.Add(Info);
-	}
-	const TSubclassOf<UFGRecipe> LineRecipe = LineKey ? FFPAContent::GetLineRecipe(LineKey) : nullptr;
-	if (RecipeUnlockClass && LineRecipe)
-	{
-		UFGUnlockRecipe* RecipeCard = NewObject<UFGUnlockRecipe>(this, RecipeUnlockClass);
-		KeepResearchObjectAlive(RecipeCard);
-		SetReflected(RecipeCard, TEXT("mRecipes"), TArray<TSubclassOf<UFGRecipe>>{ LineRecipe });
-		mUnlocks.Add(RecipeCard);
 	}
 
 	mSchematicDependencies.Reset();

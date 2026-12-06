@@ -788,11 +788,9 @@ void FFPAContent::InitializeDefaults()
 	// MAM research: speed upgrades for the suit, in their own tree that opens with the Power Armor milestone.
 	UClass* InfoOnlyUnlock = LoadClass<UFGUnlock>(nullptr, TEXT("/Game/FactoryGame/Unlocks/BP_UnlockInfoOnly.BP_UnlockInfoOnly_C"));
 	KeepAlive(InfoOnlyUnlock);
-	UClass* RecipeUnlock = LoadClass<UFGUnlockRecipe>(nullptr, UnlockRecipePath);
-	KeepAlive(RecipeUnlock);
 	for (const TSubclassOf<UFPAResearchSchematic>& Research : UFPAResearchSchematic::GetAll())
 	{
-		Research->GetDefaultObject<UFPAResearchSchematic>()->Setup(InfoOnlyUnlock, RecipeUnlock);
+		Research->GetDefaultObject<UFPAResearchSchematic>()->Setup(InfoOnlyUnlock);
 	}
 	// Item descriptions list each module's numbers at every Mk (needs the research table).
 	RefreshDescriptions();

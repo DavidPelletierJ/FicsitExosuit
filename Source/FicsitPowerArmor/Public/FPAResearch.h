@@ -86,7 +86,7 @@ public:
 	TArray<TSubclassOf<UFPAResearchSchematic>> Parents;
 
 	/** Fills in cost, icon, the reward cards and the dependency on the parent from the table. Called at startup. */
-	void Setup(UClass* InfoUnlockClass, UClass* RecipeUnlockClass);
+	void Setup(UClass* InfoUnlockClass);
 
 	/** Each research step of one upgrade line (FFPAContent line key), Mk.2 first. */
 	static TArray<FFPAResearchEffect> GetLineSteps(const TCHAR* LineKey);
