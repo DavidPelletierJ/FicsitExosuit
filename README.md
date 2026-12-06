@@ -99,3 +99,7 @@ The Fuel Generator's fuels can be turned on or off one by one in the module scre
 3. Build the editor once, then package the mod with Alpakit.
 
 The C++ code is in `Source/FicsitPowerArmor`. The mod uses SML native hooks, so its gameplay only works in the packaged game, not in the editor. `Config/AccessTransformers.ini` opens up the few game fields and functions it needs. The rebindable key assets in `Content/Input` are made by `Tools/make_input_assets.py`, and `Tools/retree.pl` lays out and checks the MAM trees.
+
+## License
+
+[MIT](LICENSE)
