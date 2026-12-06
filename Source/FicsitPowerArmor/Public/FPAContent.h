@@ -76,9 +76,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
 	bool bPreventsFallDamage = false;
 
-	/** MJ per landing whose damage was cancelled. */
+	/** MJ per point of fall damage cancelled. */
 	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
-	float EnergyPerFallBlocked = 0.f;
+	float EnergyPerFallDamage = 0.f;
 
 	/** Share of damage from attacks and other hits taken off, without using energy (0.2 = 20%). Stacks up to a cap. */
 	UPROPERTY(EditDefaultsOnly, Category = "Module|Protection")

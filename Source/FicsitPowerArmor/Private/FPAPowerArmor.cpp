@@ -111,8 +111,8 @@ FFPASuitStats AFPAPowerArmor::GetStats() const
 			Stats.ZiplineSpeedBonus = FMath::Max(Stats.ZiplineSpeedBonus, Defaults->ZiplineSpeedBonus);
 			Stats.DrainWhileZiplining = FMath::Max(Stats.DrainWhileZiplining, Defaults->DrainWhileZiplining);
 			Stats.bPreventsFallDamage |= Defaults->bPreventsFallDamage;
-			Stats.EnergyPerFallBlocked = Defaults->bPreventsFallDamage
-				? FMath::Max(Stats.EnergyPerFallBlocked, Defaults->EnergyPerFallBlocked) : Stats.EnergyPerFallBlocked;
+			Stats.EnergyPerFallDamage = Defaults->bPreventsFallDamage
+				? FMath::Max(Stats.EnergyPerFallDamage, Defaults->EnergyPerFallDamage) : Stats.EnergyPerFallDamage;
 			if (Defaults->DamageReduction > 0.f)
 			{
 				PlatingReduction += Defaults->DamageReduction + Research.ArmorPerPlate;
@@ -177,7 +177,7 @@ FFPASuitStats AFPAPowerArmor::GetStats() const
 	Stats.DrainWhileSprinting *= General;
 	Stats.EnergyPerJump *= General;
 	Stats.DrainWhileZiplining *= General;
-	Stats.EnergyPerFallBlocked *= General * Efficient(Research.FallEfficiency);
+	Stats.EnergyPerFallDamage *= General * Efficient(Research.FallEfficiency);
 	Stats.GasEnergyPerDamage *= General * Efficient(Research.GasEfficiency);
 	Stats.RadiationEnergyPerDamage *= General * Efficient(Research.RadiationEfficiency);
 	Stats.ShieldEnergyPerDamage *= General * Efficient(Research.ShieldEfficiency);
@@ -472,11 +472,13 @@ float AFPAPowerArmor::AdjustDamage_Implementation(const float DamageAmount, cons
 
 	if (Wearer && Wearer->GetFallDamageDamageType() && DamageType->IsA(Wearer->GetFallDamageDamageType()))
 	{
-		if (Stats.bPreventsFallDamage && bPowered && Energy >= Stats.EnergyPerFallBlocked)
+		// Paid per point of damage, so a big drop costs a big chunk of energy; whatever the suit can't pay gets through.
+		if (Stats.bPreventsFallDamage && bPowered)
 		{
-			Energy -= Stats.EnergyPerFallBlocked;
-			UE_LOG(LogFicsitPowerArmor, Log, TEXT("Fall Dampeners blocked %.0f fall damage"), Damage);
-			return 0.f;
+			const float Before = Energy;
+			Damage = AbsorbWithEnergy(Damage, Stats.EnergyPerFallDamage, Absorbed);
+			UE_LOG(LogFicsitPowerArmor, Log, TEXT("Fall Dampeners blocked %.0f fall damage for %.1f MJ (%.0f got through)"), Absorbed, Before - Energy, Damage);
+			return Damage;
 		}
 	}
 	else if (FFPAContent::GetGasDamageTypes().ContainsByPredicate([DamageType](const TSubclassOf<UDamageType>& Gas) { return DamageType->IsA(Gas); }))

@@ -210,7 +210,7 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 	}
 	if (Defaults->bPreventsFallDamage)
 	{
-		Lines.Add(FText::Format(LOCTEXT("StatFall", "No fall damage (uses {0} MJ per hard landing)"), FText::AsNumber(Defaults->EnergyPerFallBlocked)));
+		Lines.Add(FText::Format(LOCTEXT("StatFall", "Blocks fall damage (uses {0} MJ per point of damage blocked)"), FText::AsNumber(Defaults->EnergyPerFallDamage)));
 	}
 	if (Defaults->DamageReduction != 0.f)
 	{
@@ -293,7 +293,7 @@ UFPADesc_Module_ZiplineAccelerator::UFPADesc_Module_ZiplineAccelerator()
 UFPADesc_Module_FallDampeners::UFPADesc_Module_FallDampeners()
 {
 	bPreventsFallDamage = true;
-	EnergyPerFallBlocked = 1.f;     // boosted jumps make most landings hard ones, so keep this small
+	EnergyPerFallDamage = 0.25f;    // per point of fall damage: a lethal 100-point drop costs 25 MJ, a boosted-jump landing a few
 	SetNameAndDescription(LOCTEXT("FallDampenersName", "Fall Dampeners Module"),
 		LOCTEXT("FallDampenersFlavor", "Shock absorbers in the suit's legs soak up hard landings."));
 }

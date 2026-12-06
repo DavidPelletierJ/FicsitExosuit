@@ -52,7 +52,7 @@ struct FICSITPOWERARMOR_API FFPASuitStats
 	float ZiplineSpeedBonus = 0.f;
 	float DrainWhileZiplining = 0.f;
 	bool bPreventsFallDamage = false;
-	float EnergyPerFallBlocked = 0.f;
+	float EnergyPerFallDamage = 0.f;
 	float DamageReduction = 0.f;
 	bool bBlocksGas = false;
 	float GasEnergyPerDamage = 0.f;
