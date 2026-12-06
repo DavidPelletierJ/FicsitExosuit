@@ -1,0 +1,84 @@
+# FICSIT Exosuit
+
+A powered exosuit for the pioneer. It has its own energy cell, and it fills up with modules you craft: faster sprinting, higher jumps, a stronger Jetpack, armor, an energy shield, self-repair and gas and radiation protection. Five new MAM research trees upgrade every module from Mk.1 to Mk.5.
+
+## Getting started
+
+1. In the **HUB, Tier 2**, complete the **FICSIT Exosuit** milestone.
+2. Craft the **FICSIT Exosuit** and its modules at the **Equipment Workshop**.
+3. Wear it in the **Body slot**, where the Hazmat Suit normally goes.
+4. Press **K** to open the module screen. Click modules in your inventory to install them, and click installed ones to take them out.
+
+The suit starts with **4 module slots**, **100 MJ** of energy and a built-in charger giving **0.75 MJ/s**. The HUD shows its energy bar, your current speed and your top speed.
+
+Modules only work while the suit has energy. When it runs dry, they switch off until it charges up again.
+
+## Modules
+
+| Module | Mk.1 | Upgrades (Mk.2 → Mk.5) |
+|---|---|---|
+| **Battery Cell** | +100 MJ capacity | 200 → 500 MJ |
+| **Capacitor** | +0.75 MJ/s charging | up to 3.75 MJ/s |
+| **Fuel Generator** | Burns fuel from your inventory: 2 MJ/s, keeps 25% of the fuel's energy | up to 10 MJ/s and 45% |
+| **Sprint Servos** | Sprint 20 m/s, walk 10 m/s. Uses 2 MJ/s while sprinting | sprint up to 60 m/s, walk up to 30 m/s |
+| **Jump Boosters** | Jump 2x as high. 0.75 MJ per jump | up to 6x as high |
+| **Jetpack Thrusters** | Your Jetpack pushes 1.5x as hard: it climbs, steers and flies sideways faster. Uses 2 MJ/s while thrusting | up to 3.5x thrust, 1/5 the fuel, 5x faster refill |
+| **Fall Dampeners** | Blocks fall damage for 1 MJ per meter fallen | down to 1/5 the energy |
+| **Armor Plating** | Each plate blocks 20% of damage, up to 60% in total | one plate blocks 95% at Mk.5 |
+| **Energy Shield** | Soaks up hits with stored energy: 2.5 MJ per point of damage | down to 1/5 the energy |
+| **Auto-Repair** | Heals 1 health/s after 5 s without damage, while the suit is above 25% energy | up to 5 health/s |
+| **Gas Filter** | Blocks poison gas, so your Head slot is free of the Gas Mask. 5 MJ/s while in gas | down to 1/5 the energy |
+| **Radiation Shielding** | Blocks radiation. 5 MJ/s while exposed | down to 1/5 the energy |
+
+Item tooltips and the module screen always show each module's numbers at your current Mk.
+
+### Modules that unlock later
+
+Four modules wait until you can make what they need. Each one unlocks by itself, with a chat message:
+
+- **Gas Filter:** once you can make Gas Filters (Gas Mask research in the MAM).
+- **Auto-Repair:** once you can make any Medicinal Inhaler.
+- **Jetpack Thrusters:** once you have the Jetpack (Tier 5).
+- **Radiation Shielding:** once you can make Iodine-Infused Filters (Tier 7).
+
+## More slots
+
+- **FICSIT Exosuit Mk.2** (HUB, Tier 5): +8 module slots. That's 12, enough for one of every module, and the suit's tint turns from red to purple.
+- **Module Rack** research (MAM): +1 slot each, up to 16 slots.
+
+## MAM research
+
+76 research across five new trees: **FICSIT Power**, **FICSIT Movement**, **FICSIT Protection**, **FICSIT Hazard Shielding** and **FICSIT Jetpack**.
+
+- Each module upgrade adds the module's Mk.1 strength again, up to Mk.5. Movement upgrades need that module installed to take effect.
+- **Suit Power Cell** and **Suit Charger** upgrade the suit's own cell and charger. They need a Battery Cell or Capacitor installed.
+- **Power Management** cuts all modules' energy use, by up to 80%.
+- The deeper a research sits in its tree, the more it costs: Tier 2 parts near the top, Tier 8 parts for every Mk.5.
+
+## Controls
+
+| Key | Action |
+|---|---|
+| **K** | Open or close the module screen |
+| **L** | Toggle a third-person view while wearing the suit |
+
+Both keys can be changed in **Options → Controls → Keybinds → FICSIT Exosuit**.
+
+The Fuel Generator's fuels can be turned on or off one by one in the module screen. The cheapest fuel burns first.
+
+## Good to know
+
+- **The suit takes the Body slot,** so it replaces the Hazmat Suit. The Radiation Shielding module does the Hazmat Suit's job.
+- **Your Back slot stays free** for the Jetpack or Hoverpack.
+- **The suit tints your pioneer** red while you wear it, and purple after the Mk.2 milestone.
+- **Uninstalling** removes the suit, its modules and the mod's research from your save.
+- **Back up your save** before trying any new mod, this one included.
+
+## Multiplayer and servers
+
+- Multiplayer and dedicated servers **haven't been tested yet**.
+- On a dedicated server, the mod's recolored icons fall back to the base-game icons.
+
+## Changelog
+
+- **1.0.0:** First release.

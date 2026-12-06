@@ -709,7 +709,7 @@ void UFPAResearchSchematic::Setup(UClass* InfoUnlockClass)
 	}
 
 	mCost.Reset();
-	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Research %s: cost tier %d, %.0f s"), *mDisplayName.ToString(), GetResearchCostTier(*Def) + 1, mTimeToComplete);
+	UE_LOG(LogFicsitPowerArmor, Verbose, TEXT("Research %s: cost tier %d, %.0f s"), *mDisplayName.ToString(), GetResearchCostTier(*Def) + 1, mTimeToComplete);
 	for (const FResearchCost& Cost : GetResearchCost(*Def))
 	{
 		UClass* Item = LoadClass<UFGItemDescriptor>(nullptr, Cost.Item);

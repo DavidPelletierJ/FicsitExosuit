@@ -69,7 +69,7 @@ const FFPAResearchEffect& AFPAPowerArmor::GetResearch() const
 		if (Summary != LoggedResearch)
 		{
 			LoggedResearch = Summary;
-			UE_LOG(LogFicsitPowerArmor, Log, TEXT("%s research seen by the suit: %s"), HasAuthority() ? TEXT("Server") : TEXT("Client"), *Summary);
+			UE_LOG(LogFicsitPowerArmor, Verbose, TEXT("%s research seen by the suit: %s"), HasAuthority() ? TEXT("Server") : TEXT("Client"), *Summary);
 		}
 	}
 	return CachedResearch;
@@ -256,7 +256,7 @@ void AFPAPowerArmor::Tick(float DeltaSeconds)
 			TimeSinceReport = 0.f;
 			if (ReportArmor + ReportGas + ReportRadiation + ReportShield + ReportRepair > 0.f)
 			{
-				UE_LOG(LogFicsitPowerArmor, Log, TEXT("Protection (last 5 s): plating %.1f, gas %.1f, radiation %.1f, shield %.1f blocked; repaired %.1f; energy %.1f MJ"),
+				UE_LOG(LogFicsitPowerArmor, Verbose, TEXT("Protection (last 5 s): plating %.1f, gas %.1f, radiation %.1f, shield %.1f blocked; repaired %.1f; energy %.1f MJ"),
 					ReportArmor, ReportGas, ReportRadiation, ReportShield, ReportRepair, Energy);
 				ReportArmor = ReportGas = ReportRadiation = ReportShield = ReportRepair = 0.f;
 			}
@@ -283,7 +283,7 @@ void AFPAPowerArmor::Tick(float DeltaSeconds)
 	if (IsEquipped() && bModulesOnline != bLoggedOnline)
 	{
 		bLoggedOnline = bModulesOnline;
-		UE_LOG(LogFicsitPowerArmor, Log, TEXT("Modules %s (energy %.1f / %.1f MJ, recharge %.2f MJ/s, sprint +%.0f, walk +%.0f, jump +%.1f)"),
+		UE_LOG(LogFicsitPowerArmor, Verbose, TEXT("Modules %s (energy %.1f / %.1f MJ, recharge %.2f MJ/s, sprint +%.0f, walk +%.0f, jump +%.1f)"),
 			bModulesOnline ? TEXT("online") : TEXT("offline"), Energy, Stats.MaxEnergy, Stats.RechargeRate,
 			Stats.SprintSpeedAdd, Stats.WalkSpeedAdd, Stats.JumpHeightBonus);
 	}
@@ -462,7 +462,7 @@ void AFPAPowerArmor::ApplyMovementBonuses(bool bActive, const FFPASuitStats& Sta
 	const FSpeedAdd Before = Old ? *Old : FSpeedAdd();
 	if (!FMath::IsNearlyEqual(Before.Sprint, Speed.Sprint) || !FMath::IsNearlyEqual(Before.Walk, Speed.Walk))
 	{
-		UE_LOG(LogFicsitPowerArmor, Log, TEXT("%s speed bonus: sprint %+.0f (game base %.0f), walk %+.0f (game base %.0f)"),
+		UE_LOG(LogFicsitPowerArmor, Verbose, TEXT("%s speed bonus: sprint %+.0f (game base %.0f), walk %+.0f (game base %.0f)"),
 			HasAuthority() ? TEXT("Server") : TEXT("Client"), Speed.Sprint, Movement->mMaxSprintSpeed, Speed.Walk, Movement->MaxWalkSpeed);
 	}
 	if (bActive)
@@ -484,7 +484,7 @@ void AFPAPowerArmor::ApplyMovementBonuses(bool bActive, const FFPASuitStats& Sta
 		{
 			if (Applied != 0.f && FMath::IsNearlyEqual(Value, Default))
 			{
-				UE_LOG(LogFicsitPowerArmor, Log, TEXT("%s was reset by the game; applying the bonus again"), What);
+				UE_LOG(LogFicsitPowerArmor, Verbose, TEXT("%s was reset by the game; applying the bonus again"), What);
 				Applied = 0.f;
 			}
 		};
@@ -492,7 +492,7 @@ void AFPAPowerArmor::ApplyMovementBonuses(bool bActive, const FFPASuitStats& Sta
 	}
 	if (!FMath::IsNearlyEqual(WantJump, AppliedJumpDelta))
 	{
-		UE_LOG(LogFicsitPowerArmor, Log, TEXT("%s jump bonus %+.0f (velocity now %.0f)"),
+		UE_LOG(LogFicsitPowerArmor, Verbose, TEXT("%s jump bonus %+.0f (velocity now %.0f)"),
 			HasAuthority() ? TEXT("Server") : TEXT("Client"), WantJump, Movement->JumpZVelocity + WantJump - AppliedJumpDelta);
 	}
 
@@ -515,7 +515,7 @@ float AFPAPowerArmor::AdjustDamage_Implementation(const float DamageAmount, cons
 		if (!SeenDamage.Contains(Key))
 		{
 			SeenDamage.Add(Key);
-			UE_LOG(LogFicsitPowerArmor, Log, TEXT("Suit saw damage: %s (%.1f)"), *Key, DamageAmount);
+			UE_LOG(LogFicsitPowerArmor, Verbose, TEXT("Suit saw damage: %s (%.1f)"), *Key, DamageAmount);
 		}
 	}
 
@@ -547,7 +547,7 @@ float AFPAPowerArmor::AdjustDamage_Implementation(const float DamageAmount, cons
 			const float Blocked = Cost > 0.f ? Damage * Paid / Cost : Damage;
 			Energy -= Paid;
 			Damage -= Blocked;
-			UE_LOG(LogFicsitPowerArmor, Log, TEXT("Fall Dampeners: %.0f m fall, blocked %.0f damage for %.1f MJ (%.0f got through)"),
+			UE_LOG(LogFicsitPowerArmor, Verbose, TEXT("Fall Dampeners: %.0f m fall, blocked %.0f damage for %.1f MJ (%.0f got through)"),
 				Meters, Blocked, Paid, Damage);
 			return Damage;
 		}
@@ -773,7 +773,7 @@ void AFPAPowerArmor::Server_InstallModule_Implementation(TSubclassOf<UFPAModuleD
 	Inventory->Remove(Module, 1);
 	Modules[FreeSlot] = Module;
 	FlushItemState();
-	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Installed %s in slot %d"), *Module->GetName(), FreeSlot);
+	UE_LOG(LogFicsitPowerArmor, Verbose, TEXT("Installed %s in slot %d"), *Module->GetName(), FreeSlot);
 }
 
 int32 AFPAPowerArmor::InstallFromInventoryStack(UFGInventoryComponent* Source, int32 SourceIndex)
@@ -802,7 +802,7 @@ int32 AFPAPowerArmor::InstallFromInventoryStack(UFGInventoryComponent* Source, i
 	{
 		Source->RemoveFromIndex(SourceIndex, Installed);
 		FlushItemState();
-		UE_LOG(LogFicsitPowerArmor, Log, TEXT("Installed %d x %s by drag and drop"), Installed, *ItemClass->GetName());
+		UE_LOG(LogFicsitPowerArmor, Verbose, TEXT("Installed %d x %s by drag and drop"), Installed, *ItemClass->GetName());
 	}
 	return Installed;
 }
@@ -821,7 +821,7 @@ void AFPAPowerArmor::Server_RemoveModule_Implementation(int32 SlotIndex)
 		return;
 	}
 	Inventory->AddStack(Stack);
-	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Removed %s from slot %d"), *Modules[SlotIndex]->GetName(), SlotIndex);
+	UE_LOG(LogFicsitPowerArmor, Verbose, TEXT("Removed %s from slot %d"), *Modules[SlotIndex]->GetName(), SlotIndex);
 	Modules[SlotIndex] = nullptr;
 	Energy = FMath::Min(Energy, GetStats().MaxEnergy);
 	FlushItemState();
@@ -857,7 +857,7 @@ void AFPAPowerArmor::Server_SetFuelEnabled_Implementation(TSubclassOf<UFGItemDes
 	{
 		EnabledFuels.Remove(Fuel);
 	}
-	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Fuel Generator: %s %s (%d fuels on)"), *Fuel->GetName(),
+	UE_LOG(LogFicsitPowerArmor, Verbose, TEXT("Fuel Generator: %s %s (%d fuels on)"), *Fuel->GetName(),
 		bEnabled ? TEXT("on") : TEXT("off"), EnabledFuels.Num());
 	FlushItemState();
 }
@@ -874,7 +874,7 @@ void AFPAPowerArmor::Equip(AFGCharacterPlayer* Character)
 		SetOwner(Character);
 	}
 	NormalizeSlots();
-	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Power armor equipped (energy %.1f / %.1f MJ)"), Energy, GetStats().MaxEnergy);
+	UE_LOG(LogFicsitPowerArmor, Verbose, TEXT("Exosuit equipped (energy %.1f / %.1f MJ)"), Energy, GetStats().MaxEnergy);
 }
 
 void AFPAPowerArmor::UnEquip()
@@ -965,7 +965,7 @@ void AFPAPowerArmor::UpdateSuitTint(bool bWorn)
 		if (Previous && AppliedTint != 0)
 		{
 			Previous->ApplyPlayerCustomizationData(Previous->GetCachedPlayerCustomizationData());
-			UE_LOG(LogFicsitPowerArmor, Log, TEXT("Suit tint removed"));
+			UE_LOG(LogFicsitPowerArmor, Verbose, TEXT("Suit tint removed"));
 		}
 		AppliedTint = 0;
 		TintedCharacter = nullptr;
@@ -978,7 +978,7 @@ void AFPAPowerArmor::UpdateSuitTint(bool bWorn)
 	Character->ApplyPlayerCustomizationData(Data);
 	AppliedTint = Wanted;
 	TintedCharacter = Character;
-	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Suit tint applied: %s"), Wanted == 2 ? TEXT("purple (Mk.2)") : TEXT("red"));
+	UE_LOG(LogFicsitPowerArmor, Verbose, TEXT("Suit tint applied: %s"), Wanted == 2 ? TEXT("purple (Mk.2)") : TEXT("red"));
 }
 
 void AFPAPowerArmor::InstallTintHook()
@@ -1012,7 +1012,7 @@ void AFPAPowerArmor::ToggleThirdPerson()
 	const bool bToThird = Character->GetCameraMode() != ECameraMode::ECM_ThirdPerson;
 	Character->SetCameraMode(bToThird ? ECameraMode::ECM_ThirdPerson : ECameraMode::ECM_FirstPerson);
 	bThirdPersonBySuit = bToThird;
-	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Suit view: %s person"), bToThird ? TEXT("third") : TEXT("first"));
+	UE_LOG(LogFicsitPowerArmor, Verbose, TEXT("Suit view: %s person"), bToThird ? TEXT("third") : TEXT("first"));
 }
 
 void AFPAPowerArmor::LeaveThirdPerson()
@@ -1021,7 +1021,7 @@ void AFPAPowerArmor::LeaveThirdPerson()
 	if (Character && Character->GetCameraMode() == ECameraMode::ECM_ThirdPerson)
 	{
 		Character->SetCameraMode(ECameraMode::ECM_FirstPerson);
-		UE_LOG(LogFicsitPowerArmor, Log, TEXT("Suit view: back to first person (suit taken off)"));
+		UE_LOG(LogFicsitPowerArmor, Verbose, TEXT("Suit view: back to first person (suit taken off)"));
 	}
 	bThirdPersonBySuit = false;
 }
@@ -1063,7 +1063,7 @@ void AFPAPowerArmor::RefreshBoundKeys(APlayerController* PC)
 	{
 		BoundModuleKey = Module;
 		BoundViewKey = View;
-		UE_LOG(LogFicsitPowerArmor, Log, TEXT("Suit keys: module screen %s, third person %s"),
+		UE_LOG(LogFicsitPowerArmor, Verbose, TEXT("Suit keys: module screen %s, third person %s"),
 			*BoundModuleKey.GetDisplayName().ToString(), *BoundViewKey.GetDisplayName().ToString());
 	}
 }

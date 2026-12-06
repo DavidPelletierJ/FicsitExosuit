@@ -962,7 +962,7 @@ void FFPAContent::InitializeDefaults()
 	NeedsMk1->SetSchematics({ UFPASchematic_PowerArmor::StaticClass() });
 	Mk2->SetDependencies({ NeedsMk1 });
 
-	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Power Armor content initialized"));
+	UE_LOG(LogFicsitPowerArmor, Log, TEXT("FICSIT Exosuit content initialized"));
 }
 
 
