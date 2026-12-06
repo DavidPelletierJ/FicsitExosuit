@@ -15,6 +15,8 @@
 #include "Components/SceneComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Patching/NativeHookManager.h"
+#include "FGInputLibrary.h"
+#include "InputAction.h"
 
 AFPAPowerArmor::AFPAPowerArmor()
 {
@@ -681,7 +683,8 @@ void AFPAPowerArmor::UpdateLocalUi()
 
 	// Edge-detect the key ourselves. While the module screen is open it has keyboard focus and handles the key itself;
 	// while any other menu shows the mouse cursor, the key is ignored so it doesn't fire under the game's own UI.
-	const bool bKeyDown = PC->IsInputKeyDown(ModuleScreenKey);
+	RefreshBoundKeys(PC);
+	const bool bKeyDown = PC->IsInputKeyDown(BoundModuleKey);
 	if (bKeyDown && !bModuleKeyWasDown && !ModuleScreen && !PC->bShowMouseCursor)
 	{
 		ToggleModuleScreen();
@@ -689,7 +692,7 @@ void AFPAPowerArmor::UpdateLocalUi()
 	bModuleKeyWasDown = bKeyDown;
 
 	// Third person view (same rule: not while a game menu has the mouse cursor).
-	const bool bViewKeyDown = PC->IsInputKeyDown(ThirdPersonKey);
+	const bool bViewKeyDown = PC->IsInputKeyDown(BoundViewKey);
 	if (bViewKeyDown && !bViewKeyWasDown && !ModuleScreen && !PC->bShowMouseCursor)
 	{
 		ToggleThirdPerson();
@@ -715,7 +718,7 @@ void AFPAPowerArmor::ToggleModuleScreen()
 	ModuleScreen = CreateWidget<UFPAModuleScreen>(PC, UFPAModuleScreen::StaticClass());
 	if (ModuleScreen)
 	{
-		ModuleScreen->Open(this, ModuleScreenKey);
+		ModuleScreen->Open(this, BoundModuleKey.IsValid() ? BoundModuleKey : ModuleScreenKey);
 	}
 }
 
@@ -1015,4 +1018,46 @@ void AFPAPowerArmor::LeaveThirdPerson()
 		UE_LOG(LogFicsitPowerArmor, Log, TEXT("Suit view: back to first person (suit taken off)"));
 	}
 	bThirdPersonBySuit = false;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Rebindable keys
+
+namespace
+{
+	/**
+	 * The key bound to one of our input actions (Content/Input, made by Tools/make_input_assets.py). Returns Fallback if
+	 * the game doesn't know the action (so the suit still works), or an invalid key if the player cleared the binding.
+	 */
+	FKey FindBoundSuitKey(APlayerController* PC, const TCHAR* ActionPath, const TCHAR* MappingName, const FKey& Fallback)
+	{
+		const UInputAction* Action = LoadObject<UInputAction>(nullptr, ActionPath);
+		FKey Key;
+		if (!Action || !UFGInputLibrary::GetCurrentMappingForInputAction(PC, Action, Key, TArray<FKey>(), FName(MappingName), nullptr))
+		{
+			return Fallback;
+		}
+		return Key;
+	}
+}
+
+void AFPAPowerArmor::RefreshBoundKeys(APlayerController* PC)
+{
+	const UWorld* World = GetWorld();
+	const double Now = World ? World->GetRealTimeSeconds() : 0.0;
+	if (KeysCheckedTime >= 0.0 && Now - KeysCheckedTime < 1.0 && Now >= KeysCheckedTime)
+	{
+		return;
+	}
+	KeysCheckedTime = Now;
+
+	const FKey Module = FindBoundSuitKey(PC, TEXT("/FicsitPowerArmor/Input/IA_FPA_ModuleScreen.IA_FPA_ModuleScreen"), TEXT("FPA_ModuleScreen"), ModuleScreenKey);
+	const FKey View = FindBoundSuitKey(PC, TEXT("/FicsitPowerArmor/Input/IA_FPA_ThirdPerson.IA_FPA_ThirdPerson"), TEXT("FPA_ThirdPerson"), ThirdPersonKey);
+	if (Module != BoundModuleKey || View != BoundViewKey)
+	{
+		BoundModuleKey = Module;
+		BoundViewKey = View;
+		UE_LOG(LogFicsitPowerArmor, Log, TEXT("Suit keys: module screen %s, third person %s"),
+			*BoundModuleKey.GetDisplayName().ToString(), *BoundViewKey.GetDisplayName().ToString());
+	}
 }

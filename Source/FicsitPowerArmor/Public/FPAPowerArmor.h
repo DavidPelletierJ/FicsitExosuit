@@ -310,6 +310,13 @@ private:
 	bool bModuleKeyWasDown = false;
 	bool bViewKeyWasDown = false;
 
+	/** Keys bound in Options > Controls > Keybinds (FICSIT Power Armor section), looked up once a second. Fall back to
+	 * ModuleScreenKey / ThirdPersonKey if the game doesn't know our key assets. */
+	void RefreshBoundKeys(class APlayerController* PC);
+	FKey BoundModuleKey;
+	FKey BoundViewKey;
+	double KeysCheckedTime = -1.0;
+
 	/** Wearer's machine: switches the wearer between first and third person (the game's own camera modes). */
 	void ToggleThirdPerson();
 
