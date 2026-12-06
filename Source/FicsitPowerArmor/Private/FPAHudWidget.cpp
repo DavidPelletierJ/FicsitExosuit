@@ -42,10 +42,10 @@ void UFPAHudWidget::BuildLayout()
 
 	UVerticalBox* Box = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("EnergyBox"));
 	UCanvasPanelSlot* BoxSlot = Root->AddChildToCanvas(Box);
-	// Bottom left, above the health bar.
 	BoxSlot->SetAnchors(FAnchors(0.f, 1.f));
 	BoxSlot->SetAlignment(FVector2D(0.f, 1.f));
-	BoxSlot->SetPosition(FVector2D(40.f, -180.f));
+	// Bottom left, above the equipment slots and the icon of the item in hand (raised from -180 at the user's request).
+	BoxSlot->SetPosition(FVector2D(40.f, -310.f));
 	BoxSlot->SetAutoSize(true);
 
 	UTextBlock* Label = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("EnergyLabel"));
