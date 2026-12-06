@@ -358,8 +358,11 @@ struct FFPAContent
 {
 	static void InitializeDefaults();
 
-	/** Items the Fuel Generator module may burn, in the order it uses them up. Filled in by InitializeDefaults. */
+	/** Every item the Fuel Generator module can burn, least energy first (the order it uses them up). Filled in by InitializeDefaults. */
 	static const TArray<TSubclassOf<UFGItemDescriptor>>& GetGeneratorFuels();
+
+	/** The fuels a suit burns until its wearer picks their own. */
+	static const TArray<TSubclassOf<UFGItemDescriptor>>& GetDefaultGeneratorFuels();
 
 	/** Damage types the Gas Filter blocks (the Gas Mask's list). Filled in by InitializeDefaults. */
 	static const TArray<TSubclassOf<UDamageType>>& GetGasDamageTypes();

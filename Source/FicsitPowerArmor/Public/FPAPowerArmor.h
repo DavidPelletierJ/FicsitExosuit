@@ -24,6 +24,14 @@ struct FICSITPOWERARMOR_API FFPAPowerArmorItemState
 	/** Energy left from the fuel item the Fuel Generator last burned, in MJ. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "ItemState|PowerArmor")
 	float FuelBuffer = 0.f;
+
+	/** False until the wearer picks fuels in the module screen; until then the default fuels burn. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "ItemState|PowerArmor")
+	bool bFuelChoiceMade = false;
+
+	/** The fuels the wearer turned on for the Fuel Generator (only used once bFuelChoiceMade is set). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "ItemState|PowerArmor")
+	TArray<TSubclassOf<class UFGItemDescriptor>> EnabledFuels;
 };
 
 /** The suit's numbers after adding up its installed modules. */
@@ -101,6 +109,12 @@ public:
 	/** The fuel the Fuel Generator is burning now, or null. */
 	TSubclassOf<class UFGItemDescriptor> GetBurningFuel() const { return BurningFuel; }
 
+	/** Whether the Fuel Generator may burn this fuel (the wearer's pick, or the default fuels if they never picked). */
+	bool IsFuelEnabled(TSubclassOf<class UFGItemDescriptor> Fuel) const;
+
+	/** Ask the server to let the Fuel Generator burn this fuel, or stop burning it. */
+	void RequestSetFuelEnabled(TSubclassOf<class UFGItemDescriptor> Fuel, bool bEnabled);
+
 	UFUNCTION(BlueprintPure, Category = "PowerArmor")
 	float GetEnergy() const { return Energy; }
 
@@ -169,6 +183,16 @@ protected:
 
 	UFUNCTION(Server, Reliable)
 	void Server_RemoveModule(int32 SlotIndex);
+
+	UFUNCTION(Server, Reliable)
+	void Server_SetFuelEnabled(TSubclassOf<class UFGItemDescriptor> Fuel, bool bEnabled);
+
+	/** See FFPAPowerArmorItemState: the Fuel Generator's fuel choice. */
+	UPROPERTY(Replicated)
+	bool bFuelChoiceMade = false;
+
+	UPROPERTY(Replicated)
+	TArray<TSubclassOf<class UFGItemDescriptor>> EnabledFuels;
 
 	UPROPERTY(Replicated, SaveGame)
 	float Energy = 0.f;

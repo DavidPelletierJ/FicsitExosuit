@@ -23,6 +23,10 @@ public:
 	UPROPERTY(Transient)
 	TSubclassOf<UFPAModuleDescriptor> Module;
 
+	/** For a Fuel Generator fuel cell: the fuel it turns on or off. */
+	UPROPERTY(Transient)
+	TSubclassOf<class UFGItemDescriptor> Fuel;
+
 private:
 	UFUNCTION()
 	void HandleClicked();
@@ -59,6 +63,10 @@ private:
 
 	void OnSlotClicked(UFPACellButton* Cell);
 	void OnInventoryClicked(UFPACellButton* Cell);
+	void OnFuelClicked(UFPACellButton* Cell);
+
+	/** A Fuel Generator fuel: its icon, how many the wearer carries, dimmed and marked OFF when it is turned off. */
+	class UWidget* MakeFuelCell(UFPACellButton*& OutButton, TSubclassOf<class UFGItemDescriptor> Fuel, int32 Count, bool bEnabled, float Efficiency);
 	void SetStatus(const FText& Text);
 
 	UFUNCTION()
@@ -85,4 +93,11 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<class UTextBlock> InventoryEmptyText;
+
+	/** Fuel Generator fuels (shown only while a Fuel Generator is installed). */
+	UPROPERTY(Transient)
+	TObjectPtr<class UTextBlock> FuelLabel;
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UUniformGridPanel> FuelGrid;
 };

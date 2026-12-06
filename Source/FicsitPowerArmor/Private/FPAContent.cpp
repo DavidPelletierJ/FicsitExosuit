@@ -21,15 +21,31 @@ namespace
 	const TCHAR* CablePath = TEXT("/Game/FactoryGame/Resource/Parts/Cable/Desc_Cable.Desc_Cable_C");
 	const TCHAR* WirePath = TEXT("/Game/FactoryGame/Resource/Parts/Wire/Desc_Wire.Desc_Wire_C");
 	const TCHAR* ScrewPath = TEXT("/Game/FactoryGame/Resource/Parts/IronScrew/Desc_IronScrew.Desc_IronScrew_C");
-	const TCHAR* GeneratorFuelPaths[] = {
-		TEXT("/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_Leaves.Desc_Leaves_C"),
-		TEXT("/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_Mycelia.Desc_Mycelia_C"),
-		TEXT("/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_Wood.Desc_Wood_C"),
-		TEXT("/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_GenericBiomass.Desc_GenericBiomass_C"),
-		TEXT("/Game/FactoryGame/Resource/Parts/BioFuel/Desc_Biofuel.Desc_Biofuel_C"),
-		TEXT("/Game/FactoryGame/Resource/RawResources/Coal/Desc_Coal.Desc_Coal_C"),
+	// Fuel Generator fuels, least energy first: with several turned on, the cheap ones burn first so the valuable ones last.
+	// The plain biomass-and-coal set is on by default; the rest wait until the wearer turns them on in the module screen.
+	struct FFuelPath
+	{
+		const TCHAR* Path;
+		bool bOnByDefault;
+	};
+	const FFuelPath GeneratorFuelPaths[] = {
+		{ TEXT("/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_Leaves.Desc_Leaves_C"), true },
+		{ TEXT("/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_Mycelia.Desc_Mycelia_C"), true },
+		{ TEXT("/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_Wood.Desc_Wood_C"), true },
+		{ TEXT("/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_GenericBiomass.Desc_GenericBiomass_C"), true },
+		{ TEXT("/Game/FactoryGame/Resource/Parts/PetroleumCoke/Desc_PetroleumCoke.Desc_PetroleumCoke_C"), false },
+		{ TEXT("/Game/FactoryGame/Resource/RawResources/Coal/Desc_Coal.Desc_Coal_C"), true },
+		{ TEXT("/Game/FactoryGame/Resource/Parts/BioFuel/Desc_Biofuel.Desc_Biofuel_C"), true },
+		{ TEXT("/Game/FactoryGame/Resource/Parts/CompactedCoal/Desc_CompactedCoal.Desc_CompactedCoal_C"), false },
+		{ TEXT("/Game/FactoryGame/Resource/Parts/Fuel/Desc_Fuel.Desc_Fuel_C"), false },
+		{ TEXT("/Game/FactoryGame/Resource/Parts/BioFuel/Desc_PackagedBiofuel.Desc_PackagedBiofuel_C"), false },
+		{ TEXT("/Game/FactoryGame/Resource/Parts/Turbofuel/Desc_TurboFuel.Desc_TurboFuel_C"), false },
+		{ TEXT("/Game/FactoryGame/Resource/Parts/Battery/Desc_Battery.Desc_Battery_C"), false },
+		{ TEXT("/Game/FactoryGame/Resource/Parts/RocketFuel/Desc_PackagedRocketFuel.Desc_PackagedRocketFuel_C"), false },
+		{ TEXT("/Game/FactoryGame/Resource/Parts/IonizedFuel/Desc_PackagedIonizedFuel.Desc_PackagedIonizedFuel_C"), false },
 	};
 	TArray<TSubclassOf<UFGItemDescriptor>> GeneratorFuels;
+	TArray<TSubclassOf<UFGItemDescriptor>> DefaultGeneratorFuels;
 	const TCHAR* GasDamageTypePaths[] = {
 		TEXT("/Game/FactoryGame/-Shared/Blueprint/DamageTypes/BP_PointDamageType_Gas.BP_PointDamageType_Gas_C"),
 		TEXT("/Game/FactoryGame/-Shared/Blueprint/DamageTypes/BP_RadialDamageType_Gas.BP_RadialDamageType_Gas_C"),
@@ -174,7 +190,7 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 	}
 	if (Defaults->GeneratorRate > 0.f)
 	{
-		Lines.Add(FText::Format(LOCTEXT("StatGenerator", "Charges up to {0} MJ/s by burning fuel from your inventory\n(Leaves, Mycelia, Wood, Biomass, Solid Biofuel, Coal; {1}% of their energy)"),
+		Lines.Add(FText::Format(LOCTEXT("StatGenerator", "Charges up to {0} MJ/s by burning fuel from your inventory\n({1}% of their energy; pick the fuels, from Leaves to Ionized Fuel, in the module screen)"),
 			FText::AsNumber(Defaults->GeneratorRate), FText::AsNumber(FMath::RoundToInt(FFPAContent::GeneratorEfficiency * 100.f))));
 	}
 	auto MetersPerSecond = [](float CmPerSecond) { return FText::AsNumber(FMath::RoundToInt(CmPerSecond / 10.f) / 10.f); };
@@ -489,6 +505,11 @@ const TArray<TSubclassOf<UFGItemDescriptor>>& FFPAContent::GetGeneratorFuels()
 	return GeneratorFuels;
 }
 
+const TArray<TSubclassOf<UFGItemDescriptor>>& FFPAContent::GetDefaultGeneratorFuels()
+{
+	return DefaultGeneratorFuels;
+}
+
 const TArray<TSubclassOf<UDamageType>>& FFPAContent::GetGasDamageTypes()
 {
 	return GasDamageTypes;
@@ -545,13 +566,18 @@ void FFPAContent::InitializeDefaults()
 
 	const TSubclassOf<UFGItemDescriptor> Screw = LoadItem(ScrewPath);
 
-	// Fuel Generator fuels, cheapest first so the valuable ones last longest.
+	// Fuel Generator fuels (see GeneratorFuelPaths).
 	GeneratorFuels.Reset();
-	for (const TCHAR* FuelPath : GeneratorFuelPaths)
+	DefaultGeneratorFuels.Reset();
+	for (const FFuelPath& FuelPath : GeneratorFuelPaths)
 	{
-		if (const TSubclassOf<UFGItemDescriptor> Fuel = LoadItem(FuelPath))
+		if (const TSubclassOf<UFGItemDescriptor> Fuel = LoadItem(FuelPath.Path))
 		{
 			GeneratorFuels.Add(Fuel);
+			if (FuelPath.bOnByDefault)
+			{
+				DefaultGeneratorFuels.Add(Fuel);
+			}
 		}
 	}
 

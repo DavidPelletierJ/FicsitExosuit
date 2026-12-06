@@ -128,6 +128,15 @@ void UFPAModuleScreen::BuildLayout()
 	InventoryEmptyText = AddText(TEXT("InventoryEmpty"),
 		LOCTEXT("InventoryEmpty", "No modules in your inventory. Craft them at the Equipment Workshop."), 12, MutedText, 6.f);
 
+	FuelLabel = AddText(TEXT("FuelLabel"),
+		LOCTEXT("FuelLabel", "FUEL GENERATOR FUELS  -  click a fuel to turn it on or off (with several on, the weakest burns first)"), 11, MutedText, 18.f);
+	FuelGrid = WidgetTree->ConstructWidget<UUniformGridPanel>(UUniformGridPanel::StaticClass(), TEXT("Fuels"));
+	FuelGrid->SetSlotPadding(FMargin(3.f));
+	if (UVerticalBoxSlot* FuelSlot = Column->AddChildToVerticalBox(FuelGrid))
+	{
+		FuelSlot->SetPadding(FMargin(-3.f, 3.f, 0.f, 0.f));
+	}
+
 	StatusText = AddText(TEXT("Status"), FText::GetEmpty(), 12, StatusYellow, 14.f);
 
 	// Footer: hint on the left, close button on the right.
@@ -204,6 +213,59 @@ UWidget* UFPAModuleScreen::MakeCell(UFPACellButton*& OutButton, TSubclassOf<UFPA
 			CountSlot->SetVerticalAlignment(VAlign_Bottom);
 		}
 	}
+	return OutButton;
+}
+
+UWidget* UFPAModuleScreen::MakeFuelCell(UFPACellButton*& OutButton, TSubclassOf<UFGItemDescriptor> Fuel, int32 Count, bool bEnabled, float Efficiency)
+{
+	OutButton = WidgetTree->ConstructWidget<UFPACellButton>(UFPACellButton::StaticClass());
+
+	USizeBox* Size = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
+	Size->SetWidthOverride(CellSize);
+	Size->SetHeightOverride(CellSize);
+	OutButton->SetContent(Size);
+
+	UOverlay* Overlay = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass());
+	Size->SetContent(Overlay);
+
+	UImage* Icon = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass());
+	if (UTexture2D* Texture = UFGItemDescriptor::GetSmallIcon(Fuel))
+	{
+		Icon->SetBrushFromTexture(Texture);
+	}
+	Icon->SetRenderOpacity(bEnabled ? 1.f : 0.3f);
+	if (UOverlaySlot* IconSlot = Overlay->AddChildToOverlay(Icon))
+	{
+		IconSlot->SetHorizontalAlignment(HAlign_Fill);
+		IconSlot->SetVerticalAlignment(VAlign_Fill);
+	}
+
+	UTextBlock* State = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+	State->SetText(bEnabled ? LOCTEXT("FuelOn", "ON") : LOCTEXT("FuelOff", "OFF"));
+	StyleText(State, 10, bEnabled ? FLinearColor(0.3f, 1.f, 0.3f, 1.f) : FLinearColor(1.f, 0.3f, 0.3f, 1.f));
+	if (UOverlaySlot* StateSlot = Overlay->AddChildToOverlay(State))
+	{
+		StateSlot->SetHorizontalAlignment(HAlign_Left);
+		StateSlot->SetVerticalAlignment(VAlign_Top);
+	}
+
+	if (Count > 0)
+	{
+		UTextBlock* CountText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+		CountText->SetText(FText::AsNumber(Count));
+		StyleText(CountText, 12, FLinearColor::White);
+		if (UOverlaySlot* CountSlot = Overlay->AddChildToOverlay(CountText))
+		{
+			CountSlot->SetHorizontalAlignment(HAlign_Right);
+			CountSlot->SetVerticalAlignment(VAlign_Bottom);
+		}
+	}
+
+	const float FuelEnergy = UFGItemDescriptor::GetEnergyValue(Fuel);
+	OutButton->SetToolTipText(FText::Format(LOCTEXT("FuelTooltip", "{0}\n{1} MJ each, {2} MJ into the suit\nYou carry {3}\n{4}"),
+		UFGItemDescriptor::GetItemName(Fuel), FormatNumber(FuelEnergy, 0), FormatNumber(FuelEnergy * Efficiency, 0), FText::AsNumber(Count),
+		bEnabled ? LOCTEXT("FuelOnHint", "On: the Fuel Generator burns it. Click to turn it off.")
+			: LOCTEXT("FuelOffHint", "Off: the Fuel Generator leaves it alone. Click to turn it on.")));
 	return OutButton;
 }
 
@@ -307,6 +369,16 @@ FString UFPAModuleScreen::MakeSignature() const
 			}
 		}
 	}
+	// Fuel Generator fuels: whether the row shows, each fuel's on/off state and how many are carried.
+	Signature += TEXT("|");
+	if (SuitPtr->GetStats().GeneratorRate > 0.f)
+	{
+		const UFGInventoryComponent* Inventory = GetWearerInventory();
+		for (const TSubclassOf<UFGItemDescriptor>& Fuel : FFPAContent::GetGeneratorFuels())
+		{
+			Signature += FString::Printf(TEXT("%d:%d,"), SuitPtr->IsFuelEnabled(Fuel) ? 1 : 0, Inventory ? Inventory->GetNumItems(Fuel) : 0);
+		}
+	}
 	return Signature;
 }
 
@@ -328,7 +400,7 @@ void UFPAModuleScreen::Refresh(bool bForce)
 		const FText GeneratorLine = Fuel
 			? FText::Format(LOCTEXT("GeneratorBurning", "Fuel Generator: burning {0} (up to {1} MJ/s)"),
 				UFGItemDescriptor::GetItemName(Fuel), FormatNumber(Stats.GeneratorRate, 1))
-			: LOCTEXT("GeneratorIdle", "Fuel Generator: idle (suit full, or no Leaves, Mycelia, Wood, Biomass, Solid Biofuel or Coal in your inventory)");
+			: LOCTEXT("GeneratorIdle", "Fuel Generator: idle (suit full, or none of the fuels turned on below are in your inventory)");
 		StatsLine = FText::Format(LOCTEXT("StatsWithGenerator", "{0}\n{1}"), StatsLine, GeneratorLine);
 	}
 	TArray<FText> Protection;
@@ -408,6 +480,37 @@ void UFPAModuleScreen::Refresh(bool bForce)
 		InventoryGrid->AddChildToUniformGrid(Cell, Index / InventoryColumns, Index % InventoryColumns);
 	}
 	InventoryEmptyText->SetVisibility(Order.Num() == 0 ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+
+	// Fuel Generator fuels: every fuel it can burn, whether carried or not, so any can be turned on ahead of time.
+	FuelGrid->ClearChildren();
+	const bool bHasGenerator = Stats.GeneratorRate > 0.f;
+	FuelLabel->SetVisibility(bHasGenerator ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	FuelGrid->SetVisibility(bHasGenerator ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	if (bHasGenerator)
+	{
+		const UFGInventoryComponent* Inventory = GetWearerInventory();
+		const TArray<TSubclassOf<UFGItemDescriptor>>& Fuels = FFPAContent::GetGeneratorFuels();
+		for (int32 Index = 0; Index < Fuels.Num(); ++Index)
+		{
+			UFPACellButton* Button = nullptr;
+			UWidget* Cell = MakeFuelCell(Button, Fuels[Index], Inventory ? Inventory->GetNumItems(Fuels[Index]) : 0,
+				SuitPtr->IsFuelEnabled(Fuels[Index]), Stats.GeneratorEfficiency);
+			Button->Init(INDEX_NONE, nullptr, FFPAOnCellClicked::CreateUObject(this, &UFPAModuleScreen::OnFuelClicked));
+			Button->Fuel = Fuels[Index];
+			FuelGrid->AddChildToUniformGrid(Cell, Index / 7, Index % 7);
+		}
+	}
+}
+
+void UFPAModuleScreen::OnFuelClicked(UFPACellButton* Cell)
+{
+	AFPAPowerArmor* SuitPtr = Suit.Get();
+	if (!SuitPtr || !Cell || !Cell->Fuel)
+	{
+		return;
+	}
+	SetStatus(FText::GetEmpty());
+	SuitPtr->RequestSetFuelEnabled(Cell->Fuel, !SuitPtr->IsFuelEnabled(Cell->Fuel));
 }
 
 void UFPAModuleScreen::OnSlotClicked(UFPACellButton* Cell)

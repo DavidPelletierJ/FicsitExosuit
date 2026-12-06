@@ -36,6 +36,8 @@ void AFPAPowerArmor::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME(AFPAPowerArmor, Energy);
 	DOREPLIFETIME(AFPAPowerArmor, Modules);
 	DOREPLIFETIME(AFPAPowerArmor, BurningFuel);
+	DOREPLIFETIME(AFPAPowerArmor, bFuelChoiceMade);
+	DOREPLIFETIME(AFPAPowerArmor, EnabledFuels);
 }
 
 const FFPAResearchEffect& AFPAPowerArmor::GetResearch() const
@@ -348,7 +350,7 @@ float AFPAPowerArmor::RunGenerator(float DeltaSeconds, float Rate, float Efficie
 		}
 		for (const TSubclassOf<UFGItemDescriptor>& Fuel : FFPAContent::GetGeneratorFuels())
 		{
-			if (Inventory->HasItems(Fuel, 1))
+			if (IsFuelEnabled(Fuel) && Inventory->HasItems(Fuel, 1))
 			{
 				Inventory->Remove(Fuel, 1);
 				FuelBuffer = UFGItemDescriptor::GetEnergyValue(Fuel) * Efficiency;
@@ -793,6 +795,41 @@ void AFPAPowerArmor::Server_RemoveModule_Implementation(int32 SlotIndex)
 	FlushItemState();
 }
 
+bool AFPAPowerArmor::IsFuelEnabled(TSubclassOf<UFGItemDescriptor> Fuel) const
+{
+	return bFuelChoiceMade ? EnabledFuels.Contains(Fuel) : FFPAContent::GetDefaultGeneratorFuels().Contains(Fuel);
+}
+
+void AFPAPowerArmor::RequestSetFuelEnabled(TSubclassOf<UFGItemDescriptor> Fuel, bool bEnabled)
+{
+	Server_SetFuelEnabled(Fuel, bEnabled);
+}
+
+void AFPAPowerArmor::Server_SetFuelEnabled_Implementation(TSubclassOf<UFGItemDescriptor> Fuel, bool bEnabled)
+{
+	if (!Fuel || !FFPAContent::GetGeneratorFuels().Contains(Fuel))
+	{
+		return;
+	}
+	// The first pick starts from the defaults, so turning one fuel on doesn't turn the others off.
+	if (!bFuelChoiceMade)
+	{
+		EnabledFuels = FFPAContent::GetDefaultGeneratorFuels();
+		bFuelChoiceMade = true;
+	}
+	if (bEnabled)
+	{
+		EnabledFuels.AddUnique(Fuel);
+	}
+	else
+	{
+		EnabledFuels.Remove(Fuel);
+	}
+	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Fuel Generator: %s %s (%d fuels on)"), *Fuel->GetName(),
+		bEnabled ? TEXT("on") : TEXT("off"), EnabledFuels.Num());
+	FlushItemState();
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Equip and item state
 
@@ -839,6 +876,8 @@ void AFPAPowerArmor::LoadFromItemState_Implementation(const FFGDynamicStruct& It
 	const float Stored = State ? State->Energy : -1.f;
 	Energy = Stored >= 0.f ? FMath::Min(Stored, GetStats().MaxEnergy) : 0.f;
 	FuelBuffer = State ? FMath::Max(State->FuelBuffer, 0.f) : 0.f;
+	bFuelChoiceMade = State && State->bFuelChoiceMade;
+	EnabledFuels = bFuelChoiceMade ? State->EnabledFuels : TArray<TSubclassOf<UFGItemDescriptor>>();
 
 	int32 Installed = 0;
 	for (const TSubclassOf<UFPAModuleDescriptor>& Module : Modules)
@@ -855,5 +894,7 @@ FFGDynamicStruct AFPAPowerArmor::SaveToItemState_Implementation() const
 	State.Energy = Energy;
 	State.Modules = Modules;
 	State.FuelBuffer = FuelBuffer;
+	State.bFuelChoiceMade = bFuelChoiceMade;
+	State.EnabledFuels = EnabledFuels;
 	return FFGDynamicStruct(State);
 }
