@@ -156,6 +156,10 @@ namespace
 		const TCHAR* FusedFrame = TEXT("/Game/FactoryGame/Resource/Parts/ModularFrameFused/Desc_ModularFrameFused.Desc_ModularFrameFused_C");
 		const TCHAR* TurboMotor = TEXT("/Game/FactoryGame/Resource/Parts/MotorLightweight/Desc_MotorLightweight.Desc_MotorLightweight_C");
 		const TCHAR* Battery = TEXT("/Game/FactoryGame/Resource/Parts/Battery/Desc_Battery.Desc_Battery_C");
+		const TCHAR* CopperSheet = TEXT("/Game/FactoryGame/Resource/Parts/CopperSheet/Desc_CopperSheet.Desc_CopperSheet_C");
+		const TCHAR* Alclad = TEXT("/Game/FactoryGame/Resource/Parts/AluminumPlate/Desc_AluminumPlate.Desc_AluminumPlate_C");
+		const TCHAR* AluminumCasing = TEXT("/Game/FactoryGame/Resource/Parts/AluminumCasing/Desc_AluminumCasing.Desc_AluminumCasing_C");
+		const TCHAR* CoolingSystem = TEXT("/Game/FactoryGame/Resource/Parts/CoolingSystem/Desc_CoolingSystem.Desc_CoolingSystem_C");
 	}
 
 	/** Base-game textures used as research icons. */
@@ -514,11 +518,16 @@ namespace
 	{
 		using namespace ResearchItems;
 		static const TArray<FResearchCostTier> Tiers = {
-			{ 60.f,  { {{ReinforcedPlate, 30}, {Rotor, 20}}, {{ModularFrame, 10}, {Cable, 100}}, {{Rotor, 25}, {Wire, 150}} } },
-			{ 90.f,  { {{SteelBeam, 50}, {Rubber, 50}}, {{SteelPipe, 50}, {Plastic, 50}}, {{EncasedBeam, 20}, {Rotor, 30}} } },
-			{ 150.f, { {{Motor, 15}, {CircuitBoard, 25}}, {{Stator, 20}, {Quickwire, 200}}, {{HeavyFrame, 8}, {Motor, 10}} } },
-			{ 240.f, { {{Computer, 10}, {HeavyFrame, 10}}, {{CrystalOscillator, 10}, {Computer, 8}}, {{HighSpeedConnector, 20}, {AiLimiter, 15}} } },
-			{ 360.f, { {{Supercomputer, 5}, {FusedFrame, 5}}, {{TurboMotor, 5}, {Supercomputer, 4}}, {{FusedFrame, 6}, {Battery, 50}} } },
+			// 1: game Tier 2-3 parts
+			{ 60.f,  { {{ReinforcedPlate, 50}, {Rotor, 30}}, {{ModularFrame, 15}, {Cable, 200}}, {{Rotor, 40}, {CopperSheet, 100}} } },
+			// 2: Tier 3-4 (steel)
+			{ 120.f, { {{SteelBeam, 100}, {SteelPipe, 100}}, {{EncasedBeam, 25}, {Stator, 30}}, {{Motor, 15}, {SteelPipe, 150}} } },
+			// 3: Tier 5-6 (oil, computers)
+			{ 180.f, { {{Plastic, 150}, {Rubber, 150}}, {{CircuitBoard, 50}, {Motor, 25}}, {{Computer, 15}, {HeavyFrame, 10}} } },
+			// 4: Tier 7 (aluminum, control systems)
+			{ 270.f, { {{Alclad, 150}, {AluminumCasing, 200}}, {{Supercomputer, 10}, {HeavyFrame, 25}}, {{Battery, 100}, {HighSpeedConnector, 30}} } },
+			// 5: Tier 8, every Mk.5
+			{ 360.f, { {{TurboMotor, 10}, {Supercomputer, 10}}, {{FusedFrame, 15}, {CoolingSystem, 40}}, {{FusedFrame, 10}, {Battery, 150}} } },
 		};
 		return Tiers;
 	}

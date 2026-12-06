@@ -8,6 +8,8 @@
 #include "FPAIcons.h"
 #include "Unlocks/FGUnlock.h"
 #include "GameFramework/DamageType.h"
+#include "FGRecipeManager.h"
+#include "FGChatManager.h"
 
 #define LOCTEXT_NAMESPACE "FicsitPowerArmor"
 
@@ -53,13 +55,29 @@ namespace
 	};
 	TArray<TSubclassOf<UDamageType>> GasDamageTypes;
 	TSubclassOf<UDamageType> RadiationDamageType;
-	const TCHAR* HeavyFramePath = TEXT("/Game/FactoryGame/Resource/Parts/ModularFrameHeavy/Desc_ModularFrameHeavy.Desc_ModularFrameHeavy_C");
-	const TCHAR* ComputerPath = TEXT("/Game/FactoryGame/Resource/Parts/Computer/Desc_Computer.Desc_Computer_C");
 	const TCHAR* PlasticPath = TEXT("/Game/FactoryGame/Resource/Parts/Plastic/Desc_Plastic.Desc_Plastic_C");
 	const TCHAR* RubberPath = TEXT("/Game/FactoryGame/Resource/Parts/Rubber/Desc_Rubber.Desc_Rubber_C");
 	const TCHAR* FilterPath = TEXT("/Game/FactoryGame/Resource/Parts/Filter/Desc_Filter.Desc_Filter_C");
 	const TCHAR* IodineFilterPath = TEXT("/Game/FactoryGame/Resource/Parts/IodineInfusedFilter/Desc_HazmatFilter.Desc_HazmatFilter_C");
 	const TCHAR* InhalerPath = TEXT("/Game/FactoryGame/Resource/Equipment/Medkit/Desc_Medkit.Desc_Medkit_C");
+	const TCHAR* ModularFramePath = TEXT("/Game/FactoryGame/Resource/Parts/ModularFrame/Desc_ModularFrame.Desc_ModularFrame_C");
+	const TCHAR* CopperSheetPath = TEXT("/Game/FactoryGame/Resource/Parts/CopperSheet/Desc_CopperSheet.Desc_CopperSheet_C");
+	const TCHAR* SteelPipePath = TEXT("/Game/FactoryGame/Resource/Parts/SteelPipe/Desc_SteelPipe.Desc_SteelPipe_C");
+	const TCHAR* EncasedBeamPath = TEXT("/Game/FactoryGame/Resource/Parts/SteelPlateReinforced/Desc_SteelPlateReinforced.Desc_SteelPlateReinforced_C");
+	const TCHAR* MotorPath = TEXT("/Game/FactoryGame/Resource/Parts/Motor/Desc_Motor.Desc_Motor_C");
+	const TCHAR* FabricPath = TEXT("/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_Fabric.Desc_Fabric_C");
+	const TCHAR* AlcladPath = TEXT("/Game/FactoryGame/Resource/Parts/AluminumPlate/Desc_AluminumPlate.Desc_AluminumPlate_C");
+
+	// What the late modules wait for (see FFPAContent::UnlockLateModules).
+	const TCHAR* GasFilterRecipePath = TEXT("/Game/FactoryGame/Recipes/Equipment/Recipe_FilterGasMask.Recipe_FilterGasMask_C");
+	const TCHAR* IodineFilterRecipePath = TEXT("/Game/FactoryGame/Recipes/Equipment/Recipe_FilterHazmat.Recipe_FilterHazmat_C");
+	const TCHAR* JetpackRecipePath = TEXT("/Game/FactoryGame/Recipes/Equipment/Recipe_JetPack.Recipe_JetPack_C");
+	const TCHAR* InhalerRecipePaths[] = {
+		TEXT("/Game/FactoryGame/Recipes/Equipment/Recipe_MedicinalInhaler.Recipe_MedicinalInhaler_C"),
+		TEXT("/Game/FactoryGame/Recipes/Equipment/Recipe_MedicinalInhalerAlienOrgans.Recipe_MedicinalInhalerAlienOrgans_C"),
+		TEXT("/Game/FactoryGame/Recipes/Equipment/Recipe_NutritionalInhaler.Recipe_NutritionalInhaler_C"),
+		TEXT("/Game/FactoryGame/Recipes/Equipment/Recipe_TherapeuticInhaler.Recipe_TherapeuticInhaler_C"),
+	};
 	// Placeholder art until the mod has its own icons.
 
 	/**
@@ -475,78 +493,79 @@ void UFPARecipeBase::SetProduct(TSubclassOf<UFGItemDescriptor> Item, int32 Amoun
 UFPARecipe_PowerArmor::UFPARecipe_PowerArmor()
 {
 	SetProduct(UFPADesc_PowerArmor::StaticClass());
+	mManufactoringDuration = 90.f;
 }
 
 UFPARecipe_Module_BatteryCell::UFPARecipe_Module_BatteryCell()
 {
 	SetProduct(UFPADesc_Module_BatteryCell::StaticClass());
-	mManufactoringDuration = 6.f;
+	mManufactoringDuration = 40.f;
 }
 
 UFPARecipe_Module_Capacitor::UFPARecipe_Module_Capacitor()
 {
 	SetProduct(UFPADesc_Module_Capacitor::StaticClass());
-	mManufactoringDuration = 6.f;
+	mManufactoringDuration = 40.f;
 }
 
 UFPARecipe_Module_FuelGenerator::UFPARecipe_Module_FuelGenerator()
 {
 	SetProduct(UFPADesc_Module_FuelGenerator::StaticClass());
-	mManufactoringDuration = 8.f;
+	mManufactoringDuration = 50.f;
 }
 
 UFPARecipe_Module_SprintServos::UFPARecipe_Module_SprintServos()
 {
 	SetProduct(UFPADesc_Module_SprintServos::StaticClass());
-	mManufactoringDuration = 6.f;
+	mManufactoringDuration = 45.f;
 }
 
 UFPARecipe_Module_JumpBoosters::UFPARecipe_Module_JumpBoosters()
 {
 	SetProduct(UFPADesc_Module_JumpBoosters::StaticClass());
-	mManufactoringDuration = 6.f;
+	mManufactoringDuration = 45.f;
 }
 
 UFPARecipe_Module_JetpackThrusters::UFPARecipe_Module_JetpackThrusters()
 {
 	SetProduct(UFPADesc_Module_JetpackThrusters::StaticClass());
-	mManufactoringDuration = 8.f;
+	mManufactoringDuration = 60.f;
 }
 
 UFPARecipe_Module_FallDampeners::UFPARecipe_Module_FallDampeners()
 {
 	SetProduct(UFPADesc_Module_FallDampeners::StaticClass());
-	mManufactoringDuration = 6.f;
+	mManufactoringDuration = 45.f;
 }
 
 UFPARecipe_Module_ArmorPlating::UFPARecipe_Module_ArmorPlating()
 {
 	SetProduct(UFPADesc_Module_ArmorPlating::StaticClass());
-	mManufactoringDuration = 8.f;
+	mManufactoringDuration = 50.f;
 }
 
 UFPARecipe_Module_GasFilter::UFPARecipe_Module_GasFilter()
 {
 	SetProduct(UFPADesc_Module_GasFilter::StaticClass());
-	mManufactoringDuration = 8.f;
+	mManufactoringDuration = 50.f;
 }
 
 UFPARecipe_Module_RadiationShielding::UFPARecipe_Module_RadiationShielding()
 {
 	SetProduct(UFPADesc_Module_RadiationShielding::StaticClass());
-	mManufactoringDuration = 8.f;
+	mManufactoringDuration = 60.f;
 }
 
 UFPARecipe_Module_EnergyShield::UFPARecipe_Module_EnergyShield()
 {
 	SetProduct(UFPADesc_Module_EnergyShield::StaticClass());
-	mManufactoringDuration = 8.f;
+	mManufactoringDuration = 60.f;
 }
 
 UFPARecipe_Module_AutoRepair::UFPARecipe_Module_AutoRepair()
 {
 	SetProduct(UFPADesc_Module_AutoRepair::StaticClass());
-	mManufactoringDuration = 8.f;
+	mManufactoringDuration = 50.f;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -556,9 +575,9 @@ UFPASchematic_PowerArmor::UFPASchematic_PowerArmor()
 {
 	mType = ESchematicType::EST_Milestone;
 	mDisplayName = LOCTEXT("SchematicName", "FICSIT Power Armor");
-	mDescription = LOCTEXT("SchematicDesc", "Unlocks the FICSIT Power Armor (4 module slots) and its modules at the Equipment Workshop.");
+	mDescription = LOCTEXT("SchematicDesc", "Unlocks the FICSIT Power Armor (4 module slots) and eight of its modules at the Equipment Workshop. The Gas Filter, Auto-Repair, Jetpack Thrusters and Radiation Shielding modules follow by themselves once you can make Gas Filters, Medicinal Inhalers, the Jetpack and Iodine-Infused Filters.");
 	mTechTier = 2;
-	mTimeToComplete = 120.f;
+	mTimeToComplete = 360.f;
 #if WITH_EDITORONLY_DATA
 	mIncludeInBuilds = EIncludeInBuilds::IIB_PublicBuilds;
 #endif
@@ -595,7 +614,7 @@ UFPASchematic_PowerArmorMk2::UFPASchematic_PowerArmorMk2()
 	mDisplayName = LOCTEXT("SchematicMk2Name", "FICSIT Power Armor Mk.2");
 	mDescription = LOCTEXT("SchematicMk2Desc", "Opens up the rest of the Power Armor's frame: +8 module slots. Upgrades the suit you already have.");
 	mTechTier = 5;
-	mTimeToComplete = 240.f;
+	mTimeToComplete = 600.f;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -618,6 +637,68 @@ const TArray<TSubclassOf<UDamageType>>& FFPAContent::GetGasDamageTypes()
 TSubclassOf<UDamageType> FFPAContent::GetRadiationDamageType()
 {
 	return RadiationDamageType;
+}
+
+void FFPAContent::UnlockLateModules(AFGRecipeManager* Recipes, bool bAnnounce)
+{
+	static bool bBusy = false;  // adding a module recipe calls back in here through the same hook
+	if (bBusy || !Recipes || !Recipes->HasAuthority() || !Recipes->IsRecipeAvailable(UFPARecipe_PowerArmor::StaticClass()))
+	{
+		return;
+	}
+	TGuardValue<bool> Guard(bBusy, true);
+
+	struct FLateModule
+	{
+		TSubclassOf<UFGRecipe> Recipe;
+		TSubclassOf<UFGItemDescriptor> Module;
+		TArray<const TCHAR*> Needs;  // any one of these recipes
+	};
+	static TMap<FString, TSubclassOf<UFGRecipe>> Loaded;
+	auto Find = [](const TCHAR* Path)
+	{
+		TSubclassOf<UFGRecipe>& Recipe = Loaded.FindOrAdd(FString(Path));
+		if (!Recipe)
+		{
+			Recipe = LoadClass<UFGRecipe>(nullptr, Path);
+			KeepAlive(Recipe);
+		}
+		return Recipe;
+	};
+	const FLateModule LateModules[] = {
+		{ UFPARecipe_Module_GasFilter::StaticClass(), UFPADesc_Module_GasFilter::StaticClass(), { GasFilterRecipePath } },
+		{ UFPARecipe_Module_AutoRepair::StaticClass(), UFPADesc_Module_AutoRepair::StaticClass(),
+			{ InhalerRecipePaths[0], InhalerRecipePaths[1], InhalerRecipePaths[2], InhalerRecipePaths[3] } },
+		{ UFPARecipe_Module_JetpackThrusters::StaticClass(), UFPADesc_Module_JetpackThrusters::StaticClass(), { JetpackRecipePath } },
+		{ UFPARecipe_Module_RadiationShielding::StaticClass(), UFPADesc_Module_RadiationShielding::StaticClass(), { IodineFilterRecipePath } },
+	};
+	for (const FLateModule& Late : LateModules)
+	{
+		if (Recipes->IsRecipeAvailable(Late.Recipe))
+		{
+			continue;
+		}
+		const bool bReady = Late.Needs.ContainsByPredicate([&](const TCHAR* Path)
+		{
+			const TSubclassOf<UFGRecipe> Needed = Find(Path);
+			return Needed && Recipes->IsRecipeAvailable(Needed);
+		});
+		if (!bReady)
+		{
+			continue;
+		}
+		Recipes->AddAvailableRecipe(Late.Recipe);
+		const FText Name = UFGItemDescriptor::GetItemName(Late.Module);
+		UE_LOG(LogFicsitPowerArmor, Log, TEXT("Late module unlocked: %s"), *Name.ToString());
+		AFGChatManager* Chat = bAnnounce ? AFGChatManager::Get(Recipes->GetWorld()) : nullptr;
+		if (Chat)
+		{
+			FChatMessageStruct Message;
+			Message.MessageType = EFGChatMessageType::CMT_SystemMessage;
+			Message.MessageText = FText::Format(LOCTEXT("LateModuleUnlocked", "FICSIT Power Armor: the {0} can now be made at the Equipment Workshop."), Name);
+			Chat->BroadcastChatMessage(Message);
+		}
+	}
 }
 
 void FFPAContent::InitializeDefaults()
@@ -672,67 +753,78 @@ void FFPAContent::InitializeDefaults()
 		}
 	}
 
+	// Costs: a bit above the game's own equipment of the same tier (the suit is the big one). Core modules use only
+	// Tier 2 parts, as they unlock with the Tier 2 milestone; the four late modules use parts from when they unlock.
+	const TSubclassOf<UFGItemDescriptor> ModularFrame = LoadItem(ModularFramePath);
+	const TSubclassOf<UFGItemDescriptor> CopperSheet = LoadItem(CopperSheetPath);
 	GetMutableDefault<UFPARecipe_PowerArmor>()->SetIngredients({
-		FItemAmount(ReinforcedPlate, 5),
-		FItemAmount(Rotor, 4),
-		FItemAmount(Cable, 25),
+		FItemAmount(ModularFrame, 5),
+		FItemAmount(ReinforcedPlate, 15),
+		FItemAmount(Rotor, 10),
+		FItemAmount(Cable, 60),
 	});
 	GetMutableDefault<UFPARecipe_Module_BatteryCell>()->SetIngredients({
-		FItemAmount(Rotor, 3),
-		FItemAmount(Cable, 15),
+		FItemAmount(ReinforcedPlate, 4),
+		FItemAmount(CopperSheet, 20),
+		FItemAmount(Wire, 60),
 	});
 	GetMutableDefault<UFPARecipe_Module_Capacitor>()->SetIngredients({
-		FItemAmount(ReinforcedPlate, 2),
-		FItemAmount(Wire, 30),
+		FItemAmount(ModularFrame, 2),
+		FItemAmount(CopperSheet, 30),
+		FItemAmount(Cable, 50),
 	});
 	GetMutableDefault<UFPARecipe_Module_FuelGenerator>()->SetIngredients({
-		FItemAmount(ReinforcedPlate, 3),
-		FItemAmount(Rotor, 4),
-		FItemAmount(Wire, 20),
+		FItemAmount(ModularFrame, 3),
+		FItemAmount(Rotor, 6),
+		FItemAmount(CopperSheet, 25),
 	});
 	GetMutableDefault<UFPARecipe_Module_SprintServos>()->SetIngredients({
-		FItemAmount(Rotor, 4),
-		FItemAmount(Screw, 40),
+		FItemAmount(ReinforcedPlate, 6),
+		FItemAmount(Rotor, 8),
+		FItemAmount(Screw, 150),
 	});
 	GetMutableDefault<UFPARecipe_Module_JumpBoosters>()->SetIngredients({
-		FItemAmount(ReinforcedPlate, 2),
-		FItemAmount(Rotor, 4),
-	});
-	GetMutableDefault<UFPARecipe_Module_JetpackThrusters>()->SetIngredients({
-		FItemAmount(ReinforcedPlate, 4),
-		FItemAmount(Rotor, 6),
-		FItemAmount(Wire, 40),
-	});
-	GetMutableDefault<UFPARecipe_Module_FallDampeners>()->SetIngredients({
-		FItemAmount(ReinforcedPlate, 4),
-		FItemAmount(Screw, 50),
-	});
-
-	const TSubclassOf<UFGItemDescriptor> GasMaskFilter = LoadItem(FilterPath);
-	const TSubclassOf<UFGItemDescriptor> IodineFilter = LoadItem(IodineFilterPath);
-	const TSubclassOf<UFGItemDescriptor> Inhaler = LoadItem(InhalerPath);
-	GetMutableDefault<UFPARecipe_Module_ArmorPlating>()->SetIngredients({
-		FItemAmount(ReinforcedPlate, 8),
-		FItemAmount(Screw, 60),
-	});
-	GetMutableDefault<UFPARecipe_Module_GasFilter>()->SetIngredients({
-		FItemAmount(GasMaskFilter, 5),
-		FItemAmount(ReinforcedPlate, 2),
-		FItemAmount(Wire, 20),
-	});
-	GetMutableDefault<UFPARecipe_Module_RadiationShielding>()->SetIngredients({
-		FItemAmount(IodineFilter, 5),
-		FItemAmount(ReinforcedPlate, 4),
-	});
-	GetMutableDefault<UFPARecipe_Module_EnergyShield>()->SetIngredients({
-		FItemAmount(ReinforcedPlate, 4),
+		FItemAmount(ModularFrame, 2),
 		FItemAmount(Rotor, 6),
 		FItemAmount(Cable, 40),
 	});
+	GetMutableDefault<UFPARecipe_Module_FallDampeners>()->SetIngredients({
+		FItemAmount(ModularFrame, 2),
+		FItemAmount(ReinforcedPlate, 8),
+		FItemAmount(Screw, 200),
+	});
+	GetMutableDefault<UFPARecipe_Module_ArmorPlating>()->SetIngredients({
+		FItemAmount(ModularFrame, 4),
+		FItemAmount(ReinforcedPlate, 20),
+		FItemAmount(Screw, 250),
+	});
+	GetMutableDefault<UFPARecipe_Module_EnergyShield>()->SetIngredients({
+		FItemAmount(ModularFrame, 4),
+		FItemAmount(Rotor, 10),
+		FItemAmount(CopperSheet, 40),
+		FItemAmount(Cable, 100),
+	});
+
+	// Late modules.
+	GetMutableDefault<UFPARecipe_Module_GasFilter>()->SetIngredients({
+		FItemAmount(LoadItem(FilterPath), 10),
+		FItemAmount(LoadItem(FabricPath), 40),
+		FItemAmount(LoadItem(SteelPipePath), 10),
+	});
 	GetMutableDefault<UFPARecipe_Module_AutoRepair>()->SetIngredients({
-		FItemAmount(Inhaler, 5),
-		FItemAmount(Rotor, 2),
-		FItemAmount(Wire, 20),
+		FItemAmount(LoadItem(InhalerPath), 10),
+		FItemAmount(ModularFrame, 3),
+		FItemAmount(Wire, 60),
+	});
+	GetMutableDefault<UFPARecipe_Module_JetpackThrusters>()->SetIngredients({
+		FItemAmount(LoadItem(MotorPath), 5),
+		FItemAmount(LoadItem(EncasedBeamPath), 5),
+		FItemAmount(Wire, 100),
+	});
+	GetMutableDefault<UFPARecipe_Module_RadiationShielding>()->SetIngredients({
+		FItemAmount(LoadItem(IodineFilterPath), 10),
+		FItemAmount(LoadItem(AlcladPath), 30),
+		FItemAmount(LoadItem(RubberPath), 30),
 	});
 
 	// What the protection modules block: the Gas Mask's gas damage types, and the radiation settings' damage type.
@@ -757,10 +849,12 @@ void FFPAContent::InitializeDefaults()
 	}
 
 	UFPASchematic_PowerArmor* Schematic = GetMutableDefault<UFPASchematic_PowerArmor>();
+	// Priced near the game's Tier 3 milestones (it is a Tier 2 milestone, but a big step up for the pioneer).
 	Schematic->SetCostAndIcon({
+		FItemAmount(ModularFrame, 20),
 		FItemAmount(ReinforcedPlate, 100),
-		FItemAmount(Rotor, 50),
-		FItemAmount(Cable, 200),
+		FItemAmount(Rotor, 100),
+		FItemAmount(Cable, 400),
 	}, FFPAIcons::Get(FFPAIcons::Suit));
 
 	// The game's own recipe-unlock Blueprint carries the HUB reward display, so use it rather than a bare C++ unlock.
@@ -779,13 +873,9 @@ void FFPAContent::InitializeDefaults()
 				UFPARecipe_Module_FuelGenerator::StaticClass(),
 				UFPARecipe_Module_SprintServos::StaticClass(),
 				UFPARecipe_Module_JumpBoosters::StaticClass(),
-				UFPARecipe_Module_JetpackThrusters::StaticClass(),
 				UFPARecipe_Module_FallDampeners::StaticClass(),
 				UFPARecipe_Module_ArmorPlating::StaticClass(),
-				UFPARecipe_Module_GasFilter::StaticClass(),
-				UFPARecipe_Module_RadiationShielding::StaticClass(),
 				UFPARecipe_Module_EnergyShield::StaticClass(),
-				UFPARecipe_Module_AutoRepair::StaticClass(),
 			};
 		}
 		else
@@ -819,10 +909,10 @@ void FFPAContent::InitializeDefaults()
 	// Tier 5 milestone: no recipe, just more slots for the suit (counted in FFPAResearchEffect::GetPurchased).
 	UFPASchematic_PowerArmorMk2* Mk2 = GetMutableDefault<UFPASchematic_PowerArmorMk2>();
 	Mk2->SetCostAndIcon({
-		FItemAmount(LoadItem(HeavyFramePath), 20),
-		FItemAmount(LoadItem(ComputerPath), 20),
-		FItemAmount(LoadItem(PlasticPath), 200),
-		FItemAmount(LoadItem(RubberPath), 200),
+		FItemAmount(LoadItem(MotorPath), 150),
+		FItemAmount(LoadItem(EncasedBeamPath), 100),
+		FItemAmount(LoadItem(PlasticPath), 300),
+		FItemAmount(LoadItem(RubberPath), 300),
 	}, FFPAIcons::Get(FFPAIcons::SuitMk2));
 	if (InfoOnlyUnlock)
 	{

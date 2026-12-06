@@ -8,6 +8,7 @@
 #include "FGInventoryComponentEquipment.h"
 #include "FGInventoryLibrary.h"
 #include "Patching/NativeHookManager.h"
+#include "FGRecipeManager.h"
 
 namespace
 {
@@ -74,6 +75,14 @@ void FFPAHooks::Install()
 
 	// Jetpack Thrusters (see AFPAPowerArmor::InstallJetpackHooks).
 	AFPAPowerArmor::InstallJetpackHooks();
+
+	// Modules that wait for later game content unlock once the player has what they need (see FFPAContent::UnlockLateModules).
+	SUBSCRIBE_METHOD_AFTER(AFGRecipeManager::AddAvailableRecipe,
+		[](AFGRecipeManager* Recipes, TSubclassOf<UFGRecipe> Recipe) { FFPAContent::UnlockLateModules(Recipes, true); });
+	SUBSCRIBE_METHOD_AFTER(AFGRecipeManager::AddAvailableRecipes,
+		[](AFGRecipeManager* Recipes, TArray<TSubclassOf<UFGRecipe>> Added) { FFPAContent::UnlockLateModules(Recipes, true); });
+	SUBSCRIBE_METHOD_VIRTUAL_AFTER(AFGRecipeManager::PostLoadGame_Implementation, GetMutableDefault<AFGRecipeManager>(),
+		[](AFGRecipeManager* Recipes, int32 SaveVersion, int32 GameVersion) { FFPAContent::UnlockLateModules(Recipes, false); });
 
 	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Hooks installed"));
 }

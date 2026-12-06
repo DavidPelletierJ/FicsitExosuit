@@ -371,6 +371,13 @@ struct FFPAContent
 {
 	static void InitializeDefaults();
 
+	/**
+	 * Server: gives the recipes of the modules that wait for later game content (Gas Filter, Radiation Shielding,
+	 * Auto-Repair, Jetpack Thrusters) once the Power Armor recipe and what each one needs are both available. Called
+	 * whenever recipes are added and after a save loads (see FFPAHooks). bAnnounce posts a chat line per module.
+	 */
+	static void UnlockLateModules(class AFGRecipeManager* Recipes, bool bAnnounce);
+
 	/** Every item the Fuel Generator module can burn, least energy first (the order it uses them up). Filled in by InitializeDefaults. */
 	static const TArray<TSubclassOf<UFGItemDescriptor>>& GetGeneratorFuels();
 
