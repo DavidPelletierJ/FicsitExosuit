@@ -117,7 +117,7 @@ void UFPAModuleScreen::BuildLayout()
 		return Block;
 	};
 
-	AddText(TEXT("Title"), LOCTEXT("ScreenTitle", "POWER ARMOR MODULES"), 20, ScreenAccent, 0.f);
+	AddText(TEXT("Title"), LOCTEXT("ScreenTitle", "EXOSUIT MODULES"), 20, ScreenAccent, 0.f);
 	StatsText = AddText(TEXT("Stats"), FText::GetEmpty(), 12, FLinearColor::White, 6.f);
 
 	AddText(TEXT("SlotsLabel"), LOCTEXT("SlotsLabel", "INSTALLED  -  click a module to take it out"), 11, MutedText, 18.f);

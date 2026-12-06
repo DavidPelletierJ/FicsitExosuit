@@ -120,7 +120,7 @@ namespace
 UFPADesc_PowerArmor::UFPADesc_PowerArmor()
 {
 	mUseDisplayNameAndDescription = true;
-	mDisplayName = LOCTEXT("ArmorName", "FICSIT Power Armor");
+	mDisplayName = LOCTEXT("ArmorName", "FICSIT Exosuit");
 	mDescription = LOCTEXT("ArmorDesc",
 		"A powered body suit with its own energy cell. The cell slowly charges itself while worn.\n"
 		"Install modules in the suit's slots to upgrade it.\n\n"
@@ -171,13 +171,13 @@ void UFPAModuleDescriptor::SetNameAndDescription(const FText& Name, const FText&
 	Flavor = InFlavor;
 	// Read stats from this object: asking for the class defaults here would recurse while they are being built.
 	const FText Stats = GetStatsTextFor(this);
-	mDescription = FText::Format(LOCTEXT("ModuleDesc", "{0}\n\n{1}\n\nInstall it in the FICSIT Power Armor's module slots."), Flavor, Stats);
+	mDescription = FText::Format(LOCTEXT("ModuleDesc", "{0}\n\n{1}\n\nInstall it in the FICSIT Exosuit's module slots."), Flavor, Stats);
 }
 
 void UFPAModuleDescriptor::SetUpgradeText(const FText& Upgrades)
 {
 	const FText Stats = GetStatsTextFor(this, nullptr, false);
-	mDescription = FText::Format(LOCTEXT("ModuleDescMk", "{0}\n\nMk.1:\n{1}\n\n{2}\n\nInstall it in the FICSIT Power Armor's module slots."), Flavor, Stats, Upgrades);
+	mDescription = FText::Format(LOCTEXT("ModuleDescMk", "{0}\n\nMk.1:\n{1}\n\n{2}\n\nInstall it in the FICSIT Exosuit's module slots."), Flavor, Stats, Upgrades);
 }
 
 FText UFPAModuleDescriptor::GetStatsText(TSubclassOf<UFPAModuleDescriptor> Module)
@@ -382,21 +382,21 @@ UFPADesc_Module_BatteryCell::UFPADesc_Module_BatteryCell()
 {
 	CapacityBonus = 100.f;
 	SetNameAndDescription(LOCTEXT("BatteryCellName", "Battery Cell Module"),
-		LOCTEXT("BatteryCellFlavor", "An extra energy cell for the Power Armor."));
+		LOCTEXT("BatteryCellFlavor", "An extra energy cell for the Exosuit."));
 }
 
 UFPADesc_Module_Capacitor::UFPADesc_Module_Capacitor()
 {
 	RechargeBonus = 0.75f;
 	SetNameAndDescription(LOCTEXT("CapacitorName", "Capacitor Module"),
-		LOCTEXT("CapacitorFlavor", "Speeds up the Power Armor's built-in charger."));
+		LOCTEXT("CapacitorFlavor", "Speeds up the Exosuit's built-in charger."));
 }
 
 UFPADesc_Module_FuelGenerator::UFPADesc_Module_FuelGenerator()
 {
 	GeneratorRate = 2.f;
 	SetNameAndDescription(LOCTEXT("FuelGeneratorName", "Fuel Generator Module"),
-		LOCTEXT("FuelGeneratorFlavor", "A compact burner that keeps the Power Armor charged from the fuel you carry."));
+		LOCTEXT("FuelGeneratorFlavor", "A compact burner that keeps the Exosuit charged from the fuel you carry."));
 }
 
 UFPADesc_Module_SprintServos::UFPADesc_Module_SprintServos()
@@ -574,8 +574,8 @@ UFPARecipe_Module_AutoRepair::UFPARecipe_Module_AutoRepair()
 UFPASchematic_PowerArmor::UFPASchematic_PowerArmor()
 {
 	mType = ESchematicType::EST_Milestone;
-	mDisplayName = LOCTEXT("SchematicName", "FICSIT Power Armor");
-	mDescription = LOCTEXT("SchematicDesc", "Unlocks the FICSIT Power Armor (4 module slots) and eight of its modules at the Equipment Workshop. The Gas Filter, Auto-Repair, Jetpack Thrusters and Radiation Shielding modules follow by themselves once you can make Gas Filters, Medicinal Inhalers, the Jetpack and Iodine-Infused Filters.");
+	mDisplayName = LOCTEXT("SchematicName", "FICSIT Exosuit");
+	mDescription = LOCTEXT("SchematicDesc", "Unlocks the FICSIT Exosuit (4 module slots) and eight of its modules at the Equipment Workshop. The Gas Filter, Auto-Repair, Jetpack Thrusters and Radiation Shielding modules follow by themselves once you can make Gas Filters, Medicinal Inhalers, the Jetpack and Iodine-Infused Filters.");
 	mTechTier = 2;
 	mTimeToComplete = 360.f;
 #if WITH_EDITORONLY_DATA
@@ -611,8 +611,8 @@ void UFPASchematic_PowerArmor::SetDependencies(const TArray<UFGAvailabilityDepen
 
 UFPASchematic_PowerArmorMk2::UFPASchematic_PowerArmorMk2()
 {
-	mDisplayName = LOCTEXT("SchematicMk2Name", "FICSIT Power Armor Mk.2");
-	mDescription = LOCTEXT("SchematicMk2Desc", "Opens up the rest of the Power Armor's frame: +8 module slots. Upgrades the suit you already have.");
+	mDisplayName = LOCTEXT("SchematicMk2Name", "FICSIT Exosuit Mk.2");
+	mDescription = LOCTEXT("SchematicMk2Desc", "Opens up the rest of the Exosuit's frame: +8 module slots. Upgrades the suit you already have.");
 	mTechTier = 5;
 	mTimeToComplete = 600.f;
 }
@@ -695,7 +695,7 @@ void FFPAContent::UnlockLateModules(AFGRecipeManager* Recipes, bool bAnnounce)
 		{
 			FChatMessageStruct Message;
 			Message.MessageType = EFGChatMessageType::CMT_SystemMessage;
-			Message.MessageText = FText::Format(LOCTEXT("LateModuleUnlocked", "FICSIT Power Armor: the {0} can now be made at the Equipment Workshop."), Name);
+			Message.MessageText = FText::Format(LOCTEXT("LateModuleUnlocked", "FICSIT Exosuit: the {0} can now be made at the Equipment Workshop."), Name);
 			Chat->BroadcastChatMessage(Message);
 		}
 	}
@@ -926,8 +926,8 @@ void FFPAContent::InitializeDefaults()
 			}
 		};
 		UTexture2D* Icon = FFPAIcons::Get(FFPAIcons::SuitMk2);
-		SetInfo(TEXT("mUnlockName"), LOCTEXT("Mk2UnlockName", "Power Armor: +8 module slots"));
-		SetInfo(TEXT("mUnlockDescription"), LOCTEXT("Mk2UnlockDesc", "Your FICSIT Power Armor gets 8 more module slots: enough for one of every module, with Module Racks adding more."));
+		SetInfo(TEXT("mUnlockName"), LOCTEXT("Mk2UnlockName", "Exosuit: +8 module slots"));
+		SetInfo(TEXT("mUnlockDescription"), LOCTEXT("Mk2UnlockDesc", "Your FICSIT Exosuit gets 8 more module slots: enough for one of every module, with Module Racks adding more."));
 		SetInfo(TEXT("mUnlockIconBig"), TObjectPtr<UTexture2D>(Icon));
 		SetInfo(TEXT("mUnlockIconSmall"), TObjectPtr<UTexture2D>(Icon));
 		Mk2->SetUnlocks({ Info });

@@ -6,7 +6,7 @@
 import unreal
 
 FOLDER = "/FicsitPowerArmor/Input"
-CATEGORY = "FICSIT Power Armor"
+CATEGORY = "FICSIT Exosuit"
 PARENT = "/Game/FactoryGame/Inputs/Player/MC_PlayerActions.MC_PlayerActions"
 
 # Asset name, mapping name (saved in the player's key settings), shown name, default key.

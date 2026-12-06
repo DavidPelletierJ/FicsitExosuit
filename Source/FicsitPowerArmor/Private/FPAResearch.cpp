@@ -672,7 +672,7 @@ UFPAResearchSchematic::UFPAResearchSchematic()
 	if (const FResearchDef* Def = FindResearchDef(GetClass()))
 	{
 		mDisplayName = Def->Name;
-		mDescription = FText::Format(LOCTEXT("ResearchDesc", "{0}\n\n{1}\n\nWorks while you wear the FICSIT Power Armor and it has energy."),
+		mDescription = FText::Format(LOCTEXT("ResearchDesc", "{0}\n\n{1}\n\nWorks while you wear the FICSIT Exosuit and it has energy."),
 			Def->Flavor, Def->Effect.Describe());
 		mTimeToComplete = GetResearchCostTiers()[GetResearchCostTier(*Def)].Seconds;
 		TreeCoordinates = Def->Coordinates;
@@ -824,8 +824,8 @@ void UFPAResearchTreeBase::SetCategory(EFPAResearchTree InCategory)
 	}
 	mPreUnlockDisplayName = Name;
 	mDisplayName = Name;
-	mPreUnlockDescription = LOCTEXT("TreePreDesc", "Complete the FICSIT Power Armor milestone in the HUB to research upgrades for the suit.");
-	mPostUnlockDescription = FText::Format(LOCTEXT("TreePostDesc", "Upgrades for the FICSIT Power Armor: {0}\nEach module is Mk.1; every Mk.2-5 adds its strength again."), About);
+	mPreUnlockDescription = LOCTEXT("TreePreDesc", "Complete the FICSIT Exosuit milestone in the HUB to research upgrades for the suit.");
+	mPostUnlockDescription = FText::Format(LOCTEXT("TreePostDesc", "Upgrades for the FICSIT Exosuit: {0}\nEach module is Mk.1; every Mk.2-5 adds its strength again."), About);
 }
 
 const TArray<TSubclassOf<UFPAResearchTreeBase>>& UFPAResearchTreeBase::GetAll()

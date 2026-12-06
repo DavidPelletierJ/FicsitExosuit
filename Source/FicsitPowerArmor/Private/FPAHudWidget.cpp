@@ -49,7 +49,7 @@ void UFPAHudWidget::BuildLayout()
 	BoxSlot->SetAutoSize(true);
 
 	UTextBlock* Label = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("EnergyLabel"));
-	Label->SetText(LOCTEXT("HudLabel", "POWER ARMOR"));
+	Label->SetText(LOCTEXT("HudLabel", "EXOSUIT"));
 	Label->SetColorAndOpacity(FSlateColor(FicsitOrange));
 	SetFontSize(Label, 11);
 	Label->SetShadowOffset(FVector2D(1.f, 1.f));

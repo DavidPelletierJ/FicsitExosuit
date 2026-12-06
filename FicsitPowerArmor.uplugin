@@ -4,7 +4,7 @@
 	"VersionName": "0.1.0",
 	"SemVersion": "0.1.0",
 	"GameVersion": ">=520140",
-	"FriendlyName": "FICSIT Power Armor",
+	"FriendlyName": "FICSIT Exosuit",
 	"Description": "A powered body suit with its own energy supply. Install crafted modules to boost movement, protect against hazards and generate power.",
 	"Category": "Modding",
 	"CreatedBy": "Swift",
