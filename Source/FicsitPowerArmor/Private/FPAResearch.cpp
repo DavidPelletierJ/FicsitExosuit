@@ -350,19 +350,19 @@ namespace
 				{6, 4}, {TEXT("FPAResearch_Repair3")}, I::Inhaler, Fx(&E::RepairRateBoost, 1.f) },
 
 			// Gas Filter Module
-			{ T::Hazard, TEXT("FPAResearch_FilterEfficiency"), LOCTEXT("RFilterEfficiency", "Gas Filter Mk.2"), LOCTEXT("RFilterEfficiencyF", "Finer scrubbers. Half the energy per point of gas blocked."),
+			{ T::Hazard, TEXT("FPAResearch_FilterEfficiency"), LOCTEXT("RFilterEfficiency", "Gas Filter Mk.2"), LOCTEXT("RFilterEfficiencyF", "Finer scrubbers. Half the energy while in gas."),
 				{3, 0}, {}, I::Filter, Fx(&E::GasEfficiency, 1.f) },
-			{ T::Hazard, TEXT("FPAResearch_Gas3"), LOCTEXT("RGas3", "Gas Filter Mk.3"), LOCTEXT("RGas3F", "Rubber-sealed intakes. A third of the energy per point of gas blocked."),
+			{ T::Hazard, TEXT("FPAResearch_Gas3"), LOCTEXT("RGas3", "Gas Filter Mk.3"), LOCTEXT("RGas3F", "Rubber-sealed intakes. A third of the energy while in gas."),
 				{2, 1}, {TEXT("FPAResearch_FilterEfficiency")}, I::Filter, Fx(&E::GasEfficiency, 1.f) },
-			{ T::Hazard, TEXT("FPAResearch_Gas4"), LOCTEXT("RGas4", "Gas Filter Mk.4"), LOCTEXT("RGas4F", "Self-cleaning filters. A quarter of the energy per point of gas blocked."),
+			{ T::Hazard, TEXT("FPAResearch_Gas4"), LOCTEXT("RGas4", "Gas Filter Mk.4"), LOCTEXT("RGas4F", "Self-cleaning filters. A quarter of the energy while in gas."),
 				{2, 2}, {TEXT("FPAResearch_Gas3")}, I::Filter, Fx(&E::GasEfficiency, 1.f) },
 
 			// Radiation Shielding Module
-			{ T::Hazard, TEXT("FPAResearch_Radiation2"), LOCTEXT("RRadiation2", "Radiation Shielding Mk.2"), LOCTEXT("RRadiation2F", "A thicker lining. Half the energy per point of radiation blocked."),
+			{ T::Hazard, TEXT("FPAResearch_Radiation2"), LOCTEXT("RRadiation2", "Radiation Shielding Mk.2"), LOCTEXT("RRadiation2F", "A thicker lining. Half the energy while exposed."),
 				{4, 1}, {TEXT("FPAResearch_FilterEfficiency")}, I::Iodine, Fx(&E::RadiationEfficiency, 1.f) },
-			{ T::Hazard, TEXT("FPAResearch_Radiation3"), LOCTEXT("RRadiation3", "Radiation Shielding Mk.3"), LOCTEXT("RRadiation3F", "Layered plastic and iodine. A third of the energy per point of radiation blocked."),
+			{ T::Hazard, TEXT("FPAResearch_Radiation3"), LOCTEXT("RRadiation3", "Radiation Shielding Mk.3"), LOCTEXT("RRadiation3F", "Layered plastic and iodine. A third of the energy while exposed."),
 				{4, 2}, {TEXT("FPAResearch_Radiation2")}, I::Iodine, Fx(&E::RadiationEfficiency, 1.f) },
-			{ T::Hazard, TEXT("FPAResearch_Radiation4"), LOCTEXT("RRadiation4", "Radiation Shielding Mk.4"), LOCTEXT("RRadiation4F", "A field that bends radiation away. A quarter of the energy per point of radiation blocked."),
+			{ T::Hazard, TEXT("FPAResearch_Radiation4"), LOCTEXT("RRadiation4", "Radiation Shielding Mk.4"), LOCTEXT("RRadiation4F", "A field that bends radiation away. A quarter of the energy while exposed."),
 				{4, 3}, {TEXT("FPAResearch_Radiation3")}, I::Iodine, Fx(&E::RadiationEfficiency, 1.f) },
 			// Mk.5 (Mk.4 for Power Management and Module Racks): the endgame step of every line
 			{ T::Power, TEXT("FPAResearch_PowerCell4"), LOCTEXT("RPowerCell4", "Suit Power Cell Mk.5"), LOCTEXT("RPowerCell4F", "A cell built into every plate of the suit. With a Battery Cell Module installed, the suit's own cell holds 500 MJ."),
@@ -395,9 +395,9 @@ namespace
 				{4, 4}, {TEXT("FPAResearch_Armor4")}, I::HeavyFrame, Fx(&E::ArmorPerPlate, 0.2f) + Fx(&E::ArmorCap, 0.05f) },
 			{ T::Protection, TEXT("FPAResearch_Repair5"), LOCTEXT("RRepair5", "Auto-Repair Mk.5"), LOCTEXT("RRepair5F", "You heal faster than most things can hurt you. Each Auto-Repair Module heals 5 health per second."),
 				{6, 5}, {TEXT("FPAResearch_Repair4")}, I::Inhaler, Fx(&E::RepairRateBoost, 1.f) },
-			{ T::Hazard, TEXT("FPAResearch_Gas5"), LOCTEXT("RGas5", "Gas Filter Mk.5"), LOCTEXT("RGas5F", "Breathe anywhere. A fifth of the energy per point of gas blocked."),
+			{ T::Hazard, TEXT("FPAResearch_Gas5"), LOCTEXT("RGas5", "Gas Filter Mk.5"), LOCTEXT("RGas5F", "Breathe anywhere. A fifth of the energy while in gas."),
 				{2, 3}, {TEXT("FPAResearch_Gas4")}, I::Filter, Fx(&E::GasEfficiency, 1.f) },
-			{ T::Hazard, TEXT("FPAResearch_Radiation5"), LOCTEXT("RRadiation5", "Radiation Shielding Mk.5"), LOCTEXT("RRadiation5F", "Walk through a reactor hall. A fifth of the energy per point of radiation blocked."),
+			{ T::Hazard, TEXT("FPAResearch_Radiation5"), LOCTEXT("RRadiation5", "Radiation Shielding Mk.5"), LOCTEXT("RRadiation5F", "Walk through a reactor hall. A fifth of the energy while exposed."),
 				{4, 4}, {TEXT("FPAResearch_Radiation4")}, I::Iodine, Fx(&E::RadiationEfficiency, 1.f) },
 		};
 		return Defs;

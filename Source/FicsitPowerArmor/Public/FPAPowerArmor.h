@@ -55,9 +55,11 @@ struct FICSITPOWERARMOR_API FFPASuitStats
 	float EnergyPerFallMeter = 0.f;
 	float DamageReduction = 0.f;
 	bool bBlocksGas = false;
-	float GasEnergyPerDamage = 0.f;
+	/** MJ per second while blocking gas in light exposure (more in heavy exposure). */
+	float GasDrain = 0.f;
 	bool bBlocksRadiation = false;
-	float RadiationEnergyPerDamage = 0.f;
+	/** MJ per second while blocking radiation in light exposure (more in heavy exposure). */
+	float RadiationDrain = 0.f;
 	/** 0 = no shield. */
 	float ShieldEnergyPerDamage = 0.f;
 	float RepairRate = 0.f;
@@ -247,6 +249,12 @@ private:
 	/** Server: what the protection modules did since the last log line. */
 	float ReportArmor = 0.f, ReportGas = 0.f, ReportRadiation = 0.f, ReportShield = 0.f, ReportRepair = 0.f;
 	float TimeSinceReport = 0.f;
+
+	/** Server: gas and radiation blocked lately (decays over ExposureTime seconds), and when each last hit. */
+	float GasExposure = 0.f;
+	float RadiationExposure = 0.f;
+	float LastGasTime = -1000.f;
+	float LastRadiationTime = -1000.f;
 
 	/** Whether powered module effects are on (see the hysteresis in Tick). */
 	bool bModulesOnline = true;

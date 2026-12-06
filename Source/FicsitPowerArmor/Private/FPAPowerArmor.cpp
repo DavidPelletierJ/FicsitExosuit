@@ -121,12 +121,12 @@ FFPASuitStats AFPAPowerArmor::GetStats() const
 			auto Cheapest = [](bool bHave, float Current, float Candidate) { return bHave ? FMath::Min(Current, Candidate) : Candidate; };
 			if (Defaults->bBlocksGas)
 			{
-				Stats.GasEnergyPerDamage = Cheapest(Stats.bBlocksGas, Stats.GasEnergyPerDamage, Defaults->EnergyPerHazardDamage);
+				Stats.GasDrain = Cheapest(Stats.bBlocksGas, Stats.GasDrain, Defaults->HazardDrain);
 				Stats.bBlocksGas = true;
 			}
 			if (Defaults->bBlocksRadiation)
 			{
-				Stats.RadiationEnergyPerDamage = Cheapest(Stats.bBlocksRadiation, Stats.RadiationEnergyPerDamage, Defaults->EnergyPerHazardDamage);
+				Stats.RadiationDrain = Cheapest(Stats.bBlocksRadiation, Stats.RadiationDrain, Defaults->HazardDrain);
 				Stats.bBlocksRadiation = true;
 			}
 			if (Defaults->ShieldEnergyPerDamage > 0.f)
@@ -182,8 +182,8 @@ FFPASuitStats AFPAPowerArmor::GetStats() const
 	Stats.EnergyPerJump *= General;
 	Stats.DrainWhileZiplining *= General;
 	Stats.EnergyPerFallMeter *= General * Efficient(Research.FallEfficiency);
-	Stats.GasEnergyPerDamage *= General * Efficient(Research.GasEfficiency);
-	Stats.RadiationEnergyPerDamage *= General * Efficient(Research.RadiationEfficiency);
+	Stats.GasDrain *= General * Efficient(Research.GasEfficiency);
+	Stats.RadiationDrain *= General * Efficient(Research.RadiationEfficiency);
 	Stats.ShieldEnergyPerDamage *= General * Efficient(Research.ShieldEfficiency);
 	Stats.EnergyPerHealthRepaired *= General;
 
@@ -304,6 +304,26 @@ void AFPAPowerArmor::TickEnergy(float DeltaSeconds, const FFPASuitStats& Stats)
 			LastSeenJumpTime = Movement->mLastJumpTimeStamp;
 		}
 	}
+
+	// Gas Filter and Radiation Shielding: a drain per second while they are blocking something, 1x in light exposure
+	// up to HeavyExposureFactor x in heavy exposure. Exposure is the damage blocked lately, decaying over ExposureTime s
+	// (so Exposure / ExposureTime is about the damage per second). A hit within the last ExposureTime seconds keeps it running.
+	constexpr float ExposureTime = 2.f;
+	const float Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+	const float Decay = FMath::Exp(-DeltaSeconds / ExposureTime);
+	GasExposure *= Decay;
+	RadiationExposure *= Decay;
+	auto HazardDrain = [Now, ExposureTime](float Rate, float Exposure, float LastHit)
+	{
+		if (Rate <= 0.f || Now - LastHit > ExposureTime)
+		{
+			return 0.f;
+		}
+		const float Heavy = FMath::Clamp(Exposure / ExposureTime / FFPAContent::HeavyExposureDamageRate, 0.f, 1.f);
+		return Rate * (1.f + (FFPAContent::HeavyExposureFactor - 1.f) * Heavy);
+	};
+	Drain += HazardDrain(Stats.GasDrain, GasExposure, LastGasTime);
+	Drain += HazardDrain(Stats.RadiationDrain, RadiationExposure, LastRadiationTime);
 
 	Energy += (Stats.RechargeRate - Drain) * DeltaSeconds;
 	Energy = FMath::Clamp(Energy, 0.f, Stats.MaxEnergy);
@@ -519,16 +539,22 @@ float AFPAPowerArmor::AdjustDamage_Implementation(const float DamageAmount, cons
 	{
 		if (Stats.bBlocksGas && bPowered)
 		{
-			Damage = AbsorbWithEnergy(Damage, Stats.GasEnergyPerDamage, Absorbed);
-			ReportGas += Absorbed;
+			// Paid per second while in gas (see TickEnergy), not per point: block it all and note the exposure.
+			ReportGas += Damage;
+			GasExposure += Damage;
+			LastGasTime = GetWorld()->GetTimeSeconds();
+			Damage = 0.f;
 		}
 	}
 	else if (FFPAContent::GetRadiationDamageType() && DamageType->IsA(FFPAContent::GetRadiationDamageType()))
 	{
 		if (Stats.bBlocksRadiation && bPowered)
 		{
-			Damage = AbsorbWithEnergy(Damage, Stats.RadiationEnergyPerDamage, Absorbed);
-			ReportRadiation += Absorbed;
+			// Paid per second while exposed (see TickEnergy), not per point: block it all and note the exposure.
+			ReportRadiation += Damage;
+			RadiationExposure += Damage;
+			LastRadiationTime = GetWorld()->GetTimeSeconds();
+			Damage = 0.f;
 		}
 	}
 	else

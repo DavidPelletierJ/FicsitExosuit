@@ -219,11 +219,11 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 	}
 	if (Defaults->bBlocksGas)
 	{
-		Lines.Add(FText::Format(LOCTEXT("StatGas", "Blocks poison gas damage (uses {0} MJ per point blocked)"), FText::AsNumber(Defaults->EnergyPerHazardDamage)));
+		Lines.Add(FText::Format(LOCTEXT("StatGas", "Blocks poison gas damage (uses {0}-{1} MJ/s while in gas)"), FText::AsNumber(Defaults->HazardDrain), FText::AsNumber(Defaults->HazardDrain * FFPAContent::HeavyExposureFactor)));
 	}
 	if (Defaults->bBlocksRadiation)
 	{
-		Lines.Add(FText::Format(LOCTEXT("StatRadiation", "Blocks radiation damage (uses {0} MJ per point blocked)"), FText::AsNumber(Defaults->EnergyPerHazardDamage)));
+		Lines.Add(FText::Format(LOCTEXT("StatRadiation", "Blocks radiation damage (uses {0}-{1} MJ/s while exposed)"), FText::AsNumber(Defaults->HazardDrain), FText::AsNumber(Defaults->HazardDrain * FFPAContent::HeavyExposureFactor)));
 	}
 	if (Defaults->ShieldEnergyPerDamage > 0.f)
 	{
@@ -308,7 +308,7 @@ UFPADesc_Module_ArmorPlating::UFPADesc_Module_ArmorPlating()
 UFPADesc_Module_GasFilter::UFPADesc_Module_GasFilter()
 {
 	bBlocksGas = true;
-	EnergyPerHazardDamage = 0.5f;  // a gas cloud (~10 damage/s) costs ~5 MJ/s before upgrades, ~2.5 at Mk.2
+	HazardDrain = 5.f;  // MJ/s while in gas: 5 in a thin cloud, up to 7.5 in a thick one, before upgrades
 	SetNameAndDescription(LOCTEXT("GasFilterName", "Gas Filter Module"),
 		LOCTEXT("GasFilterFlavor", "A powered air scrubber that keeps poison gas out of the suit. Frees your Head slot from the Gas Mask."));
 }
@@ -316,7 +316,7 @@ UFPADesc_Module_GasFilter::UFPADesc_Module_GasFilter()
 UFPADesc_Module_RadiationShielding::UFPADesc_Module_RadiationShielding()
 {
 	bBlocksRadiation = true;
-	EnergyPerHazardDamage = 1.f;   // ~0.4-2.5 MJ/s near uranium before upgrades, more in a hot zone
+	HazardDrain = 5.f;  // MJ/s while exposed: 5 near uranium, up to 7.5 in a hot zone, before upgrades
 	SetNameAndDescription(LOCTEXT("RadiationShieldingName", "Radiation Shielding Module"),
 		LOCTEXT("RadiationShieldingFlavor", "An iodine-infused lining with a powered field that turns away radiation."));
 }

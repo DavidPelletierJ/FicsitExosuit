@@ -92,9 +92,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Module|Protection")
 	bool bBlocksRadiation = false;
 
-	/** MJ per point of gas or radiation damage blocked. */
+	/** MJ per second while blocking gas or radiation in light exposure; heavy exposure costs up to 1.5x this. */
 	UPROPERTY(EditDefaultsOnly, Category = "Module|Protection")
-	float EnergyPerHazardDamage = 0.f;
+	float HazardDrain = 0.f;
 
 	/** Energy shield: MJ per point of damage absorbed (0 = not a shield). */
 	UPROPERTY(EditDefaultsOnly, Category = "Module|Protection")
@@ -376,6 +376,10 @@ struct FFPAContent
 
 	/** Most damage Armor Plating can take off, however many plates are installed. */
 	static constexpr float MaxDamageReduction = 0.6f;
+	/** Gas and radiation drain: light exposure costs the module's HazardDrain, heavy exposure (this many damage per
+	 *  second or more) costs HeavyExposureFactor times that, in between it scales. */
+	static constexpr float HeavyExposureFactor = 1.5f;
+	static constexpr float HeavyExposureDamageRate = 10.f;
 
 	/** Seconds without taking damage before Auto-Repair starts healing. */
 	static constexpr float RepairDelay = 5.f;
