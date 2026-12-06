@@ -230,11 +230,11 @@ namespace
 		const FFPAResearchEffect Armor = Fx(&E::ArmorPerPlate, 0.2f) + Fx(&E::ArmorCap, 0.1f);
 		static const TArray<FResearchDef> Defs = {
 			// Trunk: the suit's own cell
-			{ T::Power, TEXT("FPAResearch_PowerCell1"), LOCTEXT("RPowerCell1", "Suit Power Cell Mk.2"), LOCTEXT("RPowerCell1F", "A bigger cell in the suit itself. Suit capacity: 200 MJ."),
+			{ T::Power, TEXT("FPAResearch_PowerCell1"), LOCTEXT("RPowerCell1", "Suit Power Cell Mk.2"), LOCTEXT("RPowerCell1F", "A bigger cell in the suit itself. With a Battery Cell Module installed, the suit's own cell holds 200 MJ."),
 				{3, 0}, {}, I::Battery, Fx(&E::BaseCapacity, 100.f) },
-			{ T::Power, TEXT("FPAResearch_PowerCell2"), LOCTEXT("RPowerCell2", "Suit Power Cell Mk.3"), LOCTEXT("RPowerCell2F", "Layered cells packed into the suit's frame. Suit capacity: 300 MJ."),
+			{ T::Power, TEXT("FPAResearch_PowerCell2"), LOCTEXT("RPowerCell2", "Suit Power Cell Mk.3"), LOCTEXT("RPowerCell2F", "Layered cells packed into the suit's frame. With a Battery Cell Module installed, the suit's own cell holds 300 MJ."),
 				{0, 2}, {TEXT("FPAResearch_PowerCell1")}, I::Battery, Fx(&E::BaseCapacity, 100.f) },
-			{ T::Power, TEXT("FPAResearch_PowerCell3"), LOCTEXT("RPowerCell3", "Suit Power Cell Mk.4"), LOCTEXT("RPowerCell3F", "Every hollow in the suit's frame holds a cell. Suit capacity: 400 MJ."),
+			{ T::Power, TEXT("FPAResearch_PowerCell3"), LOCTEXT("RPowerCell3", "Suit Power Cell Mk.4"), LOCTEXT("RPowerCell3F", "Every hollow in the suit's frame holds a cell. With a Battery Cell Module installed, the suit's own cell holds 400 MJ."),
 				{0, 3}, {TEXT("FPAResearch_PowerCell2")}, I::Battery, Fx(&E::BaseCapacity, 100.f) },
 
 			// Trunk: module slots
@@ -246,11 +246,11 @@ namespace
 				{3, 4}, {TEXT("FPAResearch_Expansion2")}, I::Computer, Fx(&E::ExtraSlots, 1) },
 
 			// Suit charger
-			{ T::Power, TEXT("FPAResearch_Charger1"), LOCTEXT("RCharger1", "Suit Charger Mk.2"), LOCTEXT("RCharger1F", "Better induction coils for the suit's built-in charger. Recharge: 1.5 MJ/s."),
+			{ T::Power, TEXT("FPAResearch_Charger1"), LOCTEXT("RCharger1", "Suit Charger Mk.2"), LOCTEXT("RCharger1F", "Better induction coils for the suit's built-in charger. With a Capacitor Module installed, the built-in charger gives 1.5 MJ/s."),
 				{2, 1}, {TEXT("FPAResearch_PowerCell1")}, I::Connector, Fx(&E::BaseRecharge, 0.75f) },
-			{ T::Power, TEXT("FPAResearch_Charger2"), LOCTEXT("RCharger2", "Suit Charger Mk.3"), LOCTEXT("RCharger2F", "A stator-driven charger that keeps up with heavy use. Recharge: 2.25 MJ/s."),
+			{ T::Power, TEXT("FPAResearch_Charger2"), LOCTEXT("RCharger2", "Suit Charger Mk.3"), LOCTEXT("RCharger2F", "A stator-driven charger that keeps up with heavy use. With a Capacitor Module installed, the built-in charger gives 2.25 MJ/s."),
 				{2, 2}, {TEXT("FPAResearch_Charger1")}, I::Stator, Fx(&E::BaseRecharge, 0.75f) },
-			{ T::Power, TEXT("FPAResearch_Charger3"), LOCTEXT("RCharger3", "Suit Charger Mk.4"), LOCTEXT("RCharger3F", "Oscillator-timed charging. Recharge: 3 MJ/s."),
+			{ T::Power, TEXT("FPAResearch_Charger3"), LOCTEXT("RCharger3", "Suit Charger Mk.4"), LOCTEXT("RCharger3F", "Oscillator-timed charging. With a Capacitor Module installed, the built-in charger gives 3 MJ/s."),
 				{2, 3}, {TEXT("FPAResearch_Charger2")}, I::Oscillator, Fx(&E::BaseRecharge, 0.75f) },
 
 			// Battery Cell Module
@@ -365,9 +365,9 @@ namespace
 			{ T::Hazard, TEXT("FPAResearch_Radiation4"), LOCTEXT("RRadiation4", "Radiation Shielding Mk.4"), LOCTEXT("RRadiation4F", "A field that bends radiation away. A quarter of the energy per point of radiation blocked."),
 				{4, 3}, {TEXT("FPAResearch_Radiation3")}, I::Iodine, Fx(&E::RadiationEfficiency, 1.f) },
 			// Mk.5 (Mk.4 for Power Management and Module Racks): the endgame step of every line
-			{ T::Power, TEXT("FPAResearch_PowerCell4"), LOCTEXT("RPowerCell4", "Suit Power Cell Mk.5"), LOCTEXT("RPowerCell4F", "A cell built into every plate of the suit. Suit capacity: 500 MJ."),
+			{ T::Power, TEXT("FPAResearch_PowerCell4"), LOCTEXT("RPowerCell4", "Suit Power Cell Mk.5"), LOCTEXT("RPowerCell4F", "A cell built into every plate of the suit. With a Battery Cell Module installed, the suit's own cell holds 500 MJ."),
 				{0, 4}, {TEXT("FPAResearch_PowerCell3")}, I::Battery, Fx(&E::BaseCapacity, 100.f) },
-			{ T::Power, TEXT("FPAResearch_Charger4"), LOCTEXT("RCharger4", "Suit Charger Mk.5"), LOCTEXT("RCharger4F", "The suit drinks power from the air around it. Recharge: 3.75 MJ/s."),
+			{ T::Power, TEXT("FPAResearch_Charger4"), LOCTEXT("RCharger4", "Suit Charger Mk.5"), LOCTEXT("RCharger4F", "The suit drinks power from the air around it. With a Capacitor Module installed, the built-in charger gives 3.75 MJ/s."),
 				{2, 4}, {TEXT("FPAResearch_Charger3")}, I::Oscillator, Fx(&E::BaseRecharge, 0.75f) },
 			{ T::Power, TEXT("FPAResearch_Battery5"), LOCTEXT("RBattery5", "Battery Cell Mk.5"), LOCTEXT("RBattery5F", "Supercomputer-managed cells. Each Battery Cell Module holds 500 MJ."),
 				{4, 4}, {TEXT("FPAResearch_Battery4")}, I::Battery, Fx(&E::BatteryBoost, 1.f) },
@@ -515,8 +515,8 @@ FText FFPAResearchEffect::Describe() const
 {
 	TArray<FText> Lines;
 	auto Line = [&Lines](bool bHas, const FText& Text) { if (bHas) { Lines.Add(Text); } };
-	Line(BaseCapacity > 0.f, FText::Format(LOCTEXT("EBaseCapacity", "+{0} MJ suit capacity"), FText::AsNumber(BaseCapacity)));
-	Line(BaseRecharge > 0.f, FText::Format(LOCTEXT("EBaseRecharge", "+{0} MJ/s suit recharge"), FText::AsNumber(BaseRecharge)));
+	Line(BaseCapacity > 0.f, FText::Format(LOCTEXT("EBaseCapacity", "+{0} MJ suit capacity (with a Battery Cell Module installed)"), FText::AsNumber(BaseCapacity)));
+	Line(BaseRecharge > 0.f, FText::Format(LOCTEXT("EBaseRecharge", "+{0} MJ/s suit recharge (with a Capacitor Module installed)"), FText::AsNumber(BaseRecharge)));
 	Line(EnergyCostReduction > 0.f, FText::Format(LOCTEXT("ECost", "All modules use {0}% less energy"), Percent(EnergyCostReduction)));
 	Line(BatteryBoost > 0.f, FText::Format(LOCTEXT("EBattery", "Battery Cell Modules hold {0}% more"), Percent(BatteryBoost)));
 	Line(CapacitorBoost > 0.f, FText::Format(LOCTEXT("ECapacitor", "Capacitor Modules charge {0}% faster"), Percent(CapacitorBoost)));

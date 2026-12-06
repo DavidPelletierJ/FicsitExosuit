@@ -143,8 +143,12 @@ FFPASuitStats AFPAPowerArmor::GetStats() const
 	}
 
 	// Power: the suit's own cell and charger, plus modules, each with their research.
-	Stats.MaxEnergy = FMath::Max(BaseMaxEnergy + Research.BaseCapacity + ModuleCapacity * (1.f + Research.BatteryBoost), 0.f);
-	Stats.RechargeRate = BaseRechargeRate + Research.BaseRecharge + ModuleRecharge * (1.f + Research.CapacitorBoost);
+	// Suit Power Cell and Suit Charger research upgrade the suit's own cell and charger, but only while a Battery Cell
+	// or a Capacitor is installed (the user's call: suit-wide without the module was too strong).
+	const float CellResearch = ModuleCapacity > 0.f ? Research.BaseCapacity : 0.f;
+	const float ChargerResearch = ModuleRecharge > 0.f ? Research.BaseRecharge : 0.f;
+	Stats.MaxEnergy = FMath::Max(BaseMaxEnergy + CellResearch + ModuleCapacity * (1.f + Research.BatteryBoost), 0.f);
+	Stats.RechargeRate = BaseRechargeRate + ChargerResearch + ModuleRecharge * (1.f + Research.CapacitorBoost);
 	Stats.GeneratorRate *= 1.f + Research.GeneratorRateBoost;
 	Stats.GeneratorEfficiency = FFPAContent::GeneratorEfficiency + Research.GeneratorEfficiency;
 
