@@ -2,6 +2,7 @@
 #include "FicsitPowerArmorModule.h"
 #include "FGSchematicManager.h"
 #include "FPAContent.h"
+#include "FPAIcons.h"
 #include "Unlocks/FGUnlock.h"
 #include "Engine/Texture2D.h"
 #include "UObject/UnrealType.h"
@@ -184,6 +185,45 @@ namespace
 		const TCHAR* Item;
 		int32 Amount;
 	};
+
+	/** The mod icon for a research line (FPAResearch_<Line><Mk>): each line shows the icon of what it upgrades. */
+	const TCHAR* ResearchIconKey(const TCHAR* ClassName)
+	{
+		FString Line = FString(ClassName).RightChop(FCString::Strlen(TEXT("FPAResearch_")));
+		while (Line.Len() > 0 && FChar::IsDigit(Line[Line.Len() - 1]))
+		{
+			Line.LeftChopInline(1);
+		}
+		static const TMap<FString, const TCHAR*> Keys = {
+			{ TEXT("PowerCell"), FFPAIcons::SuitCell },
+			{ TEXT("Charger"), FFPAIcons::SuitCharger },
+			{ TEXT("Expansion"), FFPAIcons::ModuleRack },
+			{ TEXT("Efficiency"), FFPAIcons::PowerManagement },
+			{ TEXT("DenseCells"), FFPAIcons::BatteryCell },
+			{ TEXT("Battery"), FFPAIcons::BatteryCell },
+			{ TEXT("CapacitorCoils"), FFPAIcons::Capacitor },
+			{ TEXT("Capacitor"), FFPAIcons::Capacitor },
+			{ TEXT("GeneratorTuning"), FFPAIcons::FuelGenerator },
+			{ TEXT("Generator"), FFPAIcons::FuelGenerator },
+			{ TEXT("Stride"), FFPAIcons::SprintServos },
+			{ TEXT("Sprint"), FFPAIcons::SprintServos },
+			{ TEXT("Jump"), FFPAIcons::JumpBoosters },
+			{ TEXT("Zipline"), FFPAIcons::ZiplineAccelerator },
+			{ TEXT("ShockAbsorbers"), FFPAIcons::FallDampeners },
+			{ TEXT("Fall"), FFPAIcons::FallDampeners },
+			{ TEXT("ShieldEmitters"), FFPAIcons::EnergyShield },
+			{ TEXT("Shield"), FFPAIcons::EnergyShield },
+			{ TEXT("Plating"), FFPAIcons::ArmorPlating },
+			{ TEXT("Armor"), FFPAIcons::ArmorPlating },
+			{ TEXT("NanoRepair"), FFPAIcons::AutoRepair },
+			{ TEXT("Repair"), FFPAIcons::AutoRepair },
+			{ TEXT("FilterEfficiency"), FFPAIcons::GasFilter },
+			{ TEXT("Gas"), FFPAIcons::GasFilter },
+			{ TEXT("Radiation"), FFPAIcons::RadiationShielding },
+		};
+		const TCHAR* const* Key = Keys.Find(Line);
+		return Key ? *Key : nullptr;
+	}
 
 	struct FResearchDef
 	{
@@ -617,7 +657,8 @@ void UFPAResearchSchematic::Setup(UClass* InfoUnlockClass)
 		}
 	}
 
-	UTexture2D* Icon = LoadObject<UTexture2D>(nullptr, Def->Icon);
+	const TCHAR* IconKey = ResearchIconKey(Def->ClassName);
+	UTexture2D* Icon = IconKey ? FFPAIcons::Get(IconKey) : LoadObject<UTexture2D>(nullptr, Def->Icon);
 	KeepResearchObjectAlive(Icon);
 	mSmallSchematicIcon = Icon;
 	mSchematicIcon.SetResourceObject(Icon);
@@ -731,15 +772,15 @@ UFPAResearchTree_Hazard::UFPAResearchTree_Hazard()
 
 void UFPAResearchTreeBase::BuildNodes(UClass* NodeClass, TSubclassOf<UFGSchematic> UnlockedBy)
 {
-	const TCHAR* IconPath = ResearchIcons::Battery;
+	const TCHAR* IconKey = FFPAIcons::SuitCell;
 	switch (Category)
 	{
-	case EFPAResearchTree::Power: IconPath = ResearchIcons::Battery; break;
-	case EFPAResearchTree::Movement: IconPath = ResearchIcons::Stilts; break;
-	case EFPAResearchTree::Protection: IconPath = ResearchIcons::Plate; break;
-	case EFPAResearchTree::Hazard: IconPath = ResearchIcons::Iodine; break;
+	case EFPAResearchTree::Power: IconKey = FFPAIcons::SuitCell; break;
+	case EFPAResearchTree::Movement: IconKey = FFPAIcons::SprintServos; break;
+	case EFPAResearchTree::Protection: IconKey = FFPAIcons::EnergyShield; break;
+	case EFPAResearchTree::Hazard: IconKey = FFPAIcons::GasFilter; break;
 	}
-	UTexture2D* Icon = LoadObject<UTexture2D>(nullptr, IconPath);
+	UTexture2D* Icon = FFPAIcons::Get(IconKey);
 	KeepResearchObjectAlive(Icon);
 	mResearchTreeIcon.SetResourceObject(Icon);
 	mResearchTreeIcon.ImageSize = FVector2D(256.f, 256.f);

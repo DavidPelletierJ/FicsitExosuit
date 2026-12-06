@@ -21,7 +21,7 @@ public class FicsitPowerArmor : ModuleRules
 			"AIModule",
 			"GameplayTasks",
 			"SlateCore", "Slate", "UMG",
-			"RenderCore",
+			"RenderCore", "RHI",
 			"CinematicCamera",
 			"Foliage",
 			"NetCore",

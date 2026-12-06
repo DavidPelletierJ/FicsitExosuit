@@ -5,6 +5,7 @@
 #include "Engine/Texture2D.h"
 #include "FGRadiationSettings.h"
 #include "FPAResearch.h"
+#include "FPAIcons.h"
 #include "Unlocks/FGUnlock.h"
 #include "GameFramework/DamageType.h"
 
@@ -60,13 +61,6 @@ namespace
 	const TCHAR* IodineFilterPath = TEXT("/Game/FactoryGame/Resource/Parts/IodineInfusedFilter/Desc_HazmatFilter.Desc_HazmatFilter_C");
 	const TCHAR* InhalerPath = TEXT("/Game/FactoryGame/Resource/Equipment/Medkit/Desc_Medkit.Desc_Medkit_C");
 	// Placeholder art until the mod has its own icons.
-	const TCHAR* ArmorIconSmallPath = TEXT("/Game/FactoryGame/Resource/Parts/HazmatSuit/UI/IconDesc_HazmatSuit_64.IconDesc_HazmatSuit_64");
-	const TCHAR* ArmorIconBigPath = TEXT("/Game/FactoryGame/Resource/Parts/HazmatSuit/UI/IconDesc_HazmatSuit_256.IconDesc_HazmatSuit_256");
-	const TCHAR* BatteryIconSmallPath = TEXT("/Game/FactoryGame/Resource/Parts/Battery/UI/IconDesc_Battery_64.IconDesc_Battery_64");
-	const TCHAR* BatteryIconBigPath = TEXT("/Game/FactoryGame/Resource/Parts/Battery/UI/IconDesc_Battery_256.IconDesc_Battery_256");
-	const TCHAR* CapacitorIconSmallPath = TEXT("/Game/FactoryGame/Resource/Parts/HighSpeedConnector/UI/IconDesc_HighSpeedConnector_64.IconDesc_HighSpeedConnector_64");
-	const TCHAR* CapacitorIconBigPath = TEXT("/Game/FactoryGame/Resource/Parts/HighSpeedConnector/UI/IconDesc_HighSpeedConnector_256.IconDesc_HighSpeedConnector_256");
-	const TCHAR* SchematicIconPath = TEXT("/Game/FactoryGame/Buildable/Factory/TradingPost/UI/SchematicIcons/TXUI_SIcon_HazmatSuit.TXUI_SIcon_HazmatSuit");
 
 	/**
 	 * Native class defaults are created before the game closes its "disregard for GC" pool, and the garbage
@@ -90,17 +84,6 @@ namespace
 		}
 		KeepAlive(Class);
 		return Class;
-	}
-
-	UTexture2D* LoadTexture(const TCHAR* Path)
-	{
-		UTexture2D* Texture = LoadObject<UTexture2D>(nullptr, Path);
-		if (!Texture)
-		{
-			UE_LOG(LogFicsitPowerArmor, Warning, TEXT("Missing base-game texture %s"), Path);
-		}
-		KeepAlive(Texture);
-		return Texture;
 	}
 
 	FText FormatSigned(float Value, int32 Decimals)
@@ -620,35 +603,26 @@ void FFPAContent::InitializeDefaults()
 	const TSubclassOf<UFGItemDescriptor> Cable = LoadItem(CablePath);
 	const TSubclassOf<UFGItemDescriptor> Wire = LoadItem(WirePath);
 
-	GetMutableDefault<UFPADesc_PowerArmor>()->SetIcons(LoadTexture(ArmorIconSmallPath), LoadTexture(ArmorIconBigPath));
-	GetMutableDefault<UFPADesc_Module_BatteryCell>()->SetIcons(LoadTexture(BatteryIconSmallPath), LoadTexture(BatteryIconBigPath));
-	GetMutableDefault<UFPADesc_Module_Capacitor>()->SetIcons(LoadTexture(CapacitorIconSmallPath), LoadTexture(CapacitorIconBigPath));
-
-	// Placeholder icons borrowed from base-game items: /Game/FactoryGame/<Folder>/UI/IconDesc_<Name>_64 and _256.
-	auto SetModuleIcons = [](UFPAModuleDescriptor* Module, const FString& Folder, const FString& Name)
+	// Icons: base-game icons recolored at startup (see FPAIcons.cpp). Each texture is both the small and the big icon.
+	FFPAIcons::Generate();
+	auto SetIcon = [](auto* Descriptor, const TCHAR* Key)
 	{
-		const FString Base = FString::Printf(TEXT("/Game/FactoryGame/%s/UI/IconDesc_%s"), *Folder, *Name);
-		Module->SetIcons(
-			LoadTexture(*FString::Printf(TEXT("%s_64.IconDesc_%s_64"), *Base, *Name)),
-			LoadTexture(*FString::Printf(TEXT("%s_256.IconDesc_%s_256"), *Base, *Name)));
+		UTexture2D* Texture = FFPAIcons::Get(Key);
+		Descriptor->SetIcons(Texture, Texture);
 	};
-	SetModuleIcons(GetMutableDefault<UFPADesc_Module_FuelGenerator>(), TEXT("Resource/Parts/SolidBiofuel"), TEXT("SolidBiofuel"));
-	SetModuleIcons(GetMutableDefault<UFPADesc_Module_SprintServos>(), TEXT("Resource/Parts/Rotor"), TEXT("Rotor"));
-	SetModuleIcons(GetMutableDefault<UFPADesc_Module_JumpBoosters>(), TEXT("Equipment/JumpingStilts"), TEXT("SprintingStilts"));
-	SetModuleIcons(GetMutableDefault<UFPADesc_Module_ZiplineAccelerator>(), TEXT("Equipment/Zipline"), TEXT("Zipline"));
-	SetModuleIcons(GetMutableDefault<UFPADesc_Module_FallDampeners>(), TEXT("Resource/Parts/ModularFrame"), TEXT("ModularFrame"));
-
-	// Single-texture placeholders (the game uses its 256 px icon as both small and big icon for these items).
-	auto SetModuleIcon = [](UFPAModuleDescriptor* Module, const TCHAR* Path)
-	{
-		UTexture2D* Texture = LoadTexture(Path);
-		Module->SetIcons(Texture, Texture);
-	};
-	SetModuleIcon(GetMutableDefault<UFPADesc_Module_ArmorPlating>(), TEXT("/Game/FactoryGame/Resource/Parts/IronPlateReinforced/UI/IconDesc_ReinforcedIronPlates_256.IconDesc_ReinforcedIronPlates_256"));
-	SetModuleIcon(GetMutableDefault<UFPADesc_Module_GasFilter>(), TEXT("/Game/FactoryGame/Resource/Parts/Filter/UI/IconDesc_GasMaskFilter_256.IconDesc_GasMaskFilter_256"));
-	SetModuleIcon(GetMutableDefault<UFPADesc_Module_RadiationShielding>(), TEXT("/Game/FactoryGame/Resource/Parts/IodineInfusedFilter/UI/IconDesc_HazmatFilter_256.IconDesc_HazmatFilter_256"));
-	SetModuleIcon(GetMutableDefault<UFPADesc_Module_EnergyShield>(), TEXT("/Game/FactoryGame/Resource/Parts/Stator/UI/IconDesc_Stator_256.IconDesc_Stator_256"));
-	SetModuleIcon(GetMutableDefault<UFPADesc_Module_AutoRepair>(), TEXT("/Game/FactoryGame/Resource/Equipment/Medkit/UI/Inhaler_256.Inhaler_256"));
+	SetIcon(GetMutableDefault<UFPADesc_PowerArmor>(), FFPAIcons::Suit);
+	SetIcon(GetMutableDefault<UFPADesc_Module_BatteryCell>(), FFPAIcons::BatteryCell);
+	SetIcon(GetMutableDefault<UFPADesc_Module_Capacitor>(), FFPAIcons::Capacitor);
+	SetIcon(GetMutableDefault<UFPADesc_Module_FuelGenerator>(), FFPAIcons::FuelGenerator);
+	SetIcon(GetMutableDefault<UFPADesc_Module_SprintServos>(), FFPAIcons::SprintServos);
+	SetIcon(GetMutableDefault<UFPADesc_Module_JumpBoosters>(), FFPAIcons::JumpBoosters);
+	SetIcon(GetMutableDefault<UFPADesc_Module_ZiplineAccelerator>(), FFPAIcons::ZiplineAccelerator);
+	SetIcon(GetMutableDefault<UFPADesc_Module_FallDampeners>(), FFPAIcons::FallDampeners);
+	SetIcon(GetMutableDefault<UFPADesc_Module_ArmorPlating>(), FFPAIcons::ArmorPlating);
+	SetIcon(GetMutableDefault<UFPADesc_Module_GasFilter>(), FFPAIcons::GasFilter);
+	SetIcon(GetMutableDefault<UFPADesc_Module_RadiationShielding>(), FFPAIcons::RadiationShielding);
+	SetIcon(GetMutableDefault<UFPADesc_Module_EnergyShield>(), FFPAIcons::EnergyShield);
+	SetIcon(GetMutableDefault<UFPADesc_Module_AutoRepair>(), FFPAIcons::AutoRepair);
 
 	const TSubclassOf<UFGItemDescriptor> Screw = LoadItem(ScrewPath);
 
@@ -755,7 +729,7 @@ void FFPAContent::InitializeDefaults()
 		FItemAmount(ReinforcedPlate, 100),
 		FItemAmount(Rotor, 50),
 		FItemAmount(Cable, 200),
-	}, LoadTexture(SchematicIconPath));
+	}, FFPAIcons::Get(FFPAIcons::Suit));
 
 	// The game's own recipe-unlock Blueprint carries the HUB reward display, so use it rather than a bare C++ unlock.
 	if (UClass* UnlockClass = LoadClass<UFGUnlockRecipe>(nullptr, UnlockRecipePath))
@@ -815,7 +789,7 @@ void FFPAContent::InitializeDefaults()
 		FItemAmount(LoadItem(ComputerPath), 20),
 		FItemAmount(LoadItem(PlasticPath), 200),
 		FItemAmount(LoadItem(RubberPath), 200),
-	}, LoadTexture(SchematicIconPath));
+	}, FFPAIcons::Get(FFPAIcons::SuitMk2));
 	if (InfoOnlyUnlock)
 	{
 		UFGUnlock* Info = NewObject<UFGUnlock>(Mk2, InfoOnlyUnlock, TEXT("UnlockPowerArmorMk2"));
@@ -827,7 +801,7 @@ void FFPAContent::InitializeDefaults()
 				*Prop->ContainerPtrToValuePtr<decltype(Value)>(Info) = Value;
 			}
 		};
-		UTexture2D* Icon = LoadTexture(ArmorIconBigPath);
+		UTexture2D* Icon = FFPAIcons::Get(FFPAIcons::SuitMk2);
 		SetInfo(TEXT("mUnlockName"), LOCTEXT("Mk2UnlockName", "Power Armor: +8 module slots"));
 		SetInfo(TEXT("mUnlockDescription"), LOCTEXT("Mk2UnlockDesc", "Your FICSIT Power Armor gets 8 more module slots: enough for one of every module, with Module Racks adding more."));
 		SetInfo(TEXT("mUnlockIconBig"), TObjectPtr<UTexture2D>(Icon));
