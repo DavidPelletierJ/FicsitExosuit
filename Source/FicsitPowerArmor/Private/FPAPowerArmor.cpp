@@ -19,6 +19,7 @@
 #include "InputAction.h"
 #include "Equipment/FGJetPack.h"
 #include "FGJetPackFuelParameters.h"
+#include "FGPlayerState.h"
 
 AFPAPowerArmor::AFPAPowerArmor()
 {
@@ -27,6 +28,7 @@ AFPAPowerArmor::AFPAPowerArmor()
 	mEquipmentSlot = EEquipmentSlot::ES_BODY;
 	ModuleScreenKey = EKeys::K;
 	ThirdPersonKey = EKeys::L;
+	BoostKey = EKeys::LeftAlt;
 	// Ask the character to route incoming damage through AdjustDamage (fall damage, later the protection modules).
 	mHave_AdjustDamage = true;
 
@@ -61,11 +63,13 @@ const FFPAResearchEffect& AFPAPowerArmor::GetResearch() const
 		const FString Summary = FString::Printf(
 			TEXT("suit cell +%.0f MJ, suit charger +%.2f, battery +%.0f%%, capacitor +%.0f%%, generator +%.0f%% rate +%.0f%% fuel, power mgmt -%.0f%%, ")
 			TEXT("sprint +%.0f, walk +%.0f, jump +%.1f, fall eff +%.0f, armor +%.0f%%/plate cap +%.0f%%, shield eff +%.0f, repair +%.0f%%, ")
-			TEXT("gas eff +%.0f, radiation eff +%.0f, slots +%d, jetpack thrust +%.0f%% fuel eff +%.0f refill +%.0f"),
+			TEXT("gas eff +%.0f, radiation eff +%.0f, slots +%d, jetpack thrust +%.0f%% fuel eff +%.0f refill +%.0f, ")
+			TEXT("hover speed +%.0f eff +%.0f, boost +%.0f, Mk.2 %d, Mk.3 %d"),
 			R.BaseCapacity, R.BaseRecharge, R.BatteryBoost * 100.f, R.CapacitorBoost * 100.f, R.GeneratorRateBoost * 100.f, R.GeneratorEfficiency * 100.f,
 			R.EnergyCostReduction * 100.f, R.SprintSpeed, R.WalkSpeed, R.JumpHeight, R.FallEfficiency, R.ArmorPerPlate * 100.f,
 			R.ArmorCap * 100.f, R.ShieldEfficiency, R.RepairRateBoost * 100.f, R.GasEfficiency, R.RadiationEfficiency, R.ExtraSlots,
-			R.JetpackThrust * 100.f, R.JetpackFuelEfficiency, R.JetpackRefill);
+			R.JetpackThrust * 100.f, R.JetpackFuelEfficiency, R.JetpackRefill, R.HoverSpeed, R.HoverEfficiency, R.BoostSpeed,
+			R.bSuitMk2 ? 1 : 0, R.bSuitMk3 ? 1 : 0);
 		if (Summary != LoggedResearch)
 		{
 			LoggedResearch = Summary;
@@ -122,6 +126,10 @@ FFPASuitStats AFPAPowerArmor::GetStats() const
 			Stats.EnergyPerJump = FMath::Max(Stats.EnergyPerJump, Defaults->EnergyPerJump);
 			Stats.JetpackThrustBonus = FMath::Max(Stats.JetpackThrustBonus, Defaults->JetpackThrustBonus);
 			Stats.DrainWhileThrusting = FMath::Max(Stats.DrainWhileThrusting, Defaults->DrainWhileThrusting);
+			Stats.FlightSpeed = FMath::Max(Stats.FlightSpeed, Defaults->FlightSpeed);
+			Stats.DrainWhileFlying = FMath::Max(Stats.DrainWhileFlying, Defaults->DrainWhileFlying);
+			Stats.BoostSpeed = FMath::Max(Stats.BoostSpeed, Defaults->BoostSpeed);
+			Stats.EnergyPerBoost = FMath::Max(Stats.EnergyPerBoost, Defaults->EnergyPerBoost);
 			Stats.bPreventsFallDamage |= Defaults->bPreventsFallDamage;
 			Stats.EnergyPerFallMeter = Defaults->bPreventsFallDamage
 				? FMath::Max(Stats.EnergyPerFallMeter, Defaults->EnergyPerFallMeter) : Stats.EnergyPerFallMeter;
@@ -183,6 +191,14 @@ FFPASuitStats AFPAPowerArmor::GetStats() const
 		Stats.JetpackFuelFactor = 1.f / (1.f + FMath::Max(Research.JetpackFuelEfficiency, 0.f));
 		Stats.JetpackRefillFactor = 1.f + FMath::Max(Research.JetpackRefill, 0.f);
 	}
+	if (Stats.FlightSpeed > 0.f)
+	{
+		Stats.FlightSpeed += Research.HoverSpeed;
+	}
+	if (Stats.BoostSpeed > 0.f)
+	{
+		Stats.BoostSpeed += Research.BoostSpeed;
+	}
 
 	// Protection.
 	Stats.DamageReduction = FMath::Clamp(PlatingReduction, 0.f, FFPAContent::MaxDamageReduction + Research.ArmorCap);
@@ -195,6 +211,8 @@ FFPASuitStats AFPAPowerArmor::GetStats() const
 	Stats.DrainWhileSprinting *= General;
 	Stats.EnergyPerJump *= General;
 	Stats.DrainWhileThrusting *= General;
+	Stats.DrainWhileFlying *= General * Efficient(Research.HoverEfficiency);
+	Stats.EnergyPerBoost *= General;
 	Stats.EnergyPerFallMeter *= General * Efficient(Research.FallEfficiency);
 	Stats.GasDrain *= General * Efficient(Research.GasEfficiency);
 	Stats.RadiationDrain *= General * Efficient(Research.RadiationEfficiency);
@@ -291,6 +309,7 @@ void AFPAPowerArmor::Tick(float DeltaSeconds)
 	// Movement is simulated on the server and predicted by the wearer's client: both must apply the same bonuses.
 	if (HasAuthority() || IsLocalInstigator())
 	{
+		UpdateFlight(Stats);
 		ApplyMovementBonuses(IsEquipped() && bModulesOnline, Stats);
 	}
 
@@ -302,9 +321,15 @@ void AFPAPowerArmor::TickEnergy(float DeltaSeconds, const FFPASuitStats& Stats)
 	float Drain = Stats.Drain;
 	if (const UFGCharacterMovementComponent* Movement = GetWearerMovement())
 	{
-		if (Movement->GetIsSprinting())
+		const bool bFlying = Movement->MovementMode == MOVE_Flying;
+		if (Movement->GetIsSprinting() && !bFlying)
 		{
 			Drain += Stats.DrainWhileSprinting;
+		}
+		// Hover Thrusters pay for every second in the air (not the game's own Flying Mode, which is free).
+		if (bFlying && Stats.DrainWhileFlying > 0.f && !HasGameFlightMode(GetInstigatorCharacter()))
+		{
+			Drain += Stats.DrainWhileFlying;
 		}
 		if (Stats.DrainWhileThrusting > 0.f)
 		{
@@ -411,6 +436,17 @@ float AFPAPowerArmor::GetBladeRunnersFactor(const UFGCharacterMovementComponent*
 float AFPAPowerArmor::GetMaxSpeedBonus(const UFGCharacterMovementComponent* Movement, float GameSpeed)
 {
 	const FSpeedAdd* Add = SpeedBonuses.Find(Movement);
+	if (Add && Movement->MovementMode == MOVE_Flying && Add->FlySpeed > 0.f)
+	{
+		// Hover Thrusters set the flying speed outright (half of it unless sprinting); a dash holds its own speed briefly.
+		float Target = Movement->GetIsSprinting() ? Add->FlySpeed : Add->FlySpeed * FFPAContent::FlightCruiseShare;
+		const UWorld* World = Movement->GetWorld();
+		if (World && World->GetTimeSeconds() < Add->BoostHoldUntil)
+		{
+			Target = FMath::Max(Target, Add->BoostSpeed);
+		}
+		return Target - GameSpeed;
+	}
 	if (Add && Movement->MovementMode == MOVE_Falling)
 	{
 		// Jetpack Thrusters: sideways top speed while thrusting grows with the thrust.
@@ -457,6 +493,11 @@ void AFPAPowerArmor::ApplyMovementBonuses(bool bActive, const FFPASuitStats& Sta
 		Speed.Sprint = Stats.SprintSpeedAdd;
 		Speed.Walk = Stats.WalkSpeedAdd;
 		Speed.JetpackFactor = 1.f + FMath::Max(Stats.JetpackThrustBonus, 0.f);
+		// The game's own Flying Mode keeps its own speed.
+		const AFGCharacterPlayer* Wearer = Cast<AFGCharacterPlayer>(Movement->GetCharacterOwner());
+		Speed.FlySpeed = bFlightPowered && !HasGameFlightMode(Wearer) ? Stats.FlightSpeed : 0.f;
+		Speed.BoostSpeed = Stats.BoostSpeed;
+		Speed.BoostHoldUntil = BoostHoldUntil;
 	}
 	const FSpeedAdd* Old = SpeedBonuses.Find(Movement);
 	const FSpeedAdd Before = Old ? *Old : FSpeedAdd();
@@ -704,6 +745,14 @@ void AFPAPowerArmor::UpdateLocalUi()
 		ToggleThirdPerson();
 	}
 	bViewKeyWasDown = bViewKeyDown;
+
+	// Boost Jets.
+	const bool bBoostKeyDown = PC->IsInputKeyDown(BoundBoostKey);
+	if (bBoostKeyDown && !bBoostKeyWasDown && !ModuleScreen && !PC->bShowMouseCursor)
+	{
+		TryBoost();
+	}
+	bBoostKeyWasDown = bBoostKeyDown;
 }
 
 void AFPAPowerArmor::ToggleModuleScreen()
@@ -885,6 +934,7 @@ void AFPAPowerArmor::UnEquip()
 	}
 	LeaveThirdPerson();
 	UpdateSuitTint(false);
+	ReleaseFlight();
 	// Take movement bonuses off while we still know the wearer.
 	ApplyMovementBonuses(false, GetStats());
 	HideAllUi();
@@ -895,6 +945,7 @@ void AFPAPowerArmor::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	LeaveThirdPerson();
 	UpdateSuitTint(false);
+	ReleaseFlight();
 	ApplyMovementBonuses(false, GetStats());
 	HideAllUi();
 	Super::EndPlay(EndPlayReason);
@@ -943,15 +994,16 @@ namespace
 	/** True while the suit itself applies customization, so the hook doesn't mistake that for the game resetting it. */
 	bool bApplyingSuitTint = false;
 
-	// Primary (main suit) and secondary colors, in linear space. Mk.1 red; Mk.2 purple.
-	const FLinearColor SuitTintPrimary[] = { FLinearColor(0.55f, 0.02f, 0.015f), FLinearColor(0.28f, 0.03f, 0.55f) };
-	const FLinearColor SuitTintSecondary[] = { FLinearColor(0.12f, 0.01f, 0.01f), FLinearColor(0.06f, 0.01f, 0.12f) };
+	// Primary (main suit) and secondary colors, in linear space. Mk.1 red; Mk.2 purple; Mk.3 gold.
+	const FLinearColor SuitTintPrimary[] = { FLinearColor(0.55f, 0.02f, 0.015f), FLinearColor(0.28f, 0.03f, 0.55f), FLinearColor(0.62f, 0.36f, 0.03f) };
+	const FLinearColor SuitTintSecondary[] = { FLinearColor(0.12f, 0.01f, 0.01f), FLinearColor(0.06f, 0.01f, 0.12f), FLinearColor(0.14f, 0.07f, 0.01f) };
 }
 
 void AFPAPowerArmor::UpdateSuitTint(bool bWorn)
 {
 	AFGCharacterPlayer* Character = bWorn ? GetInstigatorCharacter() : nullptr;
-	const uint8 Wanted = Character ? (GetResearch().bSuitMk2 ? 2 : 1) : 0;
+	const FFPAResearchEffect& Research = GetResearch();
+	const uint8 Wanted = Character ? (Research.bSuitMk3 ? 3 : (Research.bSuitMk2 ? 2 : 1)) : 0;
 	if (Wanted == AppliedTint && Character == TintedCharacter.Get())
 	{
 		return;
@@ -978,7 +1030,7 @@ void AFPAPowerArmor::UpdateSuitTint(bool bWorn)
 	Character->ApplyPlayerCustomizationData(Data);
 	AppliedTint = Wanted;
 	TintedCharacter = Character;
-	UE_LOG(LogFicsitPowerArmor, Verbose, TEXT("Suit tint applied: %s"), Wanted == 2 ? TEXT("purple (Mk.2)") : TEXT("red"));
+	UE_LOG(LogFicsitPowerArmor, Verbose, TEXT("Suit tint applied: %s"), Wanted == 3 ? TEXT("gold (Mk.3)") : (Wanted == 2 ? TEXT("purple (Mk.2)") : TEXT("red")));
 }
 
 void AFPAPowerArmor::InstallTintHook()
@@ -1059,12 +1111,14 @@ void AFPAPowerArmor::RefreshBoundKeys(APlayerController* PC)
 
 	const FKey Module = FindBoundSuitKey(PC, TEXT("/FicsitPowerArmor/Input/IA_FPA_ModuleScreen.IA_FPA_ModuleScreen"), TEXT("FPA_ModuleScreen"), ModuleScreenKey);
 	const FKey View = FindBoundSuitKey(PC, TEXT("/FicsitPowerArmor/Input/IA_FPA_ThirdPerson.IA_FPA_ThirdPerson"), TEXT("FPA_ThirdPerson"), ThirdPersonKey);
-	if (Module != BoundModuleKey || View != BoundViewKey)
+	const FKey Boost = FindBoundSuitKey(PC, TEXT("/FicsitPowerArmor/Input/IA_FPA_Boost.IA_FPA_Boost"), TEXT("FPA_Boost"), BoostKey);
+	if (Module != BoundModuleKey || View != BoundViewKey || Boost != BoundBoostKey)
 	{
 		BoundModuleKey = Module;
 		BoundViewKey = View;
-		UE_LOG(LogFicsitPowerArmor, Verbose, TEXT("Suit keys: module screen %s, third person %s"),
-			*BoundModuleKey.GetDisplayName().ToString(), *BoundViewKey.GetDisplayName().ToString());
+		BoundBoostKey = Boost;
+		UE_LOG(LogFicsitPowerArmor, Verbose, TEXT("Suit keys: module screen %s, third person %s, boost %s"),
+			*BoundModuleKey.GetDisplayName().ToString(), *BoundViewKey.GetDisplayName().ToString(), *BoundBoostKey.GetDisplayName().ToString());
 	}
 }
 
@@ -1156,4 +1210,173 @@ void AFPAPowerArmor::InstallJetpackHooks()
 				Scope(Jetpack, Delta * Stats.JetpackRefillFactor);
 			}
 		});
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Hover Thrusters and Boost Jets
+
+bool AFPAPowerArmor::HasGameFlightMode(const AFGCharacterPlayer* Wearer)
+{
+	const AFGPlayerState* State = Wearer ? Wearer->GetPlayerState<AFGPlayerState>() : nullptr;
+	return State && State->GetPlayerRules().FlightMode;
+}
+
+void AFPAPowerArmor::StopFlight(AFGCharacterPlayer* Wearer)
+{
+	UCharacterMovementComponent* Movement = Wearer ? Wearer->GetCharacterMovement() : nullptr;
+	if (!Movement || Movement->MovementMode != MOVE_Flying)
+	{
+		return;
+	}
+	// What the game does when flight is switched off: no more cheat flying, and fall from here.
+	Movement->bCheatFlying = false;
+	Movement->SetMovementMode(MOVE_Falling);
+	UE_LOG(LogFicsitPowerArmor, Log, TEXT("%s: flight ended"), Wearer->HasAuthority() ? TEXT("Server") : TEXT("Client"));
+}
+
+void AFPAPowerArmor::UpdateFlight(const FFPASuitStats& Stats)
+{
+	AFGCharacterPlayer* Wearer = IsEquipped() ? GetInstigatorCharacter() : nullptr;
+	if (FlightWearer.IsValid() && FlightWearer.Get() != Wearer)
+	{
+		ReleaseFlight();
+	}
+	UFGCharacterMovementComponent* Movement = GetWearerMovement();
+	if (!Wearer || !Movement)
+	{
+		return;
+	}
+
+	// Flight cuts out at the reserve, so the Fall Dampeners can still pay for the landing, and comes back a little above it.
+	const float Reserve = FMath::Max(Stats.MaxEnergy * FFPAContent::FlightReserve, FFPAContent::FlightReserveMin);
+	if (Energy <= Reserve)
+	{
+		bFlightPowered = false;
+	}
+	else if (Energy >= FMath::Min(Reserve + FFPAContent::FlightRestart, Stats.MaxEnergy - 0.01f))
+	{
+		bFlightPowered = true;
+	}
+
+	// The game's own flight (double-tap Jump) is allowed while Hover Thrusters can keep it up. A player with the game's
+	// Flying Mode on (Advanced Game Settings) keeps it either way, and flies for free.
+	const bool bGameFlight = HasGameFlightMode(Wearer);
+	const bool bCanFly = bModulesOnline && bFlightPowered && Stats.FlightSpeed > 0.f;
+	const bool bToggleable = bCanFly || bGameFlight;
+	if (Wearer->mFlyingIsToggleable != bToggleable)
+	{
+		Wearer->SetIsFlyingToggleable(bToggleable);
+		UE_LOG(LogFicsitPowerArmor, Log, TEXT("%s: flight %s (Hover Thrusters %s, energy %.1f MJ, reserve %.1f, game Flying Mode %s)"),
+			HasAuthority() ? TEXT("Server") : TEXT("Client"), bToggleable ? TEXT("available") : TEXT("unavailable"),
+			Stats.FlightSpeed > 0.f ? TEXT("installed") : TEXT("not installed"), Energy, Reserve, bGameFlight ? TEXT("on") : TEXT("off"));
+	}
+	FlightWearer = Wearer;
+
+	const bool bFlying = Movement->MovementMode == MOVE_Flying;
+	if (bFlying && !bCanFly && !bGameFlight)
+	{
+		StopFlight(Wearer);
+	}
+
+	// Once per flight: the game's own flying numbers next to ours, to tune the module.
+	static bool bWasFlying = false;
+	if (bFlying && !bWasFlying)
+	{
+		UE_LOG(LogFicsitPowerArmor, Log, TEXT("Flying: top speed %.0f (game fly %.0f, fly sprint %.0f, ours %.0f), vertical %.0f / sprint %.0f, sprinting %d"),
+			Movement->GetMaxSpeed(), Movement->MaxFlySpeed, Movement->mMaxFlySprintSpeed, Stats.FlightSpeed,
+			Movement->mVerticalFlyingSpeed, Movement->mVerticalFlyingSprintSpeed, Movement->GetIsSprinting() ? 1 : 0);
+	}
+	bWasFlying = bFlying;
+}
+
+void AFPAPowerArmor::ReleaseFlight()
+{
+	AFGCharacterPlayer* Previous = FlightWearer.Get();
+	FlightWearer = nullptr;
+	if (!Previous || Previous->IsActorBeingDestroyed())
+	{
+		return;
+	}
+	const bool bGameFlight = HasGameFlightMode(Previous);
+	if (!bGameFlight)
+	{
+		StopFlight(Previous);
+	}
+	if (Previous->mFlyingIsToggleable != bGameFlight)
+	{
+		Previous->SetIsFlyingToggleable(bGameFlight);
+	}
+}
+
+void AFPAPowerArmor::TryBoost()
+{
+	const FFPASuitStats Stats = GetStats();
+	const AFGCharacterPlayer* Wearer = GetInstigatorCharacter();
+	const UFGCharacterMovementComponent* Movement = GetWearerMovement();
+	const UWorld* World = GetWorld();
+	if (!Wearer || !Movement || !World || Stats.BoostSpeed <= 0.f || !bModulesOnline)
+	{
+		return;
+	}
+	// In the air only: falling (a jump, a Jetpack) or flying.
+	if (!Movement->IsFalling() && Movement->MovementMode != MOVE_Flying)
+	{
+		return;
+	}
+	const float Now = World->GetTimeSeconds();
+	if (Now - LastBoostTime < FFPAContent::BoostCooldown || Energy < Stats.EnergyPerBoost)
+	{
+		return;
+	}
+	LastBoostTime = Now;
+	const FVector Direction = Wearer->GetControlRotation().Vector();
+	if (!HasAuthority())
+	{
+		ApplyBoost(Direction, Stats.BoostSpeed);  // straight away on this machine; the server does it for real
+	}
+	Server_Boost(Direction);
+}
+
+void AFPAPowerArmor::Server_Boost_Implementation(FVector_NetQuantizeNormal Direction)
+{
+	const FFPASuitStats Stats = GetStats();
+	const UFGCharacterMovementComponent* Movement = GetWearerMovement();
+	const UWorld* World = GetWorld();
+	if (!Movement || !World || Stats.BoostSpeed <= 0.f || !bModulesOnline || Energy < Stats.EnergyPerBoost
+		|| (!Movement->IsFalling() && Movement->MovementMode != MOVE_Flying))
+	{
+		return;
+	}
+	// A little slack on the cooldown: the wearer's machine timed it on its own clock.
+	const float Now = World->GetTimeSeconds();
+	if (Now - ServerLastBoostTime < FFPAContent::BoostCooldown - 0.25f)
+	{
+		return;
+	}
+	ServerLastBoostTime = Now;
+	Energy = FMath::Max(Energy - Stats.EnergyPerBoost, 0.f);
+	ApplyBoost(FVector(Direction).GetSafeNormal(), Stats.BoostSpeed);
+	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Boost Jets: dash %.0f m/s %s for %.1f MJ"), Stats.BoostSpeed / 100.f,
+		Movement->MovementMode == MOVE_Flying ? TEXT("in flight") : TEXT("in the air"), Stats.EnergyPerBoost);
+}
+
+void AFPAPowerArmor::ApplyBoost(const FVector& Direction, float Speed)
+{
+	AFGCharacterPlayer* Wearer = GetInstigatorCharacter();
+	UFGCharacterMovementComponent* Movement = GetWearerMovement();
+	if (!Wearer || !Movement || Direction.IsNearlyZero() || !GetWorld())
+	{
+		return;
+	}
+	if (Movement->MovementMode == MOVE_Flying)
+	{
+		// Flying: launching would drop us into a fall, so set the speed, and hold the flight speed cap above it briefly.
+		Movement->Velocity = Direction * Speed;
+		BoostHoldUntil = GetWorld()->GetTimeSeconds() + FFPAContent::BoostHoldTime;
+	}
+	else
+	{
+		// Falling: replace the current momentum with the dash (the fall carries it on).
+		Wearer->LaunchCharacter(Direction * Speed, true, true);
+	}
 }

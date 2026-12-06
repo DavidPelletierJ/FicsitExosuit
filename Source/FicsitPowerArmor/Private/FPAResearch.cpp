@@ -226,6 +226,9 @@ namespace
 			{ TEXT("JetThrust"), FFPAIcons::JetpackThrusters },
 			{ TEXT("JetFuel"), FFPAIcons::JetpackFuel },
 			{ TEXT("JetRefill"), FFPAIcons::JetpackRefill },
+			{ TEXT("HoverSpeed"), FFPAIcons::HoverThrusters },
+			{ TEXT("HoverEff"), FFPAIcons::HoverEfficiency },
+			{ TEXT("Boost"), FFPAIcons::BoostJets },
 		};
 		const TCHAR* const* Key = Keys.Find(Line);
 		return Key ? *Key : nullptr;
@@ -470,6 +473,33 @@ namespace
 				{6, 4}, {TEXT("FPAResearch_JetRefill3")}, I::Battery, Fx(&E::JetpackRefill, 1.f) },
 			{ T::Jetpack, TEXT("FPAResearch_JetRefill5"), LOCTEXT("RJetRefill5", "Jetpack Refill Mk.5"), LOCTEXT("RJetRefill5F", "The tank is full before you land. With Jetpack Thrusters the tank refills 5x as fast."),
 				{6, 5}, {TEXT("FPAResearch_JetRefill4")}, I::Battery, Fx(&E::JetpackRefill, 1.f) },
+
+			// Hover Thrusters and Boost Jets Modules (FICSIT Flight tree, opens with the Mk.3 milestone): energy use on the left,
+			// flying speed straight below the root, dash speed on the right
+			{ T::Flight, TEXT("FPAResearch_HoverSpeed2"), LOCTEXT("RHoverSpeed2", "Hover Thrusters Mk.2"), LOCTEXT("RHoverSpeed2F", "Wider fans. With Hover Thrusters you fly 15 m/s, 30 m/s sprinting."),
+				{3, 0}, {}, I::Motor, Fx(&E::HoverSpeed, 1000.f) },
+			{ T::Flight, TEXT("FPAResearch_HoverSpeed3"), LOCTEXT("RHoverSpeed3", "Hover Thrusters Mk.3"), LOCTEXT("RHoverSpeed3F", "Twin-stage fans. With Hover Thrusters you fly 20 m/s, 40 m/s sprinting."),
+				{3, 1}, {TEXT("FPAResearch_HoverSpeed2")}, I::Motor, Fx(&E::HoverSpeed, 1000.f) },
+			{ T::Flight, TEXT("FPAResearch_HoverSpeed4"), LOCTEXT("RHoverSpeed4", "Hover Thrusters Mk.4"), LOCTEXT("RHoverSpeed4F", "Turbo-driven fans. With Hover Thrusters you fly 25 m/s, 50 m/s sprinting."),
+				{3, 2}, {TEXT("FPAResearch_HoverSpeed3")}, I::Motor, Fx(&E::HoverSpeed, 1000.f) },
+			{ T::Flight, TEXT("FPAResearch_HoverSpeed5"), LOCTEXT("RHoverSpeed5", "Hover Thrusters Mk.5"), LOCTEXT("RHoverSpeed5F", "Faster than anything else on legs. With Hover Thrusters you fly 30 m/s, 60 m/s sprinting."),
+				{3, 3}, {TEXT("FPAResearch_HoverSpeed4")}, I::Motor, Fx(&E::HoverSpeed, 1000.f) },
+			{ T::Flight, TEXT("FPAResearch_HoverEff2"), LOCTEXT("RHoverEff2", "Hover Efficiency Mk.2"), LOCTEXT("RHoverEff2F", "Lighter fan blades. Hover Thrusters use half the energy while you fly."),
+				{0, 2}, {TEXT("FPAResearch_HoverSpeed2")}, I::Battery, Fx(&E::HoverEfficiency, 1.f) },
+			{ T::Flight, TEXT("FPAResearch_HoverEff3"), LOCTEXT("RHoverEff3", "Hover Efficiency Mk.3"), LOCTEXT("RHoverEff3F", "Computer-trimmed thrust. Hover Thrusters use a third of the energy while you fly."),
+				{0, 3}, {TEXT("FPAResearch_HoverEff2")}, I::Battery, Fx(&E::HoverEfficiency, 1.f) },
+			{ T::Flight, TEXT("FPAResearch_HoverEff4"), LOCTEXT("RHoverEff4", "Hover Efficiency Mk.4"), LOCTEXT("RHoverEff4F", "The fans ride the updrafts. Hover Thrusters use a quarter of the energy while you fly."),
+				{0, 4}, {TEXT("FPAResearch_HoverEff3")}, I::Battery, Fx(&E::HoverEfficiency, 1.f) },
+			{ T::Flight, TEXT("FPAResearch_HoverEff5"), LOCTEXT("RHoverEff5", "Hover Efficiency Mk.5"), LOCTEXT("RHoverEff5F", "Flying costs less than sprinting. Hover Thrusters use a fifth of the energy while you fly."),
+				{0, 5}, {TEXT("FPAResearch_HoverEff4")}, I::Battery, Fx(&E::HoverEfficiency, 1.f) },
+			{ T::Flight, TEXT("FPAResearch_Boost2"), LOCTEXT("RBoost2", "Boost Jets Mk.2"), LOCTEXT("RBoost2F", "Hotter burners. Boost Jets dash at 40 m/s."),
+				{6, 2}, {TEXT("FPAResearch_HoverSpeed2")}, I::Motor, Fx(&E::BoostSpeed, 1000.f) },
+			{ T::Flight, TEXT("FPAResearch_Boost3"), LOCTEXT("RBoost3", "Boost Jets Mk.3"), LOCTEXT("RBoost3F", "Twin nozzles on each jet. Boost Jets dash at 50 m/s."),
+				{6, 3}, {TEXT("FPAResearch_Boost2")}, I::Motor, Fx(&E::BoostSpeed, 1000.f) },
+			{ T::Flight, TEXT("FPAResearch_Boost4"), LOCTEXT("RBoost4", "Boost Jets Mk.4"), LOCTEXT("RBoost4F", "Rocket-fuel afterburners. Boost Jets dash at 60 m/s."),
+				{6, 4}, {TEXT("FPAResearch_Boost3")}, I::Motor, Fx(&E::BoostSpeed, 1000.f) },
+			{ T::Flight, TEXT("FPAResearch_Boost5"), LOCTEXT("RBoost5", "Boost Jets Mk.5"), LOCTEXT("RBoost5F", "Blink and you missed it. Boost Jets dash at 70 m/s."),
+				{6, 5}, {TEXT("FPAResearch_Boost4")}, I::Motor, Fx(&E::BoostSpeed, 1000.f) },
 		};
 		return Defs;
 	}
@@ -557,6 +587,11 @@ namespace
 		const int32 NumTiers = GetResearchCostTiers().Num();
 		const float Depth = Bottom > Top ? float(ResearchHalfRow(Def.Coordinates) - Top) / float(Bottom - Top) : 0.f;
 		int32 Tier = FMath::Min(FMath::FloorToInt(Depth * NumTiers), NumTiers - 1);
+		// The Flight tree only opens at Tier 7 (Mk.3 milestone): it starts at the Tier 7 parts.
+		if (Def.Tree == EFPAResearchTree::Flight)
+		{
+			Tier = FMath::Max(Tier, NumTiers - 2);
+		}
 
 		const FString Name = Def.Name.ToString();
 		const int32 MkAt = Name.Find(TEXT("Mk."));
@@ -596,6 +631,9 @@ void FFPAResearchEffect::Add(const FFPAResearchEffect& Other)
 	JetpackThrust += Other.JetpackThrust;
 	JetpackFuelEfficiency += Other.JetpackFuelEfficiency;
 	JetpackRefill += Other.JetpackRefill;
+	HoverSpeed += Other.HoverSpeed;
+	HoverEfficiency += Other.HoverEfficiency;
+	BoostSpeed += Other.BoostSpeed;
 	ArmorPerPlate += Other.ArmorPerPlate;
 	ArmorCap += Other.ArmorCap;
 	GasEfficiency += Other.GasEfficiency;
@@ -625,6 +663,10 @@ FText FFPAResearchEffect::Describe() const
 	Line(JetpackThrust > 0.f, FText::Format(LOCTEXT("EJetThrust", "Jetpack Thrusters: +{0}% of the Jetpack's normal thrust, climb and sideways speed {1}"), Percent(JetpackThrust), NeedsModule));
 	Line(JetpackFuelEfficiency > 0.f, LOCTEXT("EJetFuel", "Jetpack Thrusters: one more step of fuel efficiency (Mk.2 = 1/2 the fuel, Mk.3 = 1/3, Mk.4 = 1/4, Mk.5 = 1/5)"));
 	Line(JetpackRefill > 0.f, LOCTEXT("EJetRefill", "Jetpack Thrusters: the tank refills faster (Mk.2 = 2x, Mk.3 = 3x, Mk.4 = 4x, Mk.5 = 5x)"));
+	Line(HoverSpeed > 0.f, FText::Format(LOCTEXT("EHoverSpeed", "Hover Thrusters: +{0} m/s flying speed sprinting (+{1} m/s otherwise) {2}"),
+		MetersPerSecond(HoverSpeed), MetersPerSecond(HoverSpeed * FFPAContent::FlightCruiseShare), NeedsModule));
+	Line(HoverEfficiency > 0.f, LOCTEXT("EHoverEff", "Hover Thrusters: one more step of efficiency while flying (Mk.2 = 1/2 the energy, Mk.3 = 1/3, Mk.4 = 1/4, Mk.5 = 1/5)"));
+	Line(BoostSpeed > 0.f, FText::Format(LOCTEXT("EBoost", "Boost Jets: +{0} m/s dash speed {1}"), MetersPerSecond(BoostSpeed), NeedsModule));
 	Line(ArmorPerPlate > 0.f, FText::Format(LOCTEXT("EArmor", "Each Armor Plating Module blocks {0}% more damage"), Percent(ArmorPerPlate)));
 	Line(ArmorCap > 0.f, FText::Format(LOCTEXT("EArmorCap", "Plating can block up to {0}% more in total"), Percent(ArmorCap)));
 	Line(GasEfficiency > 0.f, LOCTEXT("EGas", "Gas Filter: one more step of efficiency (Mk.2 = 1/2 the energy, Mk.3 = 1/3, Mk.4 = 1/4, Mk.5 = 1/5)"));
@@ -656,6 +698,12 @@ FFPAResearchEffect FFPAResearchEffect::GetPurchased(const UObject* WorldContext)
 	{
 		Total.ExtraSlots += FFPAContent::Mk2ExtraSlots;
 		Total.bSuitMk2 = true;
+	}
+	// The Tier 7 milestone adds flight and the second row of slots.
+	if (Manager->IsSchematicPurchased(UFPASchematic_PowerArmorMk3::StaticClass()))
+	{
+		Total.ExtraSlots += FFPAContent::Mk3ExtraSlots;
+		Total.bSuitMk3 = true;
 	}
 	return Total;
 }
@@ -821,10 +869,16 @@ void UFPAResearchTreeBase::SetCategory(EFPAResearchTree InCategory)
 		Name = LOCTEXT("TreeJetpack", "FICSIT Jetpack");
 		About = LOCTEXT("TreeJetpackDesc", "The Jetpack Thrusters Module: thrust (up and sideways), fuel use and refill speed for a Jetpack worn with the suit.");
 		break;
+	case EFPAResearchTree::Flight:
+		Name = LOCTEXT("TreeFlight", "FICSIT Flight");
+		About = LOCTEXT("TreeFlightDesc", "The Hover Thrusters Module's flying speed and energy use, and the Boost Jets Module's dash speed.");
+		break;
 	}
 	mPreUnlockDisplayName = Name;
 	mDisplayName = Name;
-	mPreUnlockDescription = LOCTEXT("TreePreDesc", "Complete the FICSIT Exosuit milestone in the HUB to research upgrades for the suit.");
+	mPreUnlockDescription = InCategory == EFPAResearchTree::Flight
+		? LOCTEXT("TreePreDescFlight", "Complete the FICSIT Exosuit Mk.3 milestone (HUB, Tier 7) to research upgrades for the suit's flight modules.")
+		: LOCTEXT("TreePreDesc", "Complete the FICSIT Exosuit milestone in the HUB to research upgrades for the suit.");
 	mPostUnlockDescription = FText::Format(LOCTEXT("TreePostDesc", "Upgrades for the FICSIT Exosuit: {0}\nEach module is Mk.1; every Mk.2-5 adds its strength again."), About);
 }
 
@@ -836,6 +890,7 @@ const TArray<TSubclassOf<UFPAResearchTreeBase>>& UFPAResearchTreeBase::GetAll()
 		UFPAResearchTree_Protection::StaticClass(),
 		UFPAResearchTree_Hazard::StaticClass(),
 		UFPAResearchTree_Jetpack::StaticClass(),
+		UFPAResearchTree_Flight::StaticClass(),
 	};
 	return All;
 }
@@ -865,6 +920,11 @@ UFPAResearchTree_Jetpack::UFPAResearchTree_Jetpack()
 	SetCategory(EFPAResearchTree::Jetpack);
 }
 
+UFPAResearchTree_Flight::UFPAResearchTree_Flight()
+{
+	SetCategory(EFPAResearchTree::Flight);
+}
+
 void UFPAResearchTreeBase::BuildNodes(UClass* NodeClass, TSubclassOf<UFGSchematic> UnlockedBy)
 {
 	const TCHAR* IconKey = FFPAIcons::SuitCell;
@@ -875,6 +935,7 @@ void UFPAResearchTreeBase::BuildNodes(UClass* NodeClass, TSubclassOf<UFGSchemati
 	case EFPAResearchTree::Protection: IconKey = FFPAIcons::EnergyShield; break;
 	case EFPAResearchTree::Hazard: IconKey = FFPAIcons::GasFilter; break;
 	case EFPAResearchTree::Jetpack: IconKey = FFPAIcons::JetpackThrusters; break;
+	case EFPAResearchTree::Flight: IconKey = FFPAIcons::HoverThrusters; break;
 	}
 	UTexture2D* Icon = FFPAIcons::Get(IconKey);
 	KeepResearchObjectAlive(Icon);

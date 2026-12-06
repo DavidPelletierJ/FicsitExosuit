@@ -48,6 +48,11 @@ namespace
 		{ FFPAIcons::JetpackThrusters, TEXT("/Game/FactoryGame/Resource/Equipment/JetPack/UI/Jetpack_256.Jetpack_256"), 320.f, 1.1f, 0.f },
 		{ FFPAIcons::JetpackFuel, TEXT("/Game/FactoryGame/Resource/Equipment/JetPack/UI/Jetpack_256.Jetpack_256"), 42.f, 1.1f, 0.f },
 		{ FFPAIcons::JetpackRefill, TEXT("/Game/FactoryGame/Resource/Equipment/JetPack/UI/Jetpack_256.Jetpack_256"), 165.f, 1.1f, 0.f },
+		// Flight (Mk.3): the gold suit, Hover Thrusters sky blue (its efficiency research amber), Boost Jets hot orange.
+		{ FFPAIcons::SuitMk3, TEXT("/Game/FactoryGame/Resource/Parts/HazmatSuit/UI/IconDesc_HazmatSuit_256.IconDesc_HazmatSuit_256"), 45.f, 1.25f, 0.f },
+		{ FFPAIcons::HoverThrusters, TEXT("/Game/FactoryGame/Equipment/HoverPack/UI/IconDesc_Hoverpack_256.IconDesc_Hoverpack_256"), 200.f, 1.1f, 0.f },
+		{ FFPAIcons::HoverEfficiency, TEXT("/Game/FactoryGame/Equipment/HoverPack/UI/IconDesc_Hoverpack_256.IconDesc_Hoverpack_256"), 42.f, 1.1f, 0.f },
+		{ FFPAIcons::BoostJets, TEXT("/Game/FactoryGame/Resource/Parts/RocketFuel/UI/IconDesc_PackagedRocketFuel_256.IconDesc_PackagedRocketFuel_256"), 18.f, 1.2f, 0.f },
 		// Protection modules.
 		{ FFPAIcons::FallDampeners, TEXT("/Game/FactoryGame/Buildable/Factory/LandingPad/UI/LandingPad_256.LandingPad_256"), 210.f, 1.1f, 0.f },
 		{ FFPAIcons::ArmorPlating, TEXT("/Game/FactoryGame/Resource/Parts/IronPlateReinforced/UI/IconDesc_ReinforcedIronPlates_256.IconDesc_ReinforcedIronPlates_256"), 0.f, 1.f, 0.45f },

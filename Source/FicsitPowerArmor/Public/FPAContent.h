@@ -103,6 +103,22 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Module|Protection")
 	float ShieldEnergyPerDamage = 0.f;
 
+	/** Lets the wearer fly (the game's own flight: double-tap Jump). Top flying speed while sprinting, in cm/s; half that otherwise. */
+	UPROPERTY(EditDefaultsOnly, Category = "Module|Flight")
+	float FlightSpeed = 0.f;
+
+	/** MJ per second while flying. */
+	UPROPERTY(EditDefaultsOnly, Category = "Module|Flight")
+	float DrainWhileFlying = 0.f;
+
+	/** Boost Jets: speed of the dash in the air, in cm/s (0 = no boost). */
+	UPROPERTY(EditDefaultsOnly, Category = "Module|Flight")
+	float BoostSpeed = 0.f;
+
+	/** MJ per dash. */
+	UPROPERTY(EditDefaultsOnly, Category = "Module|Flight")
+	float EnergyPerBoost = 0.f;
+
 	/** Health restored per second once the wearer has gone a few seconds without taking damage. */
 	UPROPERTY(EditDefaultsOnly, Category = "Module|Protection")
 	float RepairRate = 0.f;
@@ -176,6 +192,22 @@ class FICSITPOWERARMOR_API UFPADesc_Module_JetpackThrusters : public UFPAModuleD
 	GENERATED_BODY()
 public:
 	UFPADesc_Module_JetpackThrusters();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPADesc_Module_HoverThrusters : public UFPAModuleDescriptor
+{
+	GENERATED_BODY()
+public:
+	UFPADesc_Module_HoverThrusters();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPADesc_Module_BoostJets : public UFPAModuleDescriptor
+{
+	GENERATED_BODY()
+public:
+	UFPADesc_Module_BoostJets();
 };
 
 UCLASS()
@@ -295,6 +327,22 @@ public:
 };
 
 UCLASS()
+class FICSITPOWERARMOR_API UFPARecipe_Module_HoverThrusters : public UFPARecipeBase
+{
+	GENERATED_BODY()
+public:
+	UFPARecipe_Module_HoverThrusters();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPARecipe_Module_BoostJets : public UFPARecipeBase
+{
+	GENERATED_BODY()
+public:
+	UFPARecipe_Module_BoostJets();
+};
+
+UCLASS()
 class FICSITPOWERARMOR_API UFPARecipe_Module_FallDampeners : public UFPARecipeBase
 {
 	GENERATED_BODY()
@@ -363,6 +411,15 @@ public:
 	UFPASchematic_PowerArmorMk2();
 };
 
+/** Tier 7 HUB milestone: flight. Unlocks the Hover Thrusters and Boost Jets Modules and the FICSIT Flight MAM tree, and more slots. */
+UCLASS()
+class FICSITPOWERARMOR_API UFPASchematic_PowerArmorMk3 : public UFPASchematic_PowerArmor
+{
+	GENERATED_BODY()
+public:
+	UFPASchematic_PowerArmorMk3();
+};
+
 /**
  * Fills in the parts of the content defaults that point at base-game assets (icons, ingredients, unlocks).
  * Done at game instance INITIALIZATION instead of in constructors, so no game asset loads during module startup.
@@ -424,4 +481,20 @@ struct FFPAContent
 
 	/** Module slots the Tier 5 milestone adds (4 base + 8 = one of each of the 12 modules). */
 	static constexpr int32 Mk2ExtraSlots = 8;
+
+	/** Module slots the Tier 7 milestone adds: with the 4 Module Racks, a second full row of 12 on the module screen. */
+	static constexpr int32 Mk3ExtraSlots = 8;
+
+	/** Flying speed without sprinting, as a share of the Hover Thrusters' top (sprinting) flying speed. */
+	static constexpr float FlightCruiseShare = 0.5f;
+
+	/** Flight cuts out at this share of the suit's capacity (at least FlightReserveMin MJ), so the Fall Dampeners can
+	 *  still pay for the landing. It comes back once FlightRestart MJ more has charged. */
+	static constexpr float FlightReserve = 0.1f;
+	static constexpr float FlightReserveMin = 10.f;
+	static constexpr float FlightRestart = 5.f;
+
+	/** Boost Jets: seconds between dashes, and how long a dash in flight holds its speed before it slows down. */
+	static constexpr float BoostCooldown = 1.5f;
+	static constexpr float BoostHoldTime = 0.35f;
 };

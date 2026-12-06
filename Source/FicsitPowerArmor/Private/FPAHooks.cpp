@@ -78,7 +78,8 @@ void FFPAHooks::Install()
 	AFPAPowerArmor::InstallJetpackHooks();
 
 	// The HUB lights a tier tab while any of its milestones is unbought, even one still waiting for its requirement. Our
-	// Tier 5 Mk.2 milestone waits for the Tier 2 one, so it lit Tier 5 for players who had finished it: leave it out.
+	// Tier 5 Mk.2 milestone waits for the Tier 2 one (and Tier 7 Mk.3 for Mk.2), so it lit the tab for players who had
+	// finished it: leave a waiting one out.
 	SUBSCRIBE_METHOD(AFGSchematicManager::GetTechTierState,
 		[](auto& Scope, const AFGSchematicManager* Manager, int32 Tier)
 		{
@@ -90,7 +91,7 @@ void FFPAHooks::Install()
 			Manager->GetHubSchematicsForTier(Tier, Schematics);
 			for (const TSubclassOf<UFGSchematic>& Schematic : Schematics)
 			{
-				const bool bWaiting = Schematic == UFPASchematic_PowerArmorMk2::StaticClass()
+				const bool bWaiting = (Schematic == UFPASchematic_PowerArmorMk2::StaticClass() || Schematic == UFPASchematic_PowerArmorMk3::StaticClass())
 					&& !UFGSchematic::AreSchematicDependenciesMet(Schematic, const_cast<AFGSchematicManager*>(Manager));
 				if (!bWaiting && !Manager->IsSchematicPurchased(Schematic))
 				{

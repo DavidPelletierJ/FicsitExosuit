@@ -84,6 +84,19 @@ my %map = (
   JetRefill3 => [q(Jetpack), 6, 3, q(JetRefill2)],
   JetRefill4 => [q(Jetpack), 6, 4, q(JetRefill3)],
   JetRefill5 => [q(Jetpack), 6, 5, q(JetRefill4)],
+  # Flight: root HoverSpeed2 at the top; energy use on the left, flying speed straight below the root, dash on the right
+  HoverSpeed2 => [q(Flight), 3, 0, q()],
+  HoverSpeed3 => [q(Flight), 3, 1, q(HoverSpeed2)],
+  HoverSpeed4 => [q(Flight), 3, 2, q(HoverSpeed3)],
+  HoverSpeed5 => [q(Flight), 3, 3, q(HoverSpeed4)],
+  HoverEff2 => [q(Flight), 0, 2, q(HoverSpeed2)],
+  HoverEff3 => [q(Flight), 0, 3, q(HoverEff2)],
+  HoverEff4 => [q(Flight), 0, 4, q(HoverEff3)],
+  HoverEff5 => [q(Flight), 0, 5, q(HoverEff4)],
+  Boost2 => [q(Flight), 6, 2, q(HoverSpeed2)],
+  Boost3 => [q(Flight), 6, 3, q(Boost2)],
+  Boost4 => [q(Flight), 6, 4, q(Boost3)],
+  Boost5 => [q(Flight), 6, 5, q(Boost4)],
 );
 
 # Check the layout before touching the file: unique cells per tree, and every parent sitting higher.
@@ -114,4 +127,4 @@ s#\{ (?:T::\w+, )?TEXT\("FPAResearch_(\w+)"\)(.*?\n\s*)\{\d+, \d+\}, \{[^}]*\}#
   $done++;
   "{ T::$m->[0], TEXT(\"FPAResearch_$name\")$mid\{$m->[1], $m->[2]}, {$parents}"
 #gse;
-die "rewrote $done rows, expected 76\n" unless $done == 76;
+die "rewrote $done rows, expected 88\n" unless $done == 88;

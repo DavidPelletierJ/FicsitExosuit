@@ -40,6 +40,10 @@ struct FICSITPOWERARMOR_API FFPAResearchEffect
 	float JetpackThrust = 0.f;         // added to the extra thrust (share of normal)
 	float JetpackFuelEfficiency = 0.f; // jetpack fuel use is divided by 1 + this
 	float JetpackRefill = 0.f;         // jetpack tank refills 1 + this times as fast
+	// Flight modules (FICSIT Flight tree)
+	float HoverSpeed = 0.f;            // cm/s added to Hover Thrusters' top flying speed
+	float HoverEfficiency = 0.f;       // Hover Thrusters' energy use while flying is divided by 1 + this
+	float BoostSpeed = 0.f;            // cm/s added to the Boost Jets' dash speed
 	// Protection modules
 	float ArmorPerPlate = 0.f;         // added to each Armor Plating's damage reduction
 	float ArmorCap = 0.f;              // added to the plating cap
@@ -51,6 +55,8 @@ struct FICSITPOWERARMOR_API FFPAResearchEffect
 	int32 ExtraSlots = 0;
 	/** The Tier 5 "FICSIT Exosuit Mk.2" milestone is purchased (the suit turns purple). Not summed by Add. */
 	bool bSuitMk2 = false;
+	/** The Tier 7 "FICSIT Exosuit Mk.3" milestone is purchased (flight; the suit turns gold). Not summed by Add. */
+	bool bSuitMk3 = false;
 
 	void Add(const FFPAResearchEffect& Other);
 
@@ -69,6 +75,7 @@ enum class EFPAResearchTree : uint8
 	Protection,
 	Hazard,
 	Jetpack,
+	Flight,
 };
 
 /**
@@ -558,9 +565,83 @@ class FICSITPOWERARMOR_API UFPAResearch_JetRefill5 : public UFPAResearchSchemati
 	GENERATED_BODY()
 };
 
+// FICSIT Flight tree: flying speed and energy use for Hover Thrusters, dash speed for Boost Jets.
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_HoverSpeed2 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_HoverSpeed3 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_HoverSpeed4 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_HoverSpeed5 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_HoverEff2 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_HoverEff3 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_HoverEff4 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_HoverEff5 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Boost2 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Boost3 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Boost4 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_Boost5 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
 /**
- * One of the Power Armor's trees in the MAM (Power, Movement, Protection, Hazard Shielding, Jetpack). All open with the Power
- * Armor milestone; their nodes are built at startup from the research table (see BuildNodes).
+ * One of the Power Armor's trees in the MAM (Power, Movement, Protection, Hazard Shielding, Jetpack, Flight). All but
+ * Flight open with the Power Armor milestone, Flight with the Mk.3 one; their nodes are built at startup from the
+ * research table (see BuildNodes).
  */
 UCLASS(Abstract)
 class FICSITPOWERARMOR_API UFPAResearchTreeBase : public UFGResearchTree
@@ -619,4 +700,12 @@ class FICSITPOWERARMOR_API UFPAResearchTree_Jetpack : public UFPAResearchTreeBas
 	GENERATED_BODY()
 public:
 	UFPAResearchTree_Jetpack();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearchTree_Flight : public UFPAResearchTreeBase
+{
+	GENERATED_BODY()
+public:
+	UFPAResearchTree_Flight();
 };

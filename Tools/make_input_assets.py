@@ -13,6 +13,7 @@ PARENT = "/Game/FactoryGame/Inputs/Player/MC_PlayerActions.MC_PlayerActions"
 ACTIONS = [
     ("IA_FPA_ModuleScreen", "FPA_ModuleScreen", "Open Module Screen", "K"),
     ("IA_FPA_ThirdPerson", "FPA_ThirdPerson", "Toggle Third Person View", "L"),
+    ("IA_FPA_Boost", "FPA_Boost", "Boost Jets (dash in the air)", "LeftAlt"),
 ]
 
 tools = unreal.AssetToolsHelpers.get_asset_tools()

@@ -67,6 +67,10 @@ namespace
 	const TCHAR* MotorPath = TEXT("/Game/FactoryGame/Resource/Parts/Motor/Desc_Motor.Desc_Motor_C");
 	const TCHAR* FabricPath = TEXT("/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_Fabric.Desc_Fabric_C");
 	const TCHAR* AlcladPath = TEXT("/Game/FactoryGame/Resource/Parts/AluminumPlate/Desc_AluminumPlate.Desc_AluminumPlate_C");
+	const TCHAR* AluminumCasingPath = TEXT("/Game/FactoryGame/Resource/Parts/AluminumCasing/Desc_AluminumCasing.Desc_AluminumCasing_C");
+	const TCHAR* ComputerPath = TEXT("/Game/FactoryGame/Resource/Parts/Computer/Desc_Computer.Desc_Computer_C");
+	const TCHAR* HeavyFramePath = TEXT("/Game/FactoryGame/Resource/Parts/ModularFrameHeavy/Desc_ModularFrameHeavy.Desc_ModularFrameHeavy_C");
+	const TCHAR* QuickwirePath = TEXT("/Game/FactoryGame/Resource/Parts/HighSpeedWire/Desc_HighSpeedWire.Desc_HighSpeedWire_C");
 
 	// What the late modules wait for (see FFPAContent::UnlockLateModules).
 	const TCHAR* GasFilterRecipePath = TEXT("/Game/FactoryGame/Recipes/Equipment/Recipe_FilterGasMask.Recipe_FilterGasMask_C");
@@ -205,6 +209,12 @@ int32 UFPAModuleDescriptor::GetMkLevel(const UFPAModuleDescriptor* Defaults, con
 		Extra = FMath::Max(Extra, Share(Research.JetpackThrust, Defaults->JetpackThrustBonus));
 		Extra = FMath::Max(Extra, FMath::Max(Research.JetpackFuelEfficiency, Research.JetpackRefill));
 	}
+	if (Defaults->FlightSpeed > 0.f)
+	{
+		Extra = FMath::Max(Extra, Share(Research.HoverSpeed, Defaults->FlightSpeed * 0.5f));
+		Extra = FMath::Max(Extra, Research.HoverEfficiency);
+	}
+	if (Defaults->BoostSpeed > 0.f) Extra = FMath::Max(Extra, Share(Research.BoostSpeed, 1000.f));
 	if (Defaults->bPreventsFallDamage) Extra = FMath::Max(Extra, Research.FallEfficiency);
 	if (Defaults->DamageReduction > 0.f) Extra = FMath::Max(Extra, Share(Research.ArmorPerPlate, Defaults->DamageReduction));
 	if (Defaults->bBlocksGas) Extra = FMath::Max(Extra, Research.GasEfficiency);
@@ -242,6 +252,10 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 	const float JetThrust = Upgraded(Defaults->JetpackThrustBonus, R.JetpackThrust);
 	const float JetDrain = Defaults->DrainWhileThrusting * General;
 	const float FallCost = Defaults->EnergyPerFallMeter * General * Efficient(R.FallEfficiency);
+	const float FlightSpeed = Upgraded(Defaults->FlightSpeed, R.HoverSpeed);
+	const float FlightDrain = Defaults->DrainWhileFlying * General * Efficient(R.HoverEfficiency);
+	const float BoostSpeed = Upgraded(Defaults->BoostSpeed, R.BoostSpeed);
+	const float BoostCost = Defaults->EnergyPerBoost * General;
 	const float Armor = Upgraded(Defaults->DamageReduction, R.ArmorPerPlate);
 	const float ArmorCap = FFPAContent::MaxDamageReduction + R.ArmorCap;
 	const float GasDrain = Defaults->HazardDrain * General * Efficient(R.GasEfficiency);
@@ -328,6 +342,19 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 	{
 		Lines.Add(FText::Format(LOCTEXT("StatJetDrain", "Uses {0} MJ/s while the Jetpack is thrusting"), Number(JetDrain)));
 	}
+	if (FlightSpeed > 0.f)
+	{
+		Lines.Add(FText::Format(LOCTEXT("StatFlight", "Double-tap Jump to fly, and again to stop. Jump rises, Crouch sinks.\nFlies {0} m/s, {1} m/s sprinting"),
+			MetersPerSecond(FlightSpeed * FFPAContent::FlightCruiseShare), MetersPerSecond(FlightSpeed)));
+		Lines.Add(FText::Format(LOCTEXT("StatFlightDrain", "Uses {0} MJ/s while flying. Flight cuts out at {1}% energy, keeping some for the Fall Dampeners"),
+			Number(FlightDrain), FText::AsNumber(FMath::RoundToInt(FFPAContent::FlightReserve * 100.f))));
+	}
+	if (BoostSpeed > 0.f)
+	{
+		Lines.Add(FText::Format(LOCTEXT("StatBoost", "Press the Boost Jets key (Left Alt unless changed) in the air to dash {0} m/s where you look, every {1} s"),
+			MetersPerSecond(BoostSpeed), FText::AsNumber(FFPAContent::BoostCooldown)));
+		Lines.Add(FText::Format(LOCTEXT("StatBoostCost", "Uses {0} MJ per dash"), Number(BoostCost)));
+	}
 	if (Defaults->bPreventsFallDamage)
 	{
 		Lines.Add(FText::Format(LOCTEXT("StatFall", "Blocks fall damage (uses {0} MJ per meter fallen)"), Number(FallCost)));
@@ -358,6 +385,7 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 			FText::AsNumber(FMath::RoundToInt(FFPAContent::RepairReserve * 100.f))));
 	}
 	if (Defaults->DrainWhileSprinting > 0.f || Defaults->EnergyPerJump > 0.f || Defaults->DrainWhileThrusting > 0.f || Defaults->bPreventsFallDamage
+		|| Defaults->FlightSpeed > 0.f || Defaults->BoostSpeed > 0.f
 		|| Defaults->bBlocksGas || Defaults->bBlocksRadiation || Defaults->ShieldEnergyPerDamage > 0.f || Defaults->RepairRate > 0.f)
 	{
 		Lines.Add(LOCTEXT("StatNeedsPower", "Does nothing while the suit is out of energy"));
@@ -366,7 +394,7 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 	{
 		if (bUpgradeNote)
 		{
-			Lines.Add(LOCTEXT("StatUpgrades", "Mk.2 to Mk.5 upgrades in the MAM (FICSIT Power, Movement, Protection and Hazard Shielding trees) each add this module's strength again"));
+			Lines.Add(LOCTEXT("StatUpgrades", "Mk.2 to Mk.5 upgrades in the MAM (the FICSIT research trees) each add this module's strength again"));
 		}
 	}
 	else
@@ -422,6 +450,22 @@ UFPADesc_Module_JetpackThrusters::UFPADesc_Module_JetpackThrusters()
 	DrainWhileThrusting = 2.f;  // like sprinting: more than the base recharge, so flying shows on the bar
 	SetNameAndDescription(LOCTEXT("JetpackThrustersName", "Jetpack Thrusters Module"),
 		LOCTEXT("JetpackThrustersFlavor", "Feeds suit power into a worn Jetpack's burners. Needs a Jetpack in your Back slot."));
+}
+
+UFPADesc_Module_HoverThrusters::UFPADesc_Module_HoverThrusters()
+{
+	FlightSpeed = 2000.f;       // 20 m/s sprinting, 10 m/s otherwise; each MAM upgrade adds 10 m/s sprinting
+	DrainWhileFlying = 6.f;     // a 200 MJ suit flies about half a minute before upgrades
+	SetNameAndDescription(LOCTEXT("HoverThrustersName", "Hover Thrusters Module"),
+		LOCTEXT("HoverThrustersFlavor", "Fans in the suit's back and legs, fed by the suit's cell. Real flight, no Jetpack or Hoverpack needed."));
+}
+
+UFPADesc_Module_BoostJets::UFPADesc_Module_BoostJets()
+{
+	BoostSpeed = 3000.f;        // 30 m/s dash; each MAM upgrade adds 10 m/s
+	EnergyPerBoost = 8.f;
+	SetNameAndDescription(LOCTEXT("BoostJetsName", "Boost Jets Module"),
+		LOCTEXT("BoostJetsFlavor", "Rocket jets for a quick burst of speed in the air: dodge, cross a gap, or catch a ledge."));
 }
 
 UFPADesc_Module_FallDampeners::UFPADesc_Module_FallDampeners()
@@ -532,6 +576,18 @@ UFPARecipe_Module_JetpackThrusters::UFPARecipe_Module_JetpackThrusters()
 	mManufactoringDuration = 60.f;
 }
 
+UFPARecipe_Module_HoverThrusters::UFPARecipe_Module_HoverThrusters()
+{
+	SetProduct(UFPADesc_Module_HoverThrusters::StaticClass());
+	mManufactoringDuration = 90.f;
+}
+
+UFPARecipe_Module_BoostJets::UFPARecipe_Module_BoostJets()
+{
+	SetProduct(UFPADesc_Module_BoostJets::StaticClass());
+	mManufactoringDuration = 60.f;
+}
+
 UFPARecipe_Module_FallDampeners::UFPARecipe_Module_FallDampeners()
 {
 	SetProduct(UFPADesc_Module_FallDampeners::StaticClass());
@@ -618,6 +674,14 @@ UFPASchematic_PowerArmorMk2::UFPASchematic_PowerArmorMk2()
 	mDescription = LOCTEXT("SchematicMk2Desc", "Opens up the rest of the Exosuit's frame: +8 module slots. Upgrades the suit you already have.");
 	mTechTier = 5;
 	mTimeToComplete = 600.f;
+}
+
+UFPASchematic_PowerArmorMk3::UFPASchematic_PowerArmorMk3()
+{
+	mDisplayName = LOCTEXT("SchematicMk3Name", "FICSIT Exosuit Mk.3");
+	mDescription = LOCTEXT("SchematicMk3Desc", "Flight for the Exosuit: unlocks the Hover Thrusters and Boost Jets Modules at the Equipment Workshop and the FICSIT Flight research tree in the MAM, and adds 8 module slots. Upgrades the suit you already have, and turns it gold.");
+	mTechTier = 7;
+	mTimeToComplete = 900.f;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -760,6 +824,8 @@ void FFPAContent::InitializeDefaults()
 	SetIcon(GetMutableDefault<UFPADesc_Module_RadiationShielding>(), FFPAIcons::RadiationShielding);
 	SetIcon(GetMutableDefault<UFPADesc_Module_EnergyShield>(), FFPAIcons::EnergyShield);
 	SetIcon(GetMutableDefault<UFPADesc_Module_AutoRepair>(), FFPAIcons::AutoRepair);
+	SetIcon(GetMutableDefault<UFPADesc_Module_HoverThrusters>(), FFPAIcons::HoverThrusters);
+	SetIcon(GetMutableDefault<UFPADesc_Module_BoostJets>(), FFPAIcons::BoostJets);
 
 	const TSubclassOf<UFGItemDescriptor> Screw = LoadItem(ScrewPath);
 
@@ -852,6 +918,19 @@ void FFPAContent::InitializeDefaults()
 		FItemAmount(LoadItem(RubberPath), 30),
 	});
 
+	// Flight modules (Tier 7 Mk.3 milestone): a little above the Hoverpack's own recipe.
+	GetMutableDefault<UFPARecipe_Module_HoverThrusters>()->SetIngredients({
+		FItemAmount(LoadItem(MotorPath), 10),
+		FItemAmount(LoadItem(AlcladPath), 50),
+		FItemAmount(LoadItem(ComputerPath), 10),
+		FItemAmount(LoadItem(HeavyFramePath), 5),
+	});
+	GetMutableDefault<UFPARecipe_Module_BoostJets>()->SetIngredients({
+		FItemAmount(LoadItem(AluminumCasingPath), 40),
+		FItemAmount(LoadItem(MotorPath), 6),
+		FItemAmount(LoadItem(QuickwirePath), 200),
+	});
+
 	// What the protection modules block: the Gas Mask's gas damage types, and the radiation settings' damage type.
 	GasDamageTypes.Reset();
 	for (const TCHAR* GasPath : GasDamageTypePaths)
@@ -883,35 +962,41 @@ void FFPAContent::InitializeDefaults()
 	}, FFPAIcons::Get(FFPAIcons::Suit));
 
 	// The game's own recipe-unlock Blueprint carries the HUB reward display, so use it rather than a bare C++ unlock.
-	if (UClass* UnlockClass = LoadClass<UFGUnlockRecipe>(nullptr, UnlockRecipePath))
+	UClass* UnlockClass = LoadClass<UFGUnlockRecipe>(nullptr, UnlockRecipePath);
+	KeepAlive(UnlockClass);
+	auto MakeRecipeUnlock = [UnlockClass](UObject* Owner, const TCHAR* Name, const TArray<TSubclassOf<UFGRecipe>>& Recipes) -> UFGUnlock*
 	{
-		KeepAlive(UnlockClass);
-		UFGUnlockRecipe* Unlock = NewObject<UFGUnlockRecipe>(Schematic, UnlockClass, TEXT("UnlockPowerArmorRecipe"));
+		if (!UnlockClass)
+		{
+			UE_LOG(LogFicsitPowerArmor, Error, TEXT("Missing %s; %s will unlock no recipes"), UnlockRecipePath, *Owner->GetClass()->GetName());
+			return nullptr;
+		}
+		UFGUnlockRecipe* Unlock = NewObject<UFGUnlockRecipe>(Owner, UnlockClass, Name);
 		KeepAlive(Unlock);
 		// The recipe list is protected and its setter is editor-only, so set it through reflection (works in shipping).
 		if (FProperty* RecipesProp = UFGUnlockRecipe::StaticClass()->FindPropertyByName(TEXT("mRecipes")))
 		{
-			*RecipesProp->ContainerPtrToValuePtr<TArray<TSubclassOf<UFGRecipe>>>(Unlock) = {
-				UFPARecipe_PowerArmor::StaticClass(),
-				UFPARecipe_Module_BatteryCell::StaticClass(),
-				UFPARecipe_Module_Capacitor::StaticClass(),
-				UFPARecipe_Module_FuelGenerator::StaticClass(),
-				UFPARecipe_Module_SprintServos::StaticClass(),
-				UFPARecipe_Module_JumpBoosters::StaticClass(),
-				UFPARecipe_Module_FallDampeners::StaticClass(),
-				UFPARecipe_Module_ArmorPlating::StaticClass(),
-				UFPARecipe_Module_EnergyShield::StaticClass(),
-			};
+			*RecipesProp->ContainerPtrToValuePtr<TArray<TSubclassOf<UFGRecipe>>>(Unlock) = Recipes;
 		}
 		else
 		{
-			UE_LOG(LogFicsitPowerArmor, Error, TEXT("UFGUnlockRecipe::mRecipes not found; the milestone will unlock nothing"));
+			UE_LOG(LogFicsitPowerArmor, Error, TEXT("UFGUnlockRecipe::mRecipes not found; %s will unlock no recipes"), *Owner->GetClass()->GetName());
 		}
-		Schematic->SetUnlocks({ Unlock });
-	}
-	else
+		return Unlock;
+	};
+	if (UFGUnlock* Unlock = MakeRecipeUnlock(Schematic, TEXT("UnlockPowerArmorRecipe"), {
+			UFPARecipe_PowerArmor::StaticClass(),
+			UFPARecipe_Module_BatteryCell::StaticClass(),
+			UFPARecipe_Module_Capacitor::StaticClass(),
+			UFPARecipe_Module_FuelGenerator::StaticClass(),
+			UFPARecipe_Module_SprintServos::StaticClass(),
+			UFPARecipe_Module_JumpBoosters::StaticClass(),
+			UFPARecipe_Module_FallDampeners::StaticClass(),
+			UFPARecipe_Module_ArmorPlating::StaticClass(),
+			UFPARecipe_Module_EnergyShield::StaticClass(),
+		}))
 	{
-		UE_LOG(LogFicsitPowerArmor, Error, TEXT("Missing %s; the milestone will unlock nothing"), UnlockRecipePath);
+		Schematic->SetUnlocks({ Unlock });
 	}
 
 	// MAM research: speed upgrades for the suit, in their own tree that opens with the Power Armor milestone.
@@ -927,9 +1012,35 @@ void FFPAContent::InitializeDefaults()
 	KeepAlive(ResearchNodeClass);
 	for (const TSubclassOf<UFPAResearchTreeBase>& Tree : UFPAResearchTreeBase::GetAll())
 	{
-		Tree->GetDefaultObject<UFPAResearchTreeBase>()->BuildNodes(ResearchNodeClass, UFPASchematic_PowerArmor::StaticClass());
+		UFPAResearchTreeBase* TreeDefaults = Tree->GetDefaultObject<UFPAResearchTreeBase>();
+		// The Flight tree waits for the Tier 7 Mk.3 milestone; the rest open with the suit itself.
+		const TSubclassOf<UFGSchematic> OpenedBy = TreeDefaults->Category == EFPAResearchTree::Flight
+			? TSubclassOf<UFGSchematic>(UFPASchematic_PowerArmorMk3::StaticClass()) : TSubclassOf<UFGSchematic>(UFPASchematic_PowerArmor::StaticClass());
+		TreeDefaults->BuildNodes(ResearchNodeClass, OpenedBy);
 	}
 
+	// An info-only HUB reward card (its text shows on the milestone).
+	auto MakeInfoUnlock = [InfoOnlyUnlock](UObject* Owner, const TCHAR* Name, const FText& Title, const FText& Description, UTexture2D* Icon) -> UFGUnlock*
+	{
+		if (!InfoOnlyUnlock)
+		{
+			return nullptr;
+		}
+		UFGUnlock* Info = NewObject<UFGUnlock>(Owner, InfoOnlyUnlock, Name);
+		KeepAlive(Info);
+		auto SetInfo = [Info](const TCHAR* Field, auto Value)
+		{
+			if (FProperty* Prop = Info->GetClass()->FindPropertyByName(Field))
+			{
+				*Prop->ContainerPtrToValuePtr<decltype(Value)>(Info) = Value;
+			}
+		};
+		SetInfo(TEXT("mUnlockName"), Title);
+		SetInfo(TEXT("mUnlockDescription"), Description);
+		SetInfo(TEXT("mUnlockIconBig"), TObjectPtr<UTexture2D>(Icon));
+		SetInfo(TEXT("mUnlockIconSmall"), TObjectPtr<UTexture2D>(Icon));
+		return Info;
+	};
 
 	// Tier 5 milestone: no recipe, just more slots for the suit (counted in FFPAResearchEffect::GetPurchased).
 	UFPASchematic_PowerArmorMk2* Mk2 = GetMutableDefault<UFPASchematic_PowerArmorMk2>();
@@ -939,28 +1050,43 @@ void FFPAContent::InitializeDefaults()
 		FItemAmount(LoadItem(PlasticPath), 300),
 		FItemAmount(LoadItem(RubberPath), 300),
 	}, FFPAIcons::Get(FFPAIcons::SuitMk2));
-	if (InfoOnlyUnlock)
+	if (UFGUnlock* Info = MakeInfoUnlock(Mk2, TEXT("UnlockPowerArmorMk2"), LOCTEXT("Mk2UnlockName", "Exosuit: +8 module slots"),
+		LOCTEXT("Mk2UnlockDesc", "Your FICSIT Exosuit gets 8 more module slots: enough for one of every module, with Module Racks adding more."),
+		FFPAIcons::Get(FFPAIcons::SuitMk2)))
 	{
-		UFGUnlock* Info = NewObject<UFGUnlock>(Mk2, InfoOnlyUnlock, TEXT("UnlockPowerArmorMk2"));
-		KeepAlive(Info);
-		auto SetInfo = [Info](const TCHAR* Name, auto Value)
-		{
-			if (FProperty* Prop = Info->GetClass()->FindPropertyByName(Name))
-			{
-				*Prop->ContainerPtrToValuePtr<decltype(Value)>(Info) = Value;
-			}
-		};
-		UTexture2D* Icon = FFPAIcons::Get(FFPAIcons::SuitMk2);
-		SetInfo(TEXT("mUnlockName"), LOCTEXT("Mk2UnlockName", "Exosuit: +8 module slots"));
-		SetInfo(TEXT("mUnlockDescription"), LOCTEXT("Mk2UnlockDesc", "Your FICSIT Exosuit gets 8 more module slots: enough for one of every module, with Module Racks adding more."));
-		SetInfo(TEXT("mUnlockIconBig"), TObjectPtr<UTexture2D>(Icon));
-		SetInfo(TEXT("mUnlockIconSmall"), TObjectPtr<UTexture2D>(Icon));
 		Mk2->SetUnlocks({ Info });
 	}
 	UFPASchematicPurchasedDependency* NeedsMk1 = NewObject<UFPASchematicPurchasedDependency>(Mk2);
 	KeepAlive(NeedsMk1);
 	NeedsMk1->SetSchematics({ UFPASchematic_PowerArmor::StaticClass() });
 	Mk2->SetDependencies({ NeedsMk1 });
+
+	// Tier 7 milestone: flight. The two flight modules' recipes, 8 more slots, and the FICSIT Flight tree (opened above).
+	// Priced like the game's Tier 7 milestones.
+	UFPASchematic_PowerArmorMk3* Mk3 = GetMutableDefault<UFPASchematic_PowerArmorMk3>();
+	Mk3->SetCostAndIcon({
+		FItemAmount(LoadItem(AlcladPath), 300),
+		FItemAmount(LoadItem(AluminumCasingPath), 400),
+		FItemAmount(LoadItem(ComputerPath), 150),
+		FItemAmount(LoadItem(HeavyFramePath), 100),
+	}, FFPAIcons::Get(FFPAIcons::SuitMk3));
+	TArray<UFGUnlock*> Mk3Unlocks;
+	if (UFGUnlock* Recipes = MakeRecipeUnlock(Mk3, TEXT("UnlockPowerArmorMk3Recipes"),
+		{ UFPARecipe_Module_HoverThrusters::StaticClass(), UFPARecipe_Module_BoostJets::StaticClass() }))
+	{
+		Mk3Unlocks.Add(Recipes);
+	}
+	if (UFGUnlock* Info = MakeInfoUnlock(Mk3, TEXT("UnlockPowerArmorMk3"), LOCTEXT("Mk3UnlockName", "Exosuit: +8 module slots"),
+		LOCTEXT("Mk3UnlockDesc", "Your FICSIT Exosuit gets 8 more module slots (a second full row with all four Module Racks), and turns gold."),
+		FFPAIcons::Get(FFPAIcons::SuitMk3)))
+	{
+		Mk3Unlocks.Add(Info);
+	}
+	Mk3->SetUnlocks(Mk3Unlocks);
+	UFPASchematicPurchasedDependency* NeedsMk2 = NewObject<UFPASchematicPurchasedDependency>(Mk3);
+	KeepAlive(NeedsMk2);
+	NeedsMk2->SetSchematics({ UFPASchematic_PowerArmorMk2::StaticClass() });
+	Mk3->SetDependencies({ NeedsMk2 });
 
 	UE_LOG(LogFicsitPowerArmor, Log, TEXT("FICSIT Exosuit content initialized"));
 }
@@ -1075,6 +1201,18 @@ namespace
 		{
 			Add(LOCTEXT("LsJetDrain", "Energy while thrusting"), D->DrainWhileThrusting * General, MJs, 2);
 		}
+		if (D->FlightSpeed > 0.f)
+		{
+			const float Top = D->FlightSpeed + R.HoverSpeed;
+			Add(LOCTEXT("LsFlySprint", "Flying speed, sprinting"), Top / 100.f, Ms, 1);
+			Add(LOCTEXT("LsFly", "Flying speed"), Top * FFPAContent::FlightCruiseShare / 100.f, Ms, 1);
+			Add(LOCTEXT("LsFlyDrain", "Energy while flying"), D->DrainWhileFlying * General * Efficient(R.HoverEfficiency), MJs, 2);
+		}
+		if (D->BoostSpeed > 0.f)
+		{
+			Add(LOCTEXT("LsBoost", "Dash speed"), (D->BoostSpeed + R.BoostSpeed) / 100.f, Ms, 1);
+			Add(LOCTEXT("LsBoostCost", "Energy per dash"), D->EnergyPerBoost * General, MJ, 2);
+		}
 		if (D->bPreventsFallDamage)
 		{
 			Add(LOCTEXT("LsFall", "Energy per meter fallen"), D->EnergyPerFallMeter * General * Efficient(R.FallEfficiency), MJ, 2);
@@ -1130,6 +1268,9 @@ namespace
 			{ FFPAIcons::JetpackThrusters, UFPADesc_Module_JetpackThrusters::StaticClass(), UFPARecipe_Module_JetpackThrusters::StaticClass() },
 			{ FFPAIcons::JetpackFuel, UFPADesc_Module_JetpackThrusters::StaticClass(), UFPARecipe_Module_JetpackThrusters::StaticClass() },
 			{ FFPAIcons::JetpackRefill, UFPADesc_Module_JetpackThrusters::StaticClass(), UFPARecipe_Module_JetpackThrusters::StaticClass() },
+			{ FFPAIcons::HoverThrusters, UFPADesc_Module_HoverThrusters::StaticClass(), UFPARecipe_Module_HoverThrusters::StaticClass() },
+			{ FFPAIcons::HoverEfficiency, UFPADesc_Module_HoverThrusters::StaticClass(), UFPARecipe_Module_HoverThrusters::StaticClass() },
+			{ FFPAIcons::BoostJets, UFPADesc_Module_BoostJets::StaticClass(), UFPARecipe_Module_BoostJets::StaticClass() },
 			{ FFPAIcons::FallDampeners, UFPADesc_Module_FallDampeners::StaticClass(), UFPARecipe_Module_FallDampeners::StaticClass() },
 			{ FFPAIcons::ArmorPlating, UFPADesc_Module_ArmorPlating::StaticClass(), UFPARecipe_Module_ArmorPlating::StaticClass() },
 			{ FFPAIcons::EnergyShield, UFPADesc_Module_EnergyShield::StaticClass(), UFPARecipe_Module_EnergyShield::StaticClass() },
@@ -1232,7 +1373,8 @@ void FFPAContent::RefreshDescriptions()
 		UFPAModuleDescriptor* Module = Info.Module ? Info.Module->GetDefaultObject<UFPAModuleDescriptor>() : nullptr;
 		// Second lines of a module (walking speed, jetpack fuel and refill) are added to its main line's description below.
 		if (!Module || FCString::Strcmp(Info.Line, FFPAContent::WalkLine) == 0
-			|| FCString::Strcmp(Info.Line, FFPAIcons::JetpackFuel) == 0 || FCString::Strcmp(Info.Line, FFPAIcons::JetpackRefill) == 0)
+			|| FCString::Strcmp(Info.Line, FFPAIcons::JetpackFuel) == 0 || FCString::Strcmp(Info.Line, FFPAIcons::JetpackRefill) == 0
+			|| FCString::Strcmp(Info.Line, FFPAIcons::HoverEfficiency) == 0)
 		{
 			continue;
 		}
@@ -1246,6 +1388,10 @@ void FFPAContent::RefreshDescriptions()
 		{
 			Sections.Add(Section(LOCTEXT("LadderJetFuel", "Fuel use (Jetpack Fuel Injectors research):"), FFPAIcons::JetpackFuel));
 			Sections.Add(Section(LOCTEXT("LadderJetRefill", "Refill speed (Jetpack Refill research):"), FFPAIcons::JetpackRefill));
+		}
+		if (Info.Module == UFPADesc_Module_HoverThrusters::StaticClass())
+		{
+			Sections.Add(Section(LOCTEXT("LadderHoverEff", "Energy use (Hover Efficiency research):"), FFPAIcons::HoverEfficiency));
 		}
 		if (Info.Module == UFPADesc_Module_BatteryCell::StaticClass())
 		{

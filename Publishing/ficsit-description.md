@@ -1,6 +1,6 @@
 # FICSIT Exosuit
 
-A powered exosuit for the pioneer. It has its own energy cell, and it fills up with modules you craft: faster sprinting, higher jumps, a stronger Jetpack, armor, an energy shield, self-repair and gas and radiation protection. Five new MAM research trees upgrade every module from Mk.1 to Mk.5.
+A powered exosuit for the pioneer. It has its own energy cell, and it fills up with modules you craft: faster sprinting, higher jumps, a stronger Jetpack, armor, an energy shield, self-repair, gas and radiation protection, and real flight. Six new MAM research trees upgrade every module from Mk.1 to Mk.5.
 
 ## Getting started
 
@@ -29,6 +29,8 @@ Modules only work while the suit has energy. When it runs dry, they switch off u
 | **Auto-Repair** | Heals 1 health/s after 5 s without damage, while the suit is above 25% energy | up to 5 health/s |
 | **Gas Filter** | Blocks poison gas, so your Head slot is free of the Gas Mask. 5 MJ/s while in gas | down to 1/5 the energy |
 | **Radiation Shielding** | Blocks radiation. 5 MJ/s while exposed | down to 1/5 the energy |
+| **Hover Thrusters** | Double-tap Jump to fly: 20 m/s sprinting, 10 m/s cruising. Uses 6 MJ/s while flying | up to 60 m/s sprinting, 1/5 the energy |
+| **Boost Jets** | Press **Left Alt** in the air to dash 30 m/s where you look. 8 MJ per dash | up to 70 m/s |
 
 Item tooltips and the module screen always show each module's numbers at your current Mk.
 
@@ -43,12 +45,13 @@ Four modules wait until you can make what they need. Each one unlocks by itself,
 
 ## More slots
 
-- **FICSIT Exosuit Mk.2** (HUB, Tier 5): +8 module slots. That's 12, enough for one of every module, and the suit's tint turns from red to purple.
-- **Module Rack** research (MAM): +1 slot each, up to 16 slots.
+- **FICSIT Exosuit Mk.2** (HUB, Tier 5): +8 module slots. That makes 12, and the suit's tint turns from red to purple.
+- **FICSIT Exosuit Mk.3** (HUB, Tier 7): +8 more module slots, the Hover Thrusters and Boost Jets modules, the FICSIT Flight research tree, and a gold tint.
+- **Module Rack** research (MAM): +1 slot each, up to 24 slots.
 
 ## MAM research
 
-76 research across five new trees: **FICSIT Power**, **FICSIT Movement**, **FICSIT Protection**, **FICSIT Hazard Shielding** and **FICSIT Jetpack**.
+88 research across six new trees: **FICSIT Power**, **FICSIT Movement**, **FICSIT Protection**, **FICSIT Hazard Shielding**, **FICSIT Jetpack** and **FICSIT Flight**. The Flight tree opens with the Mk.3 milestone.
 
 - Each module upgrade adds the module's Mk.1 strength again, up to Mk.5. Movement upgrades need that module installed to take effect.
 - **Suit Power Cell** and **Suit Charger** upgrade the suit's own cell and charger. They need a Battery Cell or Capacitor installed.
@@ -61,8 +64,10 @@ Four modules wait until you can make what they need. Each one unlocks by itself,
 |---|---|
 | **K** | Open or close the module screen |
 | **L** | Toggle a third-person view while wearing the suit |
+| **Double-tap Jump** | Start or stop flying (with Hover Thrusters) |
+| **Left Alt** | Boost Jets dash, in the air |
 
-Both keys can be changed in **Options → Controls → Keybinds → FICSIT Exosuit**.
+K, L and Left Alt can be changed in **Options → Controls → Keybinds → FICSIT Exosuit**.
 
 The Fuel Generator's fuels can be turned on or off one by one in the module screen. The cheapest fuel burns first.
 
@@ -70,7 +75,7 @@ The Fuel Generator's fuels can be turned on or off one by one in the module scre
 
 - **The suit takes the Body slot,** so it replaces the Hazmat Suit. The Radiation Shielding module does the Hazmat Suit's job.
 - **Your Back slot stays free** for the Jetpack or Hoverpack.
-- **The suit tints your pioneer** red while you wear it, and purple after the Mk.2 milestone.
+- **The suit tints your pioneer** red while you wear it, purple after the Mk.2 milestone and gold after Mk.3.
 - **Uninstalling** removes the suit, its modules and the mod's research from your save.
 - **Back up your save** before trying any new mod, this one included.
 
@@ -81,6 +86,11 @@ The Fuel Generator's fuels can be turned on or off one by one in the module scre
 
 ## Changelog
 
+- **1.1.0:** Flight.
+  - **New modules:** Hover Thrusters (double-tap Jump to fly on suit energy, no Jetpack or Hoverpack needed) and Boost Jets (Left Alt dashes you where you look while in the air).
+  - **New milestone:** FICSIT Exosuit Mk.3 (HUB, Tier 7) adds 8 more module slots, for 20, or 24 with every Module Rack. The suit turns gold.
+  - **New MAM tree, FICSIT Flight:** 12 research for flying speed, flight energy use and dash speed, Mk.2 to Mk.5.
+  - If Flying Mode is on in Advanced Game Settings, flying stays free and the suit doesn't drain for it.
 - **1.0.0:** The full release, and a big update over 0.1.0.
   - **Renamed** from FICSIT Power Armor to **FICSIT Exosuit**, with a new logo and icon.
   - **New modules:** Armor Plating, Energy Shield, Auto-Repair, Gas Filter, Radiation Shielding and Jetpack Thrusters. The Zipline Accelerator is gone.

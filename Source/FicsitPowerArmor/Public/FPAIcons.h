@@ -20,6 +20,10 @@ struct FICSITPOWERARMOR_API FFPAIcons
 	// Keys.
 	static constexpr const TCHAR* Suit = TEXT("Suit");
 	static constexpr const TCHAR* SuitMk2 = TEXT("SuitMk2");
+	static constexpr const TCHAR* SuitMk3 = TEXT("SuitMk3");
+	static constexpr const TCHAR* HoverThrusters = TEXT("HoverThrusters");
+	static constexpr const TCHAR* HoverEfficiency = TEXT("HoverEfficiency");
+	static constexpr const TCHAR* BoostJets = TEXT("BoostJets");
 	static constexpr const TCHAR* SuitCell = TEXT("SuitCell");
 	static constexpr const TCHAR* SuitCharger = TEXT("SuitCharger");
 	static constexpr const TCHAR* ModuleRack = TEXT("ModuleRack");

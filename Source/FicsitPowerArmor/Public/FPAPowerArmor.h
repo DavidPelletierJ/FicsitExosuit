@@ -62,6 +62,12 @@ struct FICSITPOWERARMOR_API FFPASuitStats
 	float JetpackFuelFactor = 1.f;
 	float JetpackRefillFactor = 1.f;
 	float DrainWhileThrusting = 0.f;
+	/** Hover Thrusters: top flying speed while sprinting (cm/s; 0 = can't fly) and MJ per second while flying. */
+	float FlightSpeed = 0.f;
+	float DrainWhileFlying = 0.f;
+	/** Boost Jets: dash speed (cm/s; 0 = no dash) and MJ per dash. */
+	float BoostSpeed = 0.f;
+	float EnergyPerBoost = 0.f;
 	bool bPreventsFallDamage = false;
 	float EnergyPerFallMeter = 0.f;
 	float DamageReduction = 0.f;
@@ -196,6 +202,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "PowerArmor")
 	FKey ThirdPersonKey;
 
+	/** Key that fires the Boost Jets. */
+	UPROPERTY(EditDefaultsOnly, Category = "PowerArmor")
+	FKey BoostKey;
+
 protected:
 	UFUNCTION(Server, Reliable)
 	void Server_InstallModule(TSubclassOf<UFPAModuleDescriptor> Module);
@@ -205,6 +215,10 @@ protected:
 
 	UFUNCTION(Server, Reliable)
 	void Server_SetFuelEnabled(TSubclassOf<class UFGItemDescriptor> Fuel, bool bEnabled);
+
+	/** Boost Jets: the wearer pressed the boost key, looking this way. */
+	UFUNCTION(Server, Reliable)
+	void Server_Boost(FVector_NetQuantizeNormal Direction);
 
 	/** See FFPAPowerArmorItemState: the Fuel Generator's fuel choice. */
 	UPROPERTY(Replicated)
@@ -234,12 +248,13 @@ private:
 	int32 FindFreeSlot() const;
 
 	/**
-	 * Tints the wearer's pioneer suit red (purple once the Mk.2 milestone is bought) while worn, by re-applying their
-	 * customization with other colors. Their saved colors are never changed; taking the suit off applies them again.
+	 * Tints the wearer's pioneer suit red (purple once the Mk.2 milestone is bought, gold with Mk.3) while worn, by
+	 * re-applying their customization with other colors. Their saved colors are never changed; taking the suit off
+	 * applies them again.
 	 */
 	void UpdateSuitTint(bool bWorn);
 
-	/** Tint now on the wearer (0 none, 1 red, 2 purple), set back to 0 when the game re-applies their own colors. */
+	/** Tint now on the wearer (0 none, 1 red, 2 purple, 3 gold), set back to 0 when the game re-applies their own colors. */
 	uint8 AppliedTint = 0;
 	TWeakObjectPtr<class AFGCharacterPlayer> TintedCharacter;
 
@@ -277,8 +292,45 @@ private:
 		float Walk = 0.f;
 		/** Jetpack Thrusters: sideways speed and air control while the Jetpack thrusts are multiplied by this. */
 		float JetpackFactor = 1.f;
+		/** Hover Thrusters: top flying speed while sprinting (0 = the suit isn't flying them, leave the game's speed). */
+		float FlySpeed = 0.f;
+		/** Boost Jets: a dash in flight holds this speed until the world time BoostHoldUntil. */
+		float BoostSpeed = 0.f;
+		float BoostHoldUntil = -1000.f;
 	};
 	static TMap<const class UFGCharacterMovementComponent*, FSpeedAdd> SpeedBonuses;
+
+	/** Server and wearer's client: lets the wearer toggle the game's own flight (double-tap Jump) while Hover Thrusters
+	 *  are installed and powered, and ends a flight when they can't keep it up. */
+	void UpdateFlight(const FFPASuitStats& Stats);
+
+	/** Takes flight away from the last wearer (suit taken off): lands them in a fall and restores the game's setting. */
+	void ReleaseFlight();
+
+	/** Ends the wearer's flight: they fall from where they are. */
+	static void StopFlight(class AFGCharacterPlayer* Wearer);
+
+	/** Whether the player has the game's own Flying Mode (Advanced Game Settings): then the suit leaves flight alone. */
+	static bool HasGameFlightMode(const class AFGCharacterPlayer* Wearer);
+
+	/** The character we last let fly. */
+	TWeakObjectPtr<class AFGCharacterPlayer> FlightWearer;
+
+	/** Flight needs more than the reserve (see FFPAContent::FlightReserve); false once it ran down, until it charges back. */
+	bool bFlightPowered = true;
+
+	/** Wearer's machine: the boost key was pressed. Fires the Boost Jets if they can. */
+	void TryBoost();
+
+	/** Server and wearer's client: the dash itself. */
+	void ApplyBoost(const FVector& Direction, float Speed);
+
+	/** World time of the last dash asked for on this machine, and the last one the server paid for. */
+	float LastBoostTime = -1000.f;
+	float ServerLastBoostTime = -1000.f;
+
+	/** Until this world time a dash in flight holds its speed (the flight speed cap is raised to the dash speed). */
+	float BoostHoldUntil = -1000.f;
 
 	/** Movement bonuses currently added, and the component they were added to. */
 	TWeakObjectPtr<class UFGCharacterMovementComponent> BonusTarget;
@@ -321,12 +373,14 @@ private:
 
 	bool bModuleKeyWasDown = false;
 	bool bViewKeyWasDown = false;
+	bool bBoostKeyWasDown = false;
 
-	/** Keys bound in Options > Controls > Keybinds (FICSIT Power Armor section), looked up once a second. Fall back to
-	 * ModuleScreenKey / ThirdPersonKey if the game doesn't know our key assets. */
+	/** Keys bound in Options > Controls > Keybinds (FICSIT Exosuit section), looked up once a second. Fall back to
+	 * ModuleScreenKey / ThirdPersonKey / BoostKey if the game doesn't know our key assets. */
 	void RefreshBoundKeys(class APlayerController* PC);
 	FKey BoundModuleKey;
 	FKey BoundViewKey;
+	FKey BoundBoostKey;
 	double KeysCheckedTime = -1.0;
 
 	/** Wearer's machine: switches the wearer between first and third person (the game's own camera modes). */

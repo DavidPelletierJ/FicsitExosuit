@@ -1,1 +1,1 @@
-A powered exosuit with 12 craftable modules: speed, jumps, Jetpack thrust, armor, shields and hazard protection.
+A powered exosuit with 14 craftable modules: speed, jumps, flight, Jetpack thrust, armor, shields and hazard protection.
