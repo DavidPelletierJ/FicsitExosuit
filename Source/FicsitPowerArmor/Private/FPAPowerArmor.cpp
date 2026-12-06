@@ -53,9 +53,12 @@ const FFPAResearchEffect& AFPAPowerArmor::GetResearch() const
 		// One line whenever the purchased research changes, to check upgrades from the log.
 		const FFPAResearchEffect& R = CachedResearch;
 		const FString Summary = FString::Printf(
-			TEXT("capacity +%.0f MJ, recharge +%.2f, battery +%.0f%%, capacitor +%.0f%%, sprint +%.0f, walk +%.0f, jump +%.1f, zipline +%.1f, slots +%d"),
-			R.BaseCapacity, R.BaseRecharge, R.BatteryBoost * 100.f, R.CapacitorBoost * 100.f, R.SprintSpeed, R.WalkSpeed,
-			R.JumpHeight, R.ZiplineSpeed, R.ExtraSlots);
+			TEXT("suit cell +%.0f MJ, suit charger +%.2f, battery +%.0f%%, capacitor +%.0f%%, generator +%.0f%% rate +%.0f%% fuel, power mgmt -%.0f%%, ")
+			TEXT("sprint +%.0f, walk +%.0f, jump +%.1f, zipline +%.1f, fall eff +%.0f, armor +%.0f%%/plate cap +%.0f%%, shield eff +%.0f, repair +%.0f%%, ")
+			TEXT("gas eff +%.0f, radiation eff +%.0f, slots +%d"),
+			R.BaseCapacity, R.BaseRecharge, R.BatteryBoost * 100.f, R.CapacitorBoost * 100.f, R.GeneratorRateBoost * 100.f, R.GeneratorEfficiency * 100.f,
+			R.EnergyCostReduction * 100.f, R.SprintSpeed, R.WalkSpeed, R.JumpHeight, R.ZiplineSpeed, R.FallEfficiency, R.ArmorPerPlate * 100.f,
+			R.ArmorCap * 100.f, R.ShieldEfficiency, R.RepairRateBoost * 100.f, R.GasEfficiency, R.RadiationEfficiency, R.ExtraSlots);
 		if (Summary != LoggedResearch)
 		{
 			LoggedResearch = Summary;

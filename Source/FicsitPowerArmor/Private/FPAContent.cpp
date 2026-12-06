@@ -242,10 +242,22 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 	if (Capacity != 0.f)
 	{
 		Lines.Add(FText::Format(LOCTEXT("StatCapacity", "{0} MJ capacity"), FormatSigned(Capacity, 0)));
+		// Suit Power Cell research is a separate MAM line from Battery Cell Mk.2-5, but only works with a Battery Cell in.
+		if (InResearch && R.BaseCapacity > 0.f)
+		{
+			Lines.Add(FText::Format(LOCTEXT("StatSuitCell", "While installed, your Suit Power Cell research adds {0} MJ to the suit's own cell"),
+				FormatSigned(R.BaseCapacity, 0)));
+		}
 	}
 	if (Recharge != 0.f)
 	{
 		Lines.Add(FText::Format(LOCTEXT("StatRecharge", "{0} MJ/s recharge"), FormatSigned(Recharge, 2)));
+		// Likewise Suit Charger research needs a Capacitor installed.
+		if (InResearch && R.BaseRecharge > 0.f)
+		{
+			Lines.Add(FText::Format(LOCTEXT("StatSuitCharger", "While installed, your Suit Charger research adds {0} MJ/s to the suit's built-in charger"),
+				FormatSigned(R.BaseRecharge, 2)));
+		}
 	}
 	if (PassiveDrain != 0.f)
 	{
