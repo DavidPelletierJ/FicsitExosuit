@@ -81,4 +81,13 @@ The Fuel Generator's fuels can be turned on or off one by one in the module scre
 
 ## Changelog
 
-- **1.0.0:** First release.
+- **1.0.0:** The full release, and a big update over 0.1.0.
+  - **Renamed** from FICSIT Power Armor to **FICSIT Exosuit**, with a new logo and icon.
+  - **New modules:** Armor Plating, Energy Shield, Auto-Repair, Gas Filter, Radiation Shielding and Jetpack Thrusters. The Zipline Accelerator is gone.
+  - **New milestone:** FICSIT Exosuit Mk.2 (HUB, Tier 5) adds 8 module slots, for 12 in all.
+  - **76 MAM research** in five new trees upgrade every module from Mk.1 to Mk.5.
+  - **All costs rebalanced.** Gas Filter, Auto-Repair, Jetpack Thrusters and Radiation Shielding unlock once you can make what they need.
+  - Fuel Generator fuels can be switched on or off, and module tooltips show your current Mk.
+  - Third-person view (L), rebindable keys, and the suit tints your pioneer.
+- **0.1.0:** First upload: the suit, the module screen, and the power and movement modules.
+
