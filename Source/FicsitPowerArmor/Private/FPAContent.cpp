@@ -308,7 +308,7 @@ UFPADesc_Module_ArmorPlating::UFPADesc_Module_ArmorPlating()
 UFPADesc_Module_GasFilter::UFPADesc_Module_GasFilter()
 {
 	bBlocksGas = true;
-	EnergyPerHazardDamage = 0.3f;  // a gas cloud (~8 damage/s) costs ~2.4 MJ/s before upgrades
+	EnergyPerHazardDamage = 0.5f;  // a gas cloud (~10 damage/s) costs ~5 MJ/s before upgrades, ~2.5 at Mk.2
 	SetNameAndDescription(LOCTEXT("GasFilterName", "Gas Filter Module"),
 		LOCTEXT("GasFilterFlavor", "A powered air scrubber that keeps poison gas out of the suit. Frees your Head slot from the Gas Mask."));
 }
