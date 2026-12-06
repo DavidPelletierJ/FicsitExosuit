@@ -469,6 +469,19 @@ float AFPAPowerArmor::AdjustDamage_Implementation(const float DamageAmount, cons
 	AController* InstigatedBy, AActor* DamageCauser)
 {
 	float Damage = Super::AdjustDamage_Implementation(DamageAmount, DamageType, InstigatedBy, DamageCauser);
+
+	// One line per kind of damage (type and what caused it) the suit sees, to tell which hazards reach it at all.
+	if (DamageType && HasAuthority())
+	{
+		static TSet<FString> SeenDamage;
+		const FString Key = DamageType->GetClass()->GetName() + TEXT(" from ") + (DamageCauser ? DamageCauser->GetClass()->GetName() : FString(TEXT("nothing")));
+		if (!SeenDamage.Contains(Key))
+		{
+			SeenDamage.Add(Key);
+			UE_LOG(LogFicsitPowerArmor, Log, TEXT("Suit saw damage: %s (%.1f)"), *Key, DamageAmount);
+		}
+	}
+
 	if (Damage <= 0.f || !DamageType || !HasAuthority())
 	{
 		return Damage;
