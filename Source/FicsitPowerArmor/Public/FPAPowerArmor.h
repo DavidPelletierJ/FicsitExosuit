@@ -180,6 +180,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "PowerArmor")
 	FKey ModuleScreenKey;
 
+	/** Key that switches between first and third person while the suit is worn. */
+	UPROPERTY(EditDefaultsOnly, Category = "PowerArmor")
+	FKey ThirdPersonKey;
+
 protected:
 	UFUNCTION(Server, Reliable)
 	void Server_InstallModule(TSubclassOf<UFPAModuleDescriptor> Module);
@@ -304,6 +308,16 @@ private:
 	float TimeSinceFlush = 0.f;
 
 	bool bModuleKeyWasDown = false;
+	bool bViewKeyWasDown = false;
+
+	/** Wearer's machine: switches the wearer between first and third person (the game's own camera modes). */
+	void ToggleThirdPerson();
+
+	/** Puts the wearer back in first person if the suit put them in third (taking the suit off). */
+	void LeaveThirdPerson();
+
+	/** The suit switched the wearer to third person on this machine. */
+	bool bThirdPersonBySuit = false;
 
 	UPROPERTY(Transient)
 	TObjectPtr<class UFPAHudWidget> HudWidget;

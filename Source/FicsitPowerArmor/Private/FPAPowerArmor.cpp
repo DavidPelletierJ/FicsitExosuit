@@ -22,6 +22,7 @@ AFPAPowerArmor::AFPAPowerArmor()
 
 	mEquipmentSlot = EEquipmentSlot::ES_BODY;
 	ModuleScreenKey = EKeys::K;
+	ThirdPersonKey = EKeys::L;
 	// Ask the character to route incoming damage through AdjustDamage (fall damage, later the protection modules).
 	mHave_AdjustDamage = true;
 
@@ -686,6 +687,14 @@ void AFPAPowerArmor::UpdateLocalUi()
 		ToggleModuleScreen();
 	}
 	bModuleKeyWasDown = bKeyDown;
+
+	// Third person view (same rule: not while a game menu has the mouse cursor).
+	const bool bViewKeyDown = PC->IsInputKeyDown(ThirdPersonKey);
+	if (bViewKeyDown && !bViewKeyWasDown && !ModuleScreen && !PC->bShowMouseCursor)
+	{
+		ToggleThirdPerson();
+	}
+	bViewKeyWasDown = bViewKeyDown;
 }
 
 void AFPAPowerArmor::ToggleModuleScreen()
@@ -865,6 +874,7 @@ void AFPAPowerArmor::UnEquip()
 	{
 		FlushItemState();
 	}
+	LeaveThirdPerson();
 	UpdateSuitTint(false);
 	// Take movement bonuses off while we still know the wearer.
 	ApplyMovementBonuses(false, GetStats());
@@ -874,6 +884,7 @@ void AFPAPowerArmor::UnEquip()
 
 void AFPAPowerArmor::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	LeaveThirdPerson();
 	UpdateSuitTint(false);
 	ApplyMovementBonuses(false, GetStats());
 	HideAllUi();
@@ -977,4 +988,31 @@ void AFPAPowerArmor::InstallTintHook()
 				Suit->AppliedTint = 0;
 			}
 		});
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Third person view
+
+void AFPAPowerArmor::ToggleThirdPerson()
+{
+	AFGCharacterPlayer* Character = GetInstigatorCharacter();
+	if (!Character)
+	{
+		return;
+	}
+	const bool bToThird = Character->GetCameraMode() != ECameraMode::ECM_ThirdPerson;
+	Character->SetCameraMode(bToThird ? ECameraMode::ECM_ThirdPerson : ECameraMode::ECM_FirstPerson);
+	bThirdPersonBySuit = bToThird;
+	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Suit view: %s person"), bToThird ? TEXT("third") : TEXT("first"));
+}
+
+void AFPAPowerArmor::LeaveThirdPerson()
+{
+	AFGCharacterPlayer* Character = bThirdPersonBySuit && IsLocalInstigator() ? GetInstigatorCharacter() : nullptr;
+	if (Character && Character->GetCameraMode() == ECameraMode::ECM_ThirdPerson)
+	{
+		Character->SetCameraMode(ECameraMode::ECM_FirstPerson);
+		UE_LOG(LogFicsitPowerArmor, Log, TEXT("Suit view: back to first person (suit taken off)"));
+	}
+	bThirdPersonBySuit = false;
 }
