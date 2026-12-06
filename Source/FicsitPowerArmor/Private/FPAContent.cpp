@@ -675,6 +675,7 @@ void FFPAContent::UnlockLateModules(AFGRecipeManager* Recipes, bool bAnnounce)
 		{ UFPARecipe_Module_JetpackThrusters::StaticClass(), UFPADesc_Module_JetpackThrusters::StaticClass(), { JetpackRecipePath } },
 		{ UFPARecipe_Module_RadiationShielding::StaticClass(), UFPADesc_Module_RadiationShielding::StaticClass(), { IodineFilterRecipePath } },
 	};
+	TArray<FString> Unlocked;
 	for (const FLateModule& Late : LateModules)
 	{
 		if (Recipes->IsRecipeAvailable(Late.Recipe))
@@ -693,15 +694,36 @@ void FFPAContent::UnlockLateModules(AFGRecipeManager* Recipes, bool bAnnounce)
 		Recipes->AddAvailableRecipe(Late.Recipe);
 		const FText Name = UFGItemDescriptor::GetItemName(Late.Module);
 		UE_LOG(LogFicsitPowerArmor, Log, TEXT("Late module unlocked: %s"), *Name.ToString());
-		AFGChatManager* Chat = bAnnounce ? AFGChatManager::Get(Recipes->GetWorld()) : nullptr;
-		if (Chat)
-		{
-			FChatMessageStruct Message;
-			Message.MessageType = EFGChatMessageType::CMT_SystemMessage;
-			Message.MessageText = FText::Format(LOCTEXT("LateModuleUnlocked", "FICSIT Exosuit: the {0} can now be made at the Equipment Workshop."), Name);
-			Chat->BroadcastChatMessage(Message);
-		}
+		Unlocked.Add(Name.ToString());
 	}
+
+	// One chat line for everything unlocked together: "the Gas Filter and Auto-Repair Modules can now be made...".
+	AFGChatManager* Chat = bAnnounce && Unlocked.Num() > 0 ? AFGChatManager::Get(Recipes->GetWorld()) : nullptr;
+	if (!Chat)
+	{
+		return;
+	}
+	FChatMessageStruct Message;
+	Message.MessageType = EFGChatMessageType::CMT_SystemMessage;
+	if (Unlocked.Num() == 1)
+	{
+		Message.MessageText = FText::Format(LOCTEXT("LateModuleUnlocked", "FICSIT Exosuit: the {0} can now be made at the Equipment Workshop."),
+			FText::FromString(Unlocked[0]));
+	}
+	else
+	{
+		FString List;
+		for (int32 Index = 0; Index < Unlocked.Num(); ++Index)
+		{
+			FString Short = Unlocked[Index];
+			Short.RemoveFromEnd(TEXT(" Module"));
+			List += Index == 0 ? TEXT("") : (Index == Unlocked.Num() - 1 ? TEXT(" and ") : TEXT(", "));
+			List += Short;
+		}
+		Message.MessageText = FText::Format(LOCTEXT("LateModulesUnlocked", "FICSIT Exosuit: the {0} Modules can now be made at the Equipment Workshop."),
+			FText::FromString(List));
+	}
+	Chat->BroadcastChatMessage(Message);
 }
 
 void FFPAContent::InitializeDefaults()
