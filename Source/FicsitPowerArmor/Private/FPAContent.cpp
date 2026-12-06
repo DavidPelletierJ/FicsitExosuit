@@ -308,7 +308,7 @@ UFPADesc_Module_ArmorPlating::UFPADesc_Module_ArmorPlating()
 UFPADesc_Module_GasFilter::UFPADesc_Module_GasFilter()
 {
 	bBlocksGas = true;
-	EnergyPerHazardDamage = 0.075f;
+	EnergyPerHazardDamage = 0.3f;  // a gas cloud (~8 damage/s) costs ~2.4 MJ/s before upgrades
 	SetNameAndDescription(LOCTEXT("GasFilterName", "Gas Filter Module"),
 		LOCTEXT("GasFilterFlavor", "A powered air scrubber that keeps poison gas out of the suit. Frees your Head slot from the Gas Mask."));
 }
@@ -316,14 +316,14 @@ UFPADesc_Module_GasFilter::UFPADesc_Module_GasFilter()
 UFPADesc_Module_RadiationShielding::UFPADesc_Module_RadiationShielding()
 {
 	bBlocksRadiation = true;
-	EnergyPerHazardDamage = 0.3f;  // about 0.3-0.5 MJ/s near uranium, several MJ/s in a hot zone
+	EnergyPerHazardDamage = 1.f;   // ~0.4-2.5 MJ/s near uranium before upgrades, more in a hot zone
 	SetNameAndDescription(LOCTEXT("RadiationShieldingName", "Radiation Shielding Module"),
 		LOCTEXT("RadiationShieldingFlavor", "An iodine-infused lining with a powered field that turns away radiation."));
 }
 
 UFPADesc_Module_EnergyShield::UFPADesc_Module_EnergyShield()
 {
-	ShieldEnergyPerDamage = 1.25f;
+	ShieldEnergyPerDamage = 2.5f;   // a fight (~7 damage/s) costs ~17 MJ/s before upgrades, ~9 at Mk.2
 	SetNameAndDescription(LOCTEXT("EnergyShieldName", "Energy Shield Module"),
 		LOCTEXT("EnergyShieldFlavor", "Projects a thin field around the suit that soaks up hits with stored energy."));
 }
