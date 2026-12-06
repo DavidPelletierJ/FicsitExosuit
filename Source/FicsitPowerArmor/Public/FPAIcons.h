@@ -28,6 +28,7 @@ struct FICSITPOWERARMOR_API FFPAIcons
 	static constexpr const TCHAR* Capacitor = TEXT("Capacitor");
 	static constexpr const TCHAR* FuelGenerator = TEXT("FuelGenerator");
 	static constexpr const TCHAR* SprintServos = TEXT("SprintServos");
+	static constexpr const TCHAR* StrideAssist = TEXT("StrideAssist");
 	static constexpr const TCHAR* JumpBoosters = TEXT("JumpBoosters");
 	static constexpr const TCHAR* ZiplineAccelerator = TEXT("ZiplineAccelerator");
 	static constexpr const TCHAR* FallDampeners = TEXT("FallDampeners");

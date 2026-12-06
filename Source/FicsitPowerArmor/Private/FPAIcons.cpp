@@ -28,9 +28,10 @@ namespace
 	};
 
 	const FIconRecipe Recipes[] = {
-		// The suit, its own cell and charger, racks and power management: FICSIT orange (Power Management blue).
-		{ FFPAIcons::Suit, TEXT("/Game/FactoryGame/Resource/Parts/HazmatSuit/UI/IconDesc_HazmatSuit_256.IconDesc_HazmatSuit_256"), 25.f, 1.1f, 0.f },
-		{ FFPAIcons::SuitMk2, TEXT("/Game/FactoryGame/Resource/Parts/HazmatSuit/UI/IconDesc_HazmatSuit_256.IconDesc_HazmatSuit_256"), 355.f, 1.2f, 0.f },
+		// The suit is red (orange read too close to the Hazmat Suit), Mk.2 purple. Its own cell and charger and the racks are
+		// FICSIT orange, Power Management blue.
+		{ FFPAIcons::Suit, TEXT("/Game/FactoryGame/Resource/Parts/HazmatSuit/UI/IconDesc_HazmatSuit_256.IconDesc_HazmatSuit_256"), 0.f, 1.2f, 0.f },
+		{ FFPAIcons::SuitMk2, TEXT("/Game/FactoryGame/Resource/Parts/HazmatSuit/UI/IconDesc_HazmatSuit_256.IconDesc_HazmatSuit_256"), 280.f, 1.2f, 0.f },
 		{ FFPAIcons::SuitCell, TEXT("/Game/FactoryGame/Buildable/Factory/PowerStorage/UI/IconDesc_PowerStorage_256.IconDesc_PowerStorage_256"), 28.f, 1.1f, 0.3f },
 		{ FFPAIcons::SuitCharger, TEXT("/Game/FactoryGame/Resource/Parts/Stator/UI/IconDesc_Stator_256.IconDesc_Stator_256"), 28.f, 1.1f, 0.35f },
 		{ FFPAIcons::ModuleRack, TEXT("/Game/FactoryGame/Resource/Parts/ModularFrame/UI/IconDesc_ModularFrame_256.IconDesc_ModularFrame_256"), 28.f, 1.f, 0.45f },
@@ -41,6 +42,7 @@ namespace
 		{ FFPAIcons::FuelGenerator, TEXT("/Game/FactoryGame/Buildable/Factory/GeneratorBiomass/UI/IconDesc_BiomassGenerator_256.IconDesc_BiomassGenerator_256"), 8.f, 1.1f, 0.25f },
 		// Movement modules.
 		{ FFPAIcons::SprintServos, TEXT("/Game/FactoryGame/Equipment/JumpingStilts/UI/IconDesc_SprintingStilts_256.IconDesc_SprintingStilts_256"), 0.f, 1.1f, 0.f },
+		{ FFPAIcons::StrideAssist, TEXT("/Game/FactoryGame/Equipment/JumpingStilts/UI/IconDesc_SprintingStilts_256.IconDesc_SprintingStilts_256"), 120.f, 1.1f, 0.f },
 		{ FFPAIcons::JumpBoosters, TEXT("/Game/FactoryGame/Buildable/Factory/JumpPad/UI/IconDesc_JumpPad_256.IconDesc_JumpPad_256"), 285.f, 1.1f, 0.f },
 		{ FFPAIcons::ZiplineAccelerator, TEXT("/Game/FactoryGame/Equipment/Zipline/UI/IconDesc_Zipline_256.IconDesc_Zipline_256"), 185.f, 1.1f, 0.2f },
 		// Protection modules.

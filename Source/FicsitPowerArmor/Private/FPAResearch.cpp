@@ -206,7 +206,7 @@ namespace
 			{ TEXT("Capacitor"), FFPAIcons::Capacitor },
 			{ TEXT("GeneratorTuning"), FFPAIcons::FuelGenerator },
 			{ TEXT("Generator"), FFPAIcons::FuelGenerator },
-			{ TEXT("Stride"), FFPAIcons::SprintServos },
+			{ TEXT("Stride"), FFPAIcons::StrideAssist },
 			{ TEXT("Sprint"), FFPAIcons::SprintServos },
 			{ TEXT("Jump"), FFPAIcons::JumpBoosters },
 			{ TEXT("Zipline"), FFPAIcons::ZiplineAccelerator },
