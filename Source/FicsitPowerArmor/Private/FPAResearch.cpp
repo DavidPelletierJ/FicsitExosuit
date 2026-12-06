@@ -171,7 +171,6 @@ namespace
 		const TCHAR* Rotor = TEXT("/Game/FactoryGame/Resource/Parts/Rotor/UI/IconDesc_Rotor_256.IconDesc_Rotor_256");
 		const TCHAR* Motor = TEXT("/Game/FactoryGame/Resource/Parts/Motor/UI/IconDesc_Engine_256.IconDesc_Engine_256");
 		const TCHAR* Stilts = TEXT("/Game/FactoryGame/Equipment/JumpingStilts/UI/IconDesc_SprintingStilts_256.IconDesc_SprintingStilts_256");
-		const TCHAR* Zipline = TEXT("/Game/FactoryGame/Equipment/Zipline/UI/IconDesc_Zipline_256.IconDesc_Zipline_256");
 		const TCHAR* Frame = TEXT("/Game/FactoryGame/Resource/Parts/ModularFrame/UI/IconDesc_ModularFrame_256.IconDesc_ModularFrame_256");
 		const TCHAR* HeavyFrame = TEXT("/Game/FactoryGame/Resource/Parts/ModularFrameHeavy/UI/IconDesc_ModularFrameHeavy_256.IconDesc_ModularFrameHeavy_256");
 		const TCHAR* Plate = TEXT("/Game/FactoryGame/Resource/Parts/IronPlateReinforced/UI/IconDesc_ReinforcedIronPlates_256.IconDesc_ReinforcedIronPlates_256");
@@ -209,7 +208,6 @@ namespace
 			{ TEXT("Stride"), FFPAIcons::StrideAssist },
 			{ TEXT("Sprint"), FFPAIcons::SprintServos },
 			{ TEXT("Jump"), FFPAIcons::JumpBoosters },
-			{ TEXT("Zipline"), FFPAIcons::ZiplineAccelerator },
 			{ TEXT("ShockAbsorbers"), FFPAIcons::FallDampeners },
 			{ TEXT("Fall"), FFPAIcons::FallDampeners },
 			{ TEXT("ShieldEmitters"), FFPAIcons::EnergyShield },
@@ -356,19 +354,11 @@ namespace
 
 			// Jump Boosters Module
 			{ T::Movement, TEXT("FPAResearch_Jump1"), LOCTEXT("RJump1", "Jump Boosters Mk.2"), LOCTEXT("RJump1F", "More thrust from the calf thrusters. With Jump Boosters you jump 3x as high."),
-				{4, 1}, {TEXT("FPAResearch_Stride1")}, I::Stilts, Fx(&E::JumpHeight, 1.f) },
+				{3, 1}, {TEXT("FPAResearch_Stride1")}, I::Stilts, Fx(&E::JumpHeight, 1.f) },
 			{ T::Movement, TEXT("FPAResearch_Jump2"), LOCTEXT("RJump2", "Jump Boosters Mk.3"), LOCTEXT("RJump2F", "Wider nozzles. With Jump Boosters you jump 4x as high."),
-				{4, 2}, {TEXT("FPAResearch_Jump1")}, I::Stilts, Fx(&E::JumpHeight, 1.f) },
+				{3, 2}, {TEXT("FPAResearch_Jump1")}, I::Stilts, Fx(&E::JumpHeight, 1.f) },
 			{ T::Movement, TEXT("FPAResearch_Jump3"), LOCTEXT("RJump3", "Jump Boosters Mk.4"), LOCTEXT("RJump3F", "Motor-assisted launch. With Jump Boosters you jump 5x as high."),
-				{4, 3}, {TEXT("FPAResearch_Jump2")}, I::Stilts, Fx(&E::JumpHeight, 1.f) },
-
-			// Zipline Accelerator Module
-			{ T::Movement, TEXT("FPAResearch_Zipline1"), LOCTEXT("RZipline1", "Zipline Accelerator Mk.2"), LOCTEXT("RZipline1F", "More power into the grip. Ziplines run 3x as fast."),
-				{2, 1}, {TEXT("FPAResearch_Stride1")}, I::Zipline, Fx(&E::ZiplineSpeed, 1.f) },
-			{ T::Movement, TEXT("FPAResearch_Zipline2"), LOCTEXT("RZipline2", "Zipline Accelerator Mk.3"), LOCTEXT("RZipline2F", "A proper motor in the grip. Ziplines run 4x as fast."),
-				{2, 2}, {TEXT("FPAResearch_Zipline1")}, I::Zipline, Fx(&E::ZiplineSpeed, 1.f) },
-			{ T::Movement, TEXT("FPAResearch_Zipline3"), LOCTEXT("RZipline3", "Zipline Accelerator Mk.4"), LOCTEXT("RZipline3F", "Quickwire-wound grip motors. Ziplines run 5x as fast."),
-				{2, 3}, {TEXT("FPAResearch_Zipline2")}, I::Zipline, Fx(&E::ZiplineSpeed, 1.f) },
+				{3, 3}, {TEXT("FPAResearch_Jump2")}, I::Stilts, Fx(&E::JumpHeight, 1.f) },
 
 			// Fall Dampeners Module
 			{ T::Protection, TEXT("FPAResearch_ShockAbsorbers"), LOCTEXT("RShockAbsorbers", "Fall Dampeners Mk.2"), LOCTEXT("RShockAbsorbersF", "Shock absorbers recover energy from the landing. Half the energy per landing."),
@@ -434,10 +424,8 @@ namespace
 				{3, 5}, {TEXT("FPAResearch_Expansion3")}, I::HeavyFrame, Fx(&E::ExtraSlots, 1) },
 			{ T::Movement, TEXT("FPAResearch_Stride4"), LOCTEXT("RStride4", "Stride Assist Mk.5"), LOCTEXT("RStride4F", "Turbo motors in every joint. Walk with Sprint Servos: 30 m/s."),
 				{0, 4}, {TEXT("FPAResearch_Stride3")}, I::HeavyFrame, Fx(&E::WalkSpeed, 500.f) },
-			{ T::Movement, TEXT("FPAResearch_Zipline4"), LOCTEXT("RZipline4", "Zipline Accelerator Mk.5"), LOCTEXT("RZipline4F", "The grip barely touches the line. Ziplines run 6x as fast."),
-				{2, 4}, {TEXT("FPAResearch_Zipline3")}, I::Zipline, Fx(&E::ZiplineSpeed, 1.f) },
 			{ T::Movement, TEXT("FPAResearch_Jump4"), LOCTEXT("RJump4", "Jump Boosters Mk.5"), LOCTEXT("RJump4F", "Practically flight. With Jump Boosters you jump 6x as high."),
-				{4, 4}, {TEXT("FPAResearch_Jump3")}, I::Stilts, Fx(&E::JumpHeight, 1.f) },
+				{3, 4}, {TEXT("FPAResearch_Jump3")}, I::Stilts, Fx(&E::JumpHeight, 1.f) },
 			{ T::Movement, TEXT("FPAResearch_Sprint4"), LOCTEXT("RSprint4", "Sprint Servos Mk.5"), LOCTEXT("RSprint4F", "FICSIT will not insure this. Sprint with Sprint Servos: 60 m/s."),
 				{6, 5}, {TEXT("FPAResearch_Sprint3")}, I::Motor, Fx(&E::SprintSpeed, 1000.f) },
 			{ T::Protection, TEXT("FPAResearch_Fall5"), LOCTEXT("RFall5", "Fall Dampeners Mk.5"), LOCTEXT("RFall5F", "Land from anywhere. A fifth of the energy per meter fallen."),
@@ -595,7 +583,6 @@ void FFPAResearchEffect::Add(const FFPAResearchEffect& Other)
 	SprintSpeed += Other.SprintSpeed;
 	WalkSpeed += Other.WalkSpeed;
 	JumpHeight += Other.JumpHeight;
-	ZiplineSpeed += Other.ZiplineSpeed;
 	FallEfficiency += Other.FallEfficiency;
 	JetpackThrust += Other.JetpackThrust;
 	JetpackFuelEfficiency += Other.JetpackFuelEfficiency;
@@ -625,7 +612,6 @@ FText FFPAResearchEffect::Describe() const
 	Line(SprintSpeed > 0.f, FText::Format(LOCTEXT("ESprint", "Sprint Servos: +{0} m/s sprint speed {1}"), MetersPerSecond(SprintSpeed), NeedsModule));
 	Line(WalkSpeed > 0.f, FText::Format(LOCTEXT("EWalk", "Sprint Servos: +{0} m/s walking speed {1}"), MetersPerSecond(WalkSpeed), NeedsModule));
 	Line(JumpHeight > 0.f, FText::Format(LOCTEXT("EJump", "Jump Boosters: +{0}% of a normal jump's height {1}"), Percent(JumpHeight), NeedsModule));
-	Line(ZiplineSpeed > 0.f, FText::Format(LOCTEXT("EZipline", "Zipline Accelerator: +{0}% of normal zipline speed {1}"), Percent(ZiplineSpeed), NeedsModule));
 	Line(FallEfficiency > 0.f, LOCTEXT("EFall", "Fall Dampeners: one more step of efficiency (Mk.2 = 1/2 the energy, Mk.3 = 1/3, Mk.4 = 1/4, Mk.5 = 1/5)"));
 	Line(JetpackThrust > 0.f, FText::Format(LOCTEXT("EJetThrust", "Jetpack Thrusters: +{0}% of the Jetpack's normal thrust, climb and sideways speed {1}"), Percent(JetpackThrust), NeedsModule));
 	Line(JetpackFuelEfficiency > 0.f, LOCTEXT("EJetFuel", "Jetpack Thrusters: one more step of fuel efficiency (Mk.2 = 1/2 the fuel, Mk.3 = 1/3, Mk.4 = 1/4, Mk.5 = 1/5)"));
@@ -812,7 +798,7 @@ void UFPAResearchTreeBase::SetCategory(EFPAResearchTree InCategory)
 		break;
 	case EFPAResearchTree::Movement:
 		Name = LOCTEXT("TreeMovement", "FICSIT Movement");
-		About = LOCTEXT("TreeMovementDesc", "Sprint and walking speed (Sprint Servos), Jump Boosters and the Zipline Accelerator.");
+		About = LOCTEXT("TreeMovementDesc", "Sprint and walking speed (Sprint Servos) and Jump Boosters.");
 		break;
 	case EFPAResearchTree::Protection:
 		Name = LOCTEXT("TreeProtection", "FICSIT Protection");

@@ -67,14 +67,6 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
 	float EnergyPerJump = 0.f;
 
-	/** Zipline speed bonus as a fraction of the base zipline speed. */
-	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
-	float ZiplineSpeedBonus = 0.f;
-
-	/** MJ per second while on a zipline. */
-	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
-	float DrainWhileZiplining = 0.f;
-
 	/** Extra jetpack thrust (and top climb speed) as a share of normal: 0.5 = 50% more. Needs a Jetpack in the Back slot. */
 	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
 	float JetpackThrustBonus = 0.f;
@@ -176,14 +168,6 @@ class FICSITPOWERARMOR_API UFPADesc_Module_JumpBoosters : public UFPAModuleDescr
 	GENERATED_BODY()
 public:
 	UFPADesc_Module_JumpBoosters();
-};
-
-UCLASS()
-class FICSITPOWERARMOR_API UFPADesc_Module_ZiplineAccelerator : public UFPAModuleDescriptor
-{
-	GENERATED_BODY()
-public:
-	UFPADesc_Module_ZiplineAccelerator();
 };
 
 UCLASS()
@@ -300,14 +284,6 @@ class FICSITPOWERARMOR_API UFPARecipe_Module_JumpBoosters : public UFPARecipeBas
 	GENERATED_BODY()
 public:
 	UFPARecipe_Module_JumpBoosters();
-};
-
-UCLASS()
-class FICSITPOWERARMOR_API UFPARecipe_Module_ZiplineAccelerator : public UFPARecipeBase
-{
-	GENERATED_BODY()
-public:
-	UFPARecipe_Module_ZiplineAccelerator();
 };
 
 UCLASS()
@@ -440,5 +416,5 @@ struct FFPAContent
 	static constexpr float RepairReserve = 0.25f;
 
 	/** Module slots the Tier 5 milestone adds (4 base + 8 = one of each of the 12 modules). */
-	static constexpr int32 Mk2ExtraSlots = 9;
+	static constexpr int32 Mk2ExtraSlots = 8;
 };

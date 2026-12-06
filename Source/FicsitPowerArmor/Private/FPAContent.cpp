@@ -182,7 +182,6 @@ int32 UFPAModuleDescriptor::GetMkLevel(const UFPAModuleDescriptor* Defaults, con
 	if (Defaults->GeneratorRate > 0.f) Extra = FMath::Max(Extra, Research.GeneratorRateBoost);
 	if (Defaults->SprintSpeedAdd > 0.f) Extra = FMath::Max(Extra, Share(Research.SprintSpeed, Defaults->SprintSpeedAdd));
 	if (Defaults->JumpHeightBonus > 0.f) Extra = FMath::Max(Extra, Share(Research.JumpHeight, Defaults->JumpHeightBonus));
-	if (Defaults->ZiplineSpeedBonus > 0.f) Extra = FMath::Max(Extra, Share(Research.ZiplineSpeed, Defaults->ZiplineSpeedBonus));
 	if (Defaults->JetpackThrustBonus > 0.f)
 	{
 		Extra = FMath::Max(Extra, Share(Research.JetpackThrust, Defaults->JetpackThrustBonus));
@@ -222,8 +221,6 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 	const float SprintDrain = Defaults->DrainWhileSprinting * General;
 	const float JumpBonus = Upgraded(Defaults->JumpHeightBonus, R.JumpHeight);
 	const float JumpCost = Defaults->EnergyPerJump * General;
-	const float ZiplineBonus = Upgraded(Defaults->ZiplineSpeedBonus, R.ZiplineSpeed);
-	const float ZiplineDrain = Defaults->DrainWhileZiplining * General;
 	const float JetThrust = Upgraded(Defaults->JetpackThrustBonus, R.JetpackThrust);
 	const float JetDrain = Defaults->DrainWhileThrusting * General;
 	const float FallCost = Defaults->EnergyPerFallMeter * General * Efficient(R.FallEfficiency);
@@ -296,14 +293,6 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 	{
 		Lines.Add(FText::Format(LOCTEXT("StatJumpCost", "Uses {0} MJ per jump"), Number(JumpCost)));
 	}
-	if (ZiplineBonus != 0.f)
-	{
-		Lines.Add(FText::Format(LOCTEXT("StatZipline", "{0}x zipline speed"), Number(1.f + ZiplineBonus)));
-	}
-	if (ZiplineDrain > 0.f)
-	{
-		Lines.Add(FText::Format(LOCTEXT("StatZiplineDrain", "Uses {0} MJ/s on a zipline"), Number(ZiplineDrain)));
-	}
 	if (JetThrust > 0.f)
 	{
 		Lines.Add(FText::Format(LOCTEXT("StatJetThrust", "Your Jetpack pushes {0}x as hard: it climbs, steers and flies sideways {0}x as fast"), Number(1.f + JetThrust)));
@@ -350,7 +339,7 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 			Number(RepairRate), FText::AsNumber(FFPAContent::RepairDelay), Number(RepairCost),
 			FText::AsNumber(FMath::RoundToInt(FFPAContent::RepairReserve * 100.f))));
 	}
-	if (Defaults->DrainWhileSprinting > 0.f || Defaults->EnergyPerJump > 0.f || Defaults->DrainWhileZiplining > 0.f || Defaults->DrainWhileThrusting > 0.f || Defaults->bPreventsFallDamage
+	if (Defaults->DrainWhileSprinting > 0.f || Defaults->EnergyPerJump > 0.f || Defaults->DrainWhileThrusting > 0.f || Defaults->bPreventsFallDamage
 		|| Defaults->bBlocksGas || Defaults->bBlocksRadiation || Defaults->ShieldEnergyPerDamage > 0.f || Defaults->RepairRate > 0.f)
 	{
 		Lines.Add(LOCTEXT("StatNeedsPower", "Does nothing while the suit is out of energy"));
@@ -407,14 +396,6 @@ UFPADesc_Module_JumpBoosters::UFPADesc_Module_JumpBoosters()
 	EnergyPerJump = 0.75f;
 	SetNameAndDescription(LOCTEXT("JumpBoostersName", "Jump Boosters Module"),
 		LOCTEXT("JumpBoostersFlavor", "Short bursts from the suit's calf thrusters lift every jump."));
-}
-
-UFPADesc_Module_ZiplineAccelerator::UFPADesc_Module_ZiplineAccelerator()
-{
-	ZiplineSpeedBonus = 1.f;  // twice as fast; each MAM upgrade adds the normal speed again
-	DrainWhileZiplining = 0.5f;
-	SetNameAndDescription(LOCTEXT("ZiplineAcceleratorName", "Zipline Accelerator Module"),
-		LOCTEXT("ZiplineAcceleratorFlavor", "Feeds suit power into your zipline grip for a faster ride."));
 }
 
 UFPADesc_Module_JetpackThrusters::UFPADesc_Module_JetpackThrusters()
@@ -526,12 +507,6 @@ UFPARecipe_Module_JumpBoosters::UFPARecipe_Module_JumpBoosters()
 	mManufactoringDuration = 6.f;
 }
 
-UFPARecipe_Module_ZiplineAccelerator::UFPARecipe_Module_ZiplineAccelerator()
-{
-	SetProduct(UFPADesc_Module_ZiplineAccelerator::StaticClass());
-	mManufactoringDuration = 6.f;
-}
-
 UFPARecipe_Module_JetpackThrusters::UFPARecipe_Module_JetpackThrusters()
 {
 	SetProduct(UFPADesc_Module_JetpackThrusters::StaticClass());
@@ -618,7 +593,7 @@ void UFPASchematic_PowerArmor::SetDependencies(const TArray<UFGAvailabilityDepen
 UFPASchematic_PowerArmorMk2::UFPASchematic_PowerArmorMk2()
 {
 	mDisplayName = LOCTEXT("SchematicMk2Name", "FICSIT Power Armor Mk.2");
-	mDescription = LOCTEXT("SchematicMk2Desc", "Opens up the rest of the Power Armor's frame: +9 module slots. Upgrades the suit you already have.");
+	mDescription = LOCTEXT("SchematicMk2Desc", "Opens up the rest of the Power Armor's frame: +8 module slots. Upgrades the suit you already have.");
 	mTechTier = 5;
 	mTimeToComplete = 240.f;
 }
@@ -672,7 +647,6 @@ void FFPAContent::InitializeDefaults()
 	SetIcon(GetMutableDefault<UFPADesc_Module_FuelGenerator>(), FFPAIcons::FuelGenerator);
 	SetIcon(GetMutableDefault<UFPADesc_Module_SprintServos>(), FFPAIcons::SprintServos);
 	SetIcon(GetMutableDefault<UFPADesc_Module_JumpBoosters>(), FFPAIcons::JumpBoosters);
-	SetIcon(GetMutableDefault<UFPADesc_Module_ZiplineAccelerator>(), FFPAIcons::ZiplineAccelerator);
 	SetIcon(GetMutableDefault<UFPADesc_Module_JetpackThrusters>(), FFPAIcons::JetpackThrusters);
 	SetIcon(GetMutableDefault<UFPADesc_Module_FallDampeners>(), FFPAIcons::FallDampeners);
 	SetIcon(GetMutableDefault<UFPADesc_Module_ArmorPlating>(), FFPAIcons::ArmorPlating);
@@ -723,10 +697,6 @@ void FFPAContent::InitializeDefaults()
 	GetMutableDefault<UFPARecipe_Module_JumpBoosters>()->SetIngredients({
 		FItemAmount(ReinforcedPlate, 2),
 		FItemAmount(Rotor, 4),
-	});
-	GetMutableDefault<UFPARecipe_Module_ZiplineAccelerator>()->SetIngredients({
-		FItemAmount(Rotor, 2),
-		FItemAmount(Cable, 20),
 	});
 	GetMutableDefault<UFPARecipe_Module_JetpackThrusters>()->SetIngredients({
 		FItemAmount(ReinforcedPlate, 4),
@@ -809,7 +779,6 @@ void FFPAContent::InitializeDefaults()
 				UFPARecipe_Module_FuelGenerator::StaticClass(),
 				UFPARecipe_Module_SprintServos::StaticClass(),
 				UFPARecipe_Module_JumpBoosters::StaticClass(),
-				UFPARecipe_Module_ZiplineAccelerator::StaticClass(),
 				UFPARecipe_Module_JetpackThrusters::StaticClass(),
 				UFPARecipe_Module_FallDampeners::StaticClass(),
 				UFPARecipe_Module_ArmorPlating::StaticClass(),
@@ -867,8 +836,8 @@ void FFPAContent::InitializeDefaults()
 			}
 		};
 		UTexture2D* Icon = FFPAIcons::Get(FFPAIcons::SuitMk2);
-		SetInfo(TEXT("mUnlockName"), LOCTEXT("Mk2UnlockName", "Power Armor: +9 module slots"));
-		SetInfo(TEXT("mUnlockDescription"), LOCTEXT("Mk2UnlockDesc", "Your FICSIT Power Armor gets 9 more module slots: enough for one of every module, with Module Racks adding more."));
+		SetInfo(TEXT("mUnlockName"), LOCTEXT("Mk2UnlockName", "Power Armor: +8 module slots"));
+		SetInfo(TEXT("mUnlockDescription"), LOCTEXT("Mk2UnlockDesc", "Your FICSIT Power Armor gets 8 more module slots: enough for one of every module, with Module Racks adding more."));
 		SetInfo(TEXT("mUnlockIconBig"), TObjectPtr<UTexture2D>(Icon));
 		SetInfo(TEXT("mUnlockIconSmall"), TObjectPtr<UTexture2D>(Icon));
 		Mk2->SetUnlocks({ Info });
@@ -981,14 +950,6 @@ namespace
 		{
 			Add(LOCTEXT("LsJumpCost", "Energy per jump"), D->EnergyPerJump * General, MJ, 2);
 		}
-		if (D->ZiplineSpeedBonus > 0.f)
-		{
-			Add(LOCTEXT("LsZipline", "Zipline speed"), 1.f + D->ZiplineSpeedBonus + R.ZiplineSpeed, Times, 1);
-		}
-		if (D->DrainWhileZiplining > 0.f)
-		{
-			Add(LOCTEXT("LsZiplineDrain", "Energy on a zipline"), D->DrainWhileZiplining * General, MJs, 2);
-		}
 		if (D->JetpackThrustBonus > 0.f)
 		{
 			Add(LOCTEXT("LsJetThrust", "Jetpack thrust"), 1.f + D->JetpackThrustBonus + R.JetpackThrust, Times, 1);
@@ -1051,7 +1012,6 @@ namespace
 			{ FFPAIcons::SprintServos, UFPADesc_Module_SprintServos::StaticClass(), UFPARecipe_Module_SprintServos::StaticClass() },
 			{ FFPAContent::WalkLine, UFPADesc_Module_SprintServos::StaticClass(), UFPARecipe_Module_SprintServos::StaticClass() },
 			{ FFPAIcons::JumpBoosters, UFPADesc_Module_JumpBoosters::StaticClass(), UFPARecipe_Module_JumpBoosters::StaticClass() },
-			{ FFPAIcons::ZiplineAccelerator, UFPADesc_Module_ZiplineAccelerator::StaticClass(), UFPARecipe_Module_ZiplineAccelerator::StaticClass() },
 			{ FFPAIcons::JetpackThrusters, UFPADesc_Module_JetpackThrusters::StaticClass(), UFPARecipe_Module_JetpackThrusters::StaticClass() },
 			{ FFPAIcons::JetpackFuel, UFPADesc_Module_JetpackThrusters::StaticClass(), UFPARecipe_Module_JetpackThrusters::StaticClass() },
 			{ FFPAIcons::JetpackRefill, UFPADesc_Module_JetpackThrusters::StaticClass(), UFPARecipe_Module_JetpackThrusters::StaticClass() },

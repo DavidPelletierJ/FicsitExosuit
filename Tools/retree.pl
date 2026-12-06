@@ -32,19 +32,15 @@ my %map = (
   Efficiency2 => [q(Power), 5, 3, q(Efficiency1)],
   Efficiency3 => [q(Power), 5, 4, q(Efficiency2)],
   Efficiency4 => [q(Power), 5, 5, q(Efficiency3)],
-  # Movement: root Stride1 at the top; each column is one module, Mk by Mk down the rows
+  # Movement: root Stride1 at the top; walking on the left, Jump Boosters straight below the root, sprint on the right
   Stride1 => [q(Movement), 3, 0, q()],
   Stride2 => [q(Movement), 0, 2, q(Stride1)],
   Stride3 => [q(Movement), 0, 3, q(Stride2)],
   Stride4 => [q(Movement), 0, 4, q(Stride3)],
-  Zipline1 => [q(Movement), 2, 1, q(Stride1)],
-  Zipline2 => [q(Movement), 2, 2, q(Zipline1)],
-  Zipline3 => [q(Movement), 2, 3, q(Zipline2)],
-  Zipline4 => [q(Movement), 2, 4, q(Zipline3)],
-  Jump1 => [q(Movement), 4, 1, q(Stride1)],
-  Jump2 => [q(Movement), 4, 2, q(Jump1)],
-  Jump3 => [q(Movement), 4, 3, q(Jump2)],
-  Jump4 => [q(Movement), 4, 4, q(Jump3)],
+  Jump1 => [q(Movement), 3, 1, q(Stride1)],
+  Jump2 => [q(Movement), 3, 2, q(Jump1)],
+  Jump3 => [q(Movement), 3, 3, q(Jump2)],
+  Jump4 => [q(Movement), 3, 4, q(Jump3)],
   Sprint1 => [q(Movement), 6, 2, q(Stride1)],
   Sprint2 => [q(Movement), 6, 3, q(Sprint1)],
   Sprint3 => [q(Movement), 6, 4, q(Sprint2)],
@@ -75,6 +71,19 @@ my %map = (
   Radiation3 => [q(Hazard), 4, 2, q(Radiation2)],
   Radiation4 => [q(Hazard), 4, 3, q(Radiation3)],
   Radiation5 => [q(Hazard), 4, 4, q(Radiation4)],
+  # Jetpack: root JetThrust2 at the top; thrust, fuel and refill columns
+  JetThrust2 => [q(Jetpack), 3, 0, q()],
+  JetThrust3 => [q(Jetpack), 2, 1, q(JetThrust2)],
+  JetThrust4 => [q(Jetpack), 2, 2, q(JetThrust3)],
+  JetThrust5 => [q(Jetpack), 2, 3, q(JetThrust4)],
+  JetFuel2 => [q(Jetpack), 4, 1, q(JetThrust2)],
+  JetFuel3 => [q(Jetpack), 4, 2, q(JetFuel2)],
+  JetFuel4 => [q(Jetpack), 4, 3, q(JetFuel3)],
+  JetFuel5 => [q(Jetpack), 4, 4, q(JetFuel4)],
+  JetRefill2 => [q(Jetpack), 6, 2, q(JetThrust2)],
+  JetRefill3 => [q(Jetpack), 6, 3, q(JetRefill2)],
+  JetRefill4 => [q(Jetpack), 6, 4, q(JetRefill3)],
+  JetRefill5 => [q(Jetpack), 6, 5, q(JetRefill4)],
 );
 
 # Check the layout before touching the file: unique cells per tree, and every parent sitting higher.
@@ -105,4 +114,4 @@ s#\{ (?:T::\w+, )?TEXT\("FPAResearch_(\w+)"\)(.*?\n\s*)\{\d+, \d+\}, \{[^}]*\}#
   $done++;
   "{ T::$m->[0], TEXT(\"FPAResearch_$name\")$mid\{$m->[1], $m->[2]}, {$parents}"
 #gse;
-die "rewrote $done rows, expected 68\n" unless $done == 68;
+die "rewrote $done rows, expected 76\n" unless $done == 76;

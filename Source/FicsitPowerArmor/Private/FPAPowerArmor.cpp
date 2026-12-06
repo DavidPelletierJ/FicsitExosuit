@@ -60,10 +60,10 @@ const FFPAResearchEffect& AFPAPowerArmor::GetResearch() const
 		const FFPAResearchEffect& R = CachedResearch;
 		const FString Summary = FString::Printf(
 			TEXT("suit cell +%.0f MJ, suit charger +%.2f, battery +%.0f%%, capacitor +%.0f%%, generator +%.0f%% rate +%.0f%% fuel, power mgmt -%.0f%%, ")
-			TEXT("sprint +%.0f, walk +%.0f, jump +%.1f, zipline +%.1f, fall eff +%.0f, armor +%.0f%%/plate cap +%.0f%%, shield eff +%.0f, repair +%.0f%%, ")
+			TEXT("sprint +%.0f, walk +%.0f, jump +%.1f, fall eff +%.0f, armor +%.0f%%/plate cap +%.0f%%, shield eff +%.0f, repair +%.0f%%, ")
 			TEXT("gas eff +%.0f, radiation eff +%.0f, slots +%d, jetpack thrust +%.0f%% fuel eff +%.0f refill +%.0f"),
 			R.BaseCapacity, R.BaseRecharge, R.BatteryBoost * 100.f, R.CapacitorBoost * 100.f, R.GeneratorRateBoost * 100.f, R.GeneratorEfficiency * 100.f,
-			R.EnergyCostReduction * 100.f, R.SprintSpeed, R.WalkSpeed, R.JumpHeight, R.ZiplineSpeed, R.FallEfficiency, R.ArmorPerPlate * 100.f,
+			R.EnergyCostReduction * 100.f, R.SprintSpeed, R.WalkSpeed, R.JumpHeight, R.FallEfficiency, R.ArmorPerPlate * 100.f,
 			R.ArmorCap * 100.f, R.ShieldEfficiency, R.RepairRateBoost * 100.f, R.GasEfficiency, R.RadiationEfficiency, R.ExtraSlots,
 			R.JetpackThrust * 100.f, R.JetpackFuelEfficiency, R.JetpackRefill);
 		if (Summary != LoggedResearch)
@@ -120,8 +120,6 @@ FFPASuitStats AFPAPowerArmor::GetStats() const
 			Stats.DrainWhileSprinting = FMath::Max(Stats.DrainWhileSprinting, Defaults->DrainWhileSprinting);
 			Stats.JumpHeightBonus = FMath::Max(Stats.JumpHeightBonus, Defaults->JumpHeightBonus);
 			Stats.EnergyPerJump = FMath::Max(Stats.EnergyPerJump, Defaults->EnergyPerJump);
-			Stats.ZiplineSpeedBonus = FMath::Max(Stats.ZiplineSpeedBonus, Defaults->ZiplineSpeedBonus);
-			Stats.DrainWhileZiplining = FMath::Max(Stats.DrainWhileZiplining, Defaults->DrainWhileZiplining);
 			Stats.JetpackThrustBonus = FMath::Max(Stats.JetpackThrustBonus, Defaults->JetpackThrustBonus);
 			Stats.DrainWhileThrusting = FMath::Max(Stats.DrainWhileThrusting, Defaults->DrainWhileThrusting);
 			Stats.bPreventsFallDamage |= Defaults->bPreventsFallDamage;
@@ -179,10 +177,6 @@ FFPASuitStats AFPAPowerArmor::GetStats() const
 	{
 		Stats.JumpHeightBonus += Research.JumpHeight;
 	}
-	if (Stats.ZiplineSpeedBonus > 0.f)
-	{
-		Stats.ZiplineSpeedBonus += Research.ZiplineSpeed;
-	}
 	if (Stats.JetpackThrustBonus > 0.f)
 	{
 		Stats.JetpackThrustBonus += Research.JetpackThrust;
@@ -200,7 +194,6 @@ FFPASuitStats AFPAPowerArmor::GetStats() const
 	Stats.Drain *= General;
 	Stats.DrainWhileSprinting *= General;
 	Stats.EnergyPerJump *= General;
-	Stats.DrainWhileZiplining *= General;
 	Stats.DrainWhileThrusting *= General;
 	Stats.EnergyPerFallMeter *= General * Efficient(Research.FallEfficiency);
 	Stats.GasDrain *= General * Efficient(Research.GasEfficiency);
@@ -290,9 +283,9 @@ void AFPAPowerArmor::Tick(float DeltaSeconds)
 	if (IsEquipped() && bModulesOnline != bLoggedOnline)
 	{
 		bLoggedOnline = bModulesOnline;
-		UE_LOG(LogFicsitPowerArmor, Log, TEXT("Modules %s (energy %.1f / %.1f MJ, recharge %.2f MJ/s, sprint +%.0f, walk +%.0f, jump +%.1f, zipline +%.1f)"),
+		UE_LOG(LogFicsitPowerArmor, Log, TEXT("Modules %s (energy %.1f / %.1f MJ, recharge %.2f MJ/s, sprint +%.0f, walk +%.0f, jump +%.1f)"),
 			bModulesOnline ? TEXT("online") : TEXT("offline"), Energy, Stats.MaxEnergy, Stats.RechargeRate,
-			Stats.SprintSpeedAdd, Stats.WalkSpeedAdd, Stats.JumpHeightBonus, Stats.ZiplineSpeedBonus);
+			Stats.SprintSpeedAdd, Stats.WalkSpeedAdd, Stats.JumpHeightBonus);
 	}
 
 	// Movement is simulated on the server and predicted by the wearer's client: both must apply the same bonuses.
@@ -312,10 +305,6 @@ void AFPAPowerArmor::TickEnergy(float DeltaSeconds, const FFPASuitStats& Stats)
 		if (Movement->GetIsSprinting())
 		{
 			Drain += Stats.DrainWhileSprinting;
-		}
-		if (Movement->IsOnZipline())
-		{
-			Drain += Stats.DrainWhileZiplining;
 		}
 		if (Stats.DrainWhileThrusting > 0.f)
 		{
@@ -453,7 +442,7 @@ void AFPAPowerArmor::ApplyMovementBonuses(bool bActive, const FFPASuitStats& Sta
 	{
 		SpeedBonuses.Remove(BonusTarget.Get());
 		BonusTarget = nullptr;
-		AppliedJumpDelta = AppliedZiplineDelta = AppliedZiplineSprintDelta = 0.f;
+		AppliedJumpDelta = 0.f;
 		return;
 	}
 
@@ -487,9 +476,6 @@ void AFPAPowerArmor::ApplyMovementBonuses(bool bActive, const FFPASuitStats& Sta
 
 	// Jump height grows with the square of launch speed: (1 + extra height) times as high needs sqrt of that times the speed.
 	const float WantJump = bActive ? Defaults->JumpZVelocity * (FMath::Sqrt(1.f + FMath::Max(Stats.JumpHeightBonus, 0.f)) - 1.f) : 0.f;
-	const float ZiplineBonus = Stats.ZiplineSpeedBonus;
-	const float WantZipline = bActive ? Defaults->mZiplineSpeed * ZiplineBonus : 0.f;
-	const float WantZiplineSprint = bActive ? Defaults->mZiplineSprintSpeed * ZiplineBonus : 0.f;
 
 	// If the game put a value back to its default behind our back, our delta is gone: add it again from scratch.
 	if (Movement == BonusTarget.Get())
@@ -503,23 +489,16 @@ void AFPAPowerArmor::ApplyMovementBonuses(bool bActive, const FFPASuitStats& Sta
 			}
 		};
 		Reset(Movement->JumpZVelocity, Defaults->JumpZVelocity, AppliedJumpDelta, TEXT("Jump velocity"));
-		Reset(Movement->mZiplineSpeed, Defaults->mZiplineSpeed, AppliedZiplineDelta, TEXT("Zipline speed"));
-		Reset(Movement->mZiplineSprintSpeed, Defaults->mZiplineSprintSpeed, AppliedZiplineSprintDelta, TEXT("Zipline sprint speed"));
 	}
-	if (!FMath::IsNearlyEqual(WantJump, AppliedJumpDelta) || !FMath::IsNearlyEqual(WantZipline, AppliedZiplineDelta))
+	if (!FMath::IsNearlyEqual(WantJump, AppliedJumpDelta))
 	{
-		UE_LOG(LogFicsitPowerArmor, Log, TEXT("%s jump bonus %+.0f (velocity now %.0f), zipline bonus %+.0f (speed now %.0f)"),
-			HasAuthority() ? TEXT("Server") : TEXT("Client"), WantJump, Movement->JumpZVelocity + WantJump - AppliedJumpDelta,
-			WantZipline, Movement->mZiplineSpeed + WantZipline - AppliedZiplineDelta);
+		UE_LOG(LogFicsitPowerArmor, Log, TEXT("%s jump bonus %+.0f (velocity now %.0f)"),
+			HasAuthority() ? TEXT("Server") : TEXT("Client"), WantJump, Movement->JumpZVelocity + WantJump - AppliedJumpDelta);
 	}
 
 	Movement->JumpZVelocity += WantJump - AppliedJumpDelta;
-	Movement->mZiplineSpeed += WantZipline - AppliedZiplineDelta;
-	Movement->mZiplineSprintSpeed += WantZiplineSprint - AppliedZiplineSprintDelta;
 
 	AppliedJumpDelta = WantJump;
-	AppliedZiplineDelta = WantZipline;
-	AppliedZiplineSprintDelta = WantZiplineSprint;
 	BonusTarget = bActive ? Movement : nullptr;
 }
 

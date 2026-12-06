@@ -387,8 +387,8 @@ FString UFPAModuleScreen::MakeSignature() const
 	}
 	// Research, so tooltips pick up a finished MAM upgrade.
 	const FFPAResearchEffect& R = SuitPtr->GetResearch();
-	Signature += FString::Printf(TEXT("|%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g"), R.EnergyCostReduction, R.BatteryBoost, R.CapacitorBoost,
-		R.GeneratorRateBoost, R.GeneratorEfficiency, R.SprintSpeed, R.WalkSpeed, R.JumpHeight, R.ZiplineSpeed, R.FallEfficiency,
+	Signature += FString::Printf(TEXT("|%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g"), R.EnergyCostReduction, R.BatteryBoost, R.CapacitorBoost,
+		R.GeneratorRateBoost, R.GeneratorEfficiency, R.SprintSpeed, R.WalkSpeed, R.JumpHeight, R.FallEfficiency,
 		R.ArmorPerPlate, R.ArmorCap, R.GasEfficiency, R.RadiationEfficiency, R.ShieldEfficiency, R.RepairRateBoost, R.BaseCapacity);
 	Signature += FString::Printf(TEXT("|%g,%g,%g"), R.JetpackThrust, R.JetpackFuelEfficiency, R.JetpackRefill);
 

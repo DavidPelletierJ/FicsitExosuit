@@ -57,8 +57,6 @@ struct FICSITPOWERARMOR_API FFPASuitStats
 	/** Extra jump height as a share of the normal jump. */
 	float JumpHeightBonus = 0.f;
 	float EnergyPerJump = 0.f;
-	float ZiplineSpeedBonus = 0.f;
-	float DrainWhileZiplining = 0.f;
 	/** Jetpack Thrusters: extra thrust (share of normal), fuel use (multiplier) and refill speed (multiplier). */
 	float JetpackThrustBonus = 0.f;
 	float JetpackFuelFactor = 1.f;
@@ -265,7 +263,7 @@ private:
 	float RunGenerator(float DeltaSeconds, float Rate, float Efficiency, float Room);
 
 	/**
-	 * Server and wearer's client: adds our sprint, jump and zipline bonuses to the movement component as deltas, so
+	 * Server and wearer's client: adds our sprint and jump bonuses to the movement component as deltas, so
 	 * other things changing the same values (like Blade Runners) keep working. Pass bActive = false to take them off.
 	 */
 	void ApplyMovementBonuses(bool bActive, const FFPASuitStats& Stats);
@@ -285,8 +283,6 @@ private:
 	/** Movement bonuses currently added, and the component they were added to. */
 	TWeakObjectPtr<class UFGCharacterMovementComponent> BonusTarget;
 	float AppliedJumpDelta = 0.f;
-	float AppliedZiplineDelta = 0.f;
-	float AppliedZiplineSprintDelta = 0.f;
 
 	/** Last jump time seen on the movement component, to charge Jump Boosters once per jump. */
 	float LastSeenJumpTime = -1.f;

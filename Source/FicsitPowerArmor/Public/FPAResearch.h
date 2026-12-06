@@ -35,7 +35,6 @@ struct FICSITPOWERARMOR_API FFPAResearchEffect
 	float SprintSpeed = 0.f;           // cm/s added to Sprint Servos' sprint
 	float WalkSpeed = 0.f;             // cm/s added to Sprint Servos' walk
 	float JumpHeight = 0.f;            // added to Jump Boosters' extra height (share of a normal jump)
-	float ZiplineSpeed = 0.f;          // added to Zipline Accelerator's extra speed (share)
 	float FallEfficiency = 0.f;        // Fall Dampeners' energy per landing is divided by 1 + this
 	// Jetpack Thrusters module
 	float JetpackThrust = 0.f;         // added to the extra thrust (share of normal)
@@ -211,18 +210,6 @@ class FICSITPOWERARMOR_API UFPAResearch_Jump3 : public UFPAResearchSchematic
 };
 
 UCLASS()
-class FICSITPOWERARMOR_API UFPAResearch_Zipline1 : public UFPAResearchSchematic
-{
-	GENERATED_BODY()
-};
-
-UCLASS()
-class FICSITPOWERARMOR_API UFPAResearch_Zipline2 : public UFPAResearchSchematic
-{
-	GENERATED_BODY()
-};
-
-UCLASS()
 class FICSITPOWERARMOR_API UFPAResearch_ShockAbsorbers : public UFPAResearchSchematic
 {
 	GENERATED_BODY()
@@ -320,12 +307,6 @@ class FICSITPOWERARMOR_API UFPAResearch_Generator3 : public UFPAResearchSchemati
 
 UCLASS()
 class FICSITPOWERARMOR_API UFPAResearch_Generator4 : public UFPAResearchSchematic
-{
-	GENERATED_BODY()
-};
-
-UCLASS()
-class FICSITPOWERARMOR_API UFPAResearch_Zipline3 : public UFPAResearchSchematic
 {
 	GENERATED_BODY()
 };
@@ -452,12 +433,6 @@ class FICSITPOWERARMOR_API UFPAResearch_Expansion4 : public UFPAResearchSchemati
 
 UCLASS()
 class FICSITPOWERARMOR_API UFPAResearch_Stride4 : public UFPAResearchSchematic
-{
-	GENERATED_BODY()
-};
-
-UCLASS()
-class FICSITPOWERARMOR_API UFPAResearch_Zipline4 : public UFPAResearchSchematic
 {
 	GENERATED_BODY()
 };
