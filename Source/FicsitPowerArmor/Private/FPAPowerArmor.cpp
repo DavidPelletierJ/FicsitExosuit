@@ -111,8 +111,8 @@ FFPASuitStats AFPAPowerArmor::GetStats() const
 			Stats.ZiplineSpeedBonus = FMath::Max(Stats.ZiplineSpeedBonus, Defaults->ZiplineSpeedBonus);
 			Stats.DrainWhileZiplining = FMath::Max(Stats.DrainWhileZiplining, Defaults->DrainWhileZiplining);
 			Stats.bPreventsFallDamage |= Defaults->bPreventsFallDamage;
-			Stats.EnergyPerFallDamage = Defaults->bPreventsFallDamage
-				? FMath::Max(Stats.EnergyPerFallDamage, Defaults->EnergyPerFallDamage) : Stats.EnergyPerFallDamage;
+			Stats.EnergyPerFallMeter = Defaults->bPreventsFallDamage
+				? FMath::Max(Stats.EnergyPerFallMeter, Defaults->EnergyPerFallMeter) : Stats.EnergyPerFallMeter;
 			if (Defaults->DamageReduction > 0.f)
 			{
 				PlatingReduction += Defaults->DamageReduction + Research.ArmorPerPlate;
@@ -181,7 +181,7 @@ FFPASuitStats AFPAPowerArmor::GetStats() const
 	Stats.DrainWhileSprinting *= General;
 	Stats.EnergyPerJump *= General;
 	Stats.DrainWhileZiplining *= General;
-	Stats.EnergyPerFallDamage *= General * Efficient(Research.FallEfficiency);
+	Stats.EnergyPerFallMeter *= General * Efficient(Research.FallEfficiency);
 	Stats.GasEnergyPerDamage *= General * Efficient(Research.GasEfficiency);
 	Stats.RadiationEnergyPerDamage *= General * Efficient(Research.RadiationEfficiency);
 	Stats.ShieldEnergyPerDamage *= General * Efficient(Research.ShieldEfficiency);
@@ -219,6 +219,17 @@ void AFPAPowerArmor::Tick(float DeltaSeconds)
 
 	if (HasAuthority() && IsEquipped())
 	{
+		// Track the highest point of the current fall (jumps included), for the Fall Dampeners' cost on landing. It's
+		// only reset when the next fall starts, so the landing's damage still sees it whatever order things tick in.
+		const UFGCharacterMovementComponent* Movement = GetWearerMovement();
+		if (const AFGCharacterPlayer* Wearer = Movement ? GetInstigatorCharacter() : nullptr)
+		{
+			const float Z = Wearer->GetActorLocation().Z;
+			const bool bFalling = Movement->IsFalling();
+			FallApexZ = bFalling && bWasFalling ? FMath::Max(FallApexZ, Z) : (bFalling ? Z : FallApexZ);
+			bWasFalling = bFalling;
+		}
+
 		TickEnergy(DeltaSeconds, Stats);
 		TickRepair(DeltaSeconds, Stats);
 
@@ -476,12 +487,18 @@ float AFPAPowerArmor::AdjustDamage_Implementation(const float DamageAmount, cons
 
 	if (Wearer && Wearer->GetFallDamageDamageType() && DamageType->IsA(Wearer->GetFallDamageDamageType()))
 	{
-		// Paid per point of damage, so a big drop costs a big chunk of energy; whatever the suit can't pay gets through.
+		// Paid per meter fallen (the game caps fall damage near 100, so damage can't tell a 20 m drop from a 60 m one).
+		// If the suit can't pay for the whole fall, the unpaid share of the damage gets through.
 		if (Stats.bPreventsFallDamage && bPowered)
 		{
-			const float Before = Energy;
-			Damage = AbsorbWithEnergy(Damage, Stats.EnergyPerFallDamage, Absorbed);
-			UE_LOG(LogFicsitPowerArmor, Log, TEXT("Fall Dampeners blocked %.0f fall damage for %.1f MJ (%.0f got through)"), Absorbed, Before - Energy, Damage);
+			const float Meters = FMath::Max((FallApexZ - Wearer->GetActorLocation().Z) / 100.f, 1.f);
+			const float Cost = Meters * Stats.EnergyPerFallMeter;
+			const float Paid = FMath::Min(Energy, Cost);
+			const float Blocked = Cost > 0.f ? Damage * Paid / Cost : Damage;
+			Energy -= Paid;
+			Damage -= Blocked;
+			UE_LOG(LogFicsitPowerArmor, Log, TEXT("Fall Dampeners: %.0f m fall, blocked %.0f damage for %.1f MJ (%.0f got through)"),
+				Meters, Blocked, Paid, Damage);
 			return Damage;
 		}
 	}

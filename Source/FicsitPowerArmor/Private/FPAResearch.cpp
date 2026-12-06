@@ -320,9 +320,9 @@ namespace
 			// Fall Dampeners Module
 			{ T::Protection, TEXT("FPAResearch_ShockAbsorbers"), LOCTEXT("RShockAbsorbers", "Fall Dampeners Mk.2"), LOCTEXT("RShockAbsorbersF", "Shock absorbers recover energy from the landing. Half the energy per landing."),
 				{3, 0}, {}, I::Frame, Fx(&E::FallEfficiency, 1.f) },
-			{ T::Protection, TEXT("FPAResearch_Fall3"), LOCTEXT("RFall3", "Fall Dampeners Mk.3"), LOCTEXT("RFall3F", "Gel-filled soles. A third of the energy per point of fall damage."),
+			{ T::Protection, TEXT("FPAResearch_Fall3"), LOCTEXT("RFall3", "Fall Dampeners Mk.3"), LOCTEXT("RFall3F", "Gel-filled soles. A third of the energy per meter fallen."),
 				{0, 2}, {TEXT("FPAResearch_ShockAbsorbers")}, I::Frame, Fx(&E::FallEfficiency, 1.f) },
-			{ T::Protection, TEXT("FPAResearch_Fall4"), LOCTEXT("RFall4", "Fall Dampeners Mk.4"), LOCTEXT("RFall4F", "Landings charge the suit back up. A quarter of the energy per point of fall damage."),
+			{ T::Protection, TEXT("FPAResearch_Fall4"), LOCTEXT("RFall4", "Fall Dampeners Mk.4"), LOCTEXT("RFall4F", "Landings charge the suit back up. A quarter of the energy per meter fallen."),
 				{0, 3}, {TEXT("FPAResearch_Fall3")}, I::HeavyFrame, Fx(&E::FallEfficiency, 1.f) },
 
 			// Armor Plating Module
@@ -387,7 +387,7 @@ namespace
 				{4, 4}, {TEXT("FPAResearch_Jump3")}, I::Stilts, Fx(&E::JumpHeight, 1.f) },
 			{ T::Movement, TEXT("FPAResearch_Sprint4"), LOCTEXT("RSprint4", "Sprint Servos Mk.5"), LOCTEXT("RSprint4F", "FICSIT will not insure this. Sprint with Sprint Servos: 60 m/s."),
 				{6, 5}, {TEXT("FPAResearch_Sprint3")}, I::Motor, Fx(&E::SprintSpeed, 1000.f) },
-			{ T::Protection, TEXT("FPAResearch_Fall5"), LOCTEXT("RFall5", "Fall Dampeners Mk.5"), LOCTEXT("RFall5F", "Land from anywhere. A fifth of the energy per point of fall damage."),
+			{ T::Protection, TEXT("FPAResearch_Fall5"), LOCTEXT("RFall5", "Fall Dampeners Mk.5"), LOCTEXT("RFall5F", "Land from anywhere. A fifth of the energy per meter fallen."),
 				{0, 4}, {TEXT("FPAResearch_Fall4")}, I::HeavyFrame, Fx(&E::FallEfficiency, 1.f) },
 			{ T::Protection, TEXT("FPAResearch_Shield5"), LOCTEXT("RShield5", "Energy Shield Mk.5"), LOCTEXT("RShield5F", "A field that barely notices a hit. A fifth of the energy per point of damage."),
 				{2, 4}, {TEXT("FPAResearch_Shield4")}, I::Oscillator, Fx(&E::ShieldEfficiency, 1.f) },

@@ -52,7 +52,7 @@ struct FICSITPOWERARMOR_API FFPASuitStats
 	float ZiplineSpeedBonus = 0.f;
 	float DrainWhileZiplining = 0.f;
 	bool bPreventsFallDamage = false;
-	float EnergyPerFallDamage = 0.f;
+	float EnergyPerFallMeter = 0.f;
 	float DamageReduction = 0.f;
 	bool bBlocksGas = false;
 	float GasEnergyPerDamage = 0.f;
@@ -190,6 +190,10 @@ private:
 
 	mutable FFPAResearchEffect CachedResearch;
 	mutable double ResearchCacheTime = -1.0;
+
+	/** Server: highest point (Z) of the wearer's current or last fall, and whether they were falling last tick. */
+	float FallApexZ = 0.f;
+	bool bWasFalling = false;
 
 	/** Last research summary written to the log, so a change shows up once. */
 	mutable FString LoggedResearch;

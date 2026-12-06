@@ -210,7 +210,7 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 	}
 	if (Defaults->bPreventsFallDamage)
 	{
-		Lines.Add(FText::Format(LOCTEXT("StatFall", "Blocks fall damage (uses {0} MJ per point of damage blocked)"), FText::AsNumber(Defaults->EnergyPerFallDamage)));
+		Lines.Add(FText::Format(LOCTEXT("StatFall", "Blocks fall damage (uses {0} MJ per meter fallen)"), FText::AsNumber(Defaults->EnergyPerFallMeter)));
 	}
 	if (Defaults->DamageReduction != 0.f)
 	{
@@ -293,7 +293,7 @@ UFPADesc_Module_ZiplineAccelerator::UFPADesc_Module_ZiplineAccelerator()
 UFPADesc_Module_FallDampeners::UFPADesc_Module_FallDampeners()
 {
 	bPreventsFallDamage = true;
-	EnergyPerFallDamage = 0.25f;    // per point of fall damage: a lethal 100-point drop costs 25 MJ, a boosted-jump landing a few
+	EnergyPerFallMeter = 1.f;      // per meter fallen: a 55 m drop costs about 55 MJ (the game caps fall damage, so height is the measure)
 	SetNameAndDescription(LOCTEXT("FallDampenersName", "Fall Dampeners Module"),
 		LOCTEXT("FallDampenersFlavor", "Shock absorbers in the suit's legs soak up hard landings."));
 }
