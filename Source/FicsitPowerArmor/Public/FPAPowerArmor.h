@@ -139,6 +139,9 @@ public:
 	/** Ask the server to move the module in this slot back to the wearer's inventory. */
 	void RequestRemoveModule(int32 SlotIndex);
 
+	/** Hooks the game's player customization so the suit tint survives the game re-applying the wearer's colors. */
+	static void InstallTintHook();
+
 	/**
 	 * Server only. Installs module items from an inventory stack into free slots (as many as fit).
 	 * Used when the wearer drags modules onto the suit's equipment slot.
@@ -213,6 +216,16 @@ private:
 
 	/** First empty slot within the slot count, or INDEX_NONE. */
 	int32 FindFreeSlot() const;
+
+	/**
+	 * Tints the wearer's pioneer suit red (purple once the Mk.2 milestone is bought) while worn, by re-applying their
+	 * customization with other colors. Their saved colors are never changed; taking the suit off applies them again.
+	 */
+	void UpdateSuitTint(bool bWorn);
+
+	/** Tint now on the wearer (0 none, 1 red, 2 purple), set back to 0 when the game re-applies their own colors. */
+	uint8 AppliedTint = 0;
+	TWeakObjectPtr<class AFGCharacterPlayer> TintedCharacter;
 
 	mutable FFPAResearchEffect CachedResearch;
 	mutable double ResearchCacheTime = -1.0;

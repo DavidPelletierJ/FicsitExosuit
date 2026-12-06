@@ -14,6 +14,7 @@
 #include "Net/UnrealNetwork.h"
 #include "Components/SceneComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "Patching/NativeHookManager.h"
 
 AFPAPowerArmor::AFPAPowerArmor()
 {
@@ -214,6 +215,8 @@ void AFPAPowerArmor::NormalizeSlots()
 void AFPAPowerArmor::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+
+	UpdateSuitTint(IsEquipped());
 
 	const FFPASuitStats Stats = GetStats();
 
@@ -854,6 +857,7 @@ void AFPAPowerArmor::UnEquip()
 	{
 		FlushItemState();
 	}
+	UpdateSuitTint(false);
 	// Take movement bonuses off while we still know the wearer.
 	ApplyMovementBonuses(false, GetStats());
 	HideAllUi();
@@ -862,6 +866,7 @@ void AFPAPowerArmor::UnEquip()
 
 void AFPAPowerArmor::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	UpdateSuitTint(false);
 	ApplyMovementBonuses(false, GetStats());
 	HideAllUi();
 	Super::EndPlay(EndPlayReason);
@@ -900,4 +905,68 @@ FFGDynamicStruct AFPAPowerArmor::SaveToItemState_Implementation() const
 	State.bFuelChoiceMade = bFuelChoiceMade;
 	State.EnabledFuels = EnabledFuels;
 	return FFGDynamicStruct(State);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Suit tint
+
+namespace
+{
+	/** True while the suit itself applies customization, so the hook doesn't mistake that for the game resetting it. */
+	bool bApplyingSuitTint = false;
+
+	// Primary (main suit) and secondary colors, in linear space. Mk.1 red; Mk.2 purple.
+	const FLinearColor SuitTintPrimary[] = { FLinearColor(0.55f, 0.02f, 0.015f), FLinearColor(0.28f, 0.03f, 0.55f) };
+	const FLinearColor SuitTintSecondary[] = { FLinearColor(0.12f, 0.01f, 0.01f), FLinearColor(0.06f, 0.01f, 0.12f) };
+}
+
+void AFPAPowerArmor::UpdateSuitTint(bool bWorn)
+{
+	AFGCharacterPlayer* Character = bWorn ? GetInstigatorCharacter() : nullptr;
+	const uint8 Wanted = Character ? (GetResearch().bSuitMk2 ? 2 : 1) : 0;
+	if (Wanted == AppliedTint && Character == TintedCharacter.Get())
+	{
+		return;
+	}
+
+	TGuardValue<bool> Guard(bApplyingSuitTint, true);
+	if (Wanted == 0)
+	{
+		// Back to the wearer's own colors.
+		AFGCharacterPlayer* Previous = TintedCharacter.Get();
+		if (Previous && AppliedTint != 0)
+		{
+			Previous->ApplyPlayerCustomizationData(Previous->GetCachedPlayerCustomizationData());
+			UE_LOG(LogFicsitPowerArmor, Log, TEXT("Suit tint removed"));
+		}
+		AppliedTint = 0;
+		TintedCharacter = nullptr;
+		return;
+	}
+
+	FPlayerCustomizationData Data = Character->GetCachedPlayerCustomizationData();
+	Data.PrimaryColor = SuitTintPrimary[Wanted - 1];
+	Data.SecondaryColor = SuitTintSecondary[Wanted - 1];
+	Character->ApplyPlayerCustomizationData(Data);
+	AppliedTint = Wanted;
+	TintedCharacter = Character;
+	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Suit tint applied: %s"), Wanted == 2 ? TEXT("purple (Mk.2)") : TEXT("red"));
+}
+
+void AFPAPowerArmor::InstallTintHook()
+{
+	// The game applies the wearer's own colors again on load, respawn, or after a change in the customizer; the next
+	// suit Tick puts the tint back.
+	SUBSCRIBE_METHOD_AFTER(AFGCharacterPlayer::ApplyPlayerCustomizationData,
+		[](AFGCharacterPlayer* Character, const FPlayerCustomizationData&)
+		{
+			if (bApplyingSuitTint || !Character)
+			{
+				return;
+			}
+			if (AFPAPowerArmor* Suit = Cast<AFPAPowerArmor>(Character->GetEquipmentInSlot(EEquipmentSlot::ES_BODY)))
+			{
+				Suit->AppliedTint = 0;
+			}
+		});
 }

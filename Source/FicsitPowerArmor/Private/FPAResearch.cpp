@@ -625,6 +625,7 @@ FFPAResearchEffect FFPAResearchEffect::GetPurchased(const UObject* WorldContext)
 	if (Manager->IsSchematicPurchased(UFPASchematic_PowerArmorMk2::StaticClass()))
 	{
 		Total.ExtraSlots += FFPAContent::Mk2ExtraSlots;
+		Total.bSuitMk2 = true;
 	}
 	return Total;
 }

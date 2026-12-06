@@ -69,5 +69,8 @@ void FFPAHooks::Install()
 	};
 	SUBSCRIBE_METHOD_VIRTUAL(UFGCharacterMovementComponent::GetMaxSpeed, GetMutableDefault<UFGCharacterMovementComponent>(), AroundGetMaxSpeed);
 
+	// Keeps the red/purple suit tint on the wearer (see AFPAPowerArmor::UpdateSuitTint).
+	AFPAPowerArmor::InstallTintHook();
+
 	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Hooks installed"));
 }

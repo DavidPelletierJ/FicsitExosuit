@@ -46,6 +46,8 @@ struct FICSITPOWERARMOR_API FFPAResearchEffect
 	float RepairRateBoost = 0.f;       // extra share of Auto-Repair healing
 	// Slots
 	int32 ExtraSlots = 0;
+	/** The Tier 5 "FICSIT Power Armor Mk.2" milestone is purchased (the suit turns purple). Not summed by Add. */
+	bool bSuitMk2 = false;
 
 	void Add(const FFPAResearchEffect& Other);
 
