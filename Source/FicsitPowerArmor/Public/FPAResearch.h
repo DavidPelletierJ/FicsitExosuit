@@ -37,6 +37,10 @@ struct FICSITPOWERARMOR_API FFPAResearchEffect
 	float JumpHeight = 0.f;            // added to Jump Boosters' extra height (share of a normal jump)
 	float ZiplineSpeed = 0.f;          // added to Zipline Accelerator's extra speed (share)
 	float FallEfficiency = 0.f;        // Fall Dampeners' energy per landing is divided by 1 + this
+	// Jetpack Thrusters module
+	float JetpackThrust = 0.f;         // added to the extra thrust (share of normal)
+	float JetpackFuelEfficiency = 0.f; // jetpack fuel use is divided by 1 + this
+	float JetpackRefill = 0.f;         // jetpack tank refills 1 + this times as fast
 	// Protection modules
 	float ArmorPerPlate = 0.f;         // added to each Armor Plating's damage reduction
 	float ArmorCap = 0.f;              // added to the plating cap
@@ -65,6 +69,7 @@ enum class EFPAResearchTree : uint8
 	Movement,
 	Protection,
 	Hazard,
+	Jetpack,
 };
 
 /**
@@ -505,8 +510,81 @@ class FICSITPOWERARMOR_API UFPAResearch_Radiation5 : public UFPAResearchSchemati
 	GENERATED_BODY()
 };
 
+// FICSIT Jetpack tree: thrust, fuel efficiency and refill speed for the Jetpack Thrusters module.
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_JetThrust2 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_JetThrust3 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_JetThrust4 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_JetThrust5 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_JetFuel2 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_JetFuel3 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_JetFuel4 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_JetFuel5 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_JetRefill2 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_JetRefill3 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_JetRefill4 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearch_JetRefill5 : public UFPAResearchSchematic
+{
+	GENERATED_BODY()
+};
+
 /**
- * One of the Power Armor's trees in the MAM (Power, Movement, Protection, Hazard Shielding). All open with the Power
+ * One of the Power Armor's trees in the MAM (Power, Movement, Protection, Hazard Shielding, Jetpack). All open with the Power
  * Armor milestone; their nodes are built at startup from the research table (see BuildNodes).
  */
 UCLASS(Abstract)
@@ -519,7 +597,7 @@ public:
 	/** Makes one game node (BPD_ResearchTreeNode) per research in this tree and fills in the icon and unlock condition. */
 	void BuildNodes(UClass* NodeClass, TSubclassOf<UFGSchematic> UnlockedBy);
 
-	/** The four trees, in the order they are registered. */
+	/** The trees, in the order they are registered. */
 	static const TArray<TSubclassOf<UFPAResearchTreeBase>>& GetAll();
 
 protected:
@@ -558,4 +636,12 @@ class FICSITPOWERARMOR_API UFPAResearchTree_Hazard : public UFPAResearchTreeBase
 	GENERATED_BODY()
 public:
 	UFPAResearchTree_Hazard();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPAResearchTree_Jetpack : public UFPAResearchTreeBase
+{
+	GENERATED_BODY()
+public:
+	UFPAResearchTree_Jetpack();
 };

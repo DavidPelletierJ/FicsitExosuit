@@ -59,6 +59,11 @@ struct FICSITPOWERARMOR_API FFPASuitStats
 	float EnergyPerJump = 0.f;
 	float ZiplineSpeedBonus = 0.f;
 	float DrainWhileZiplining = 0.f;
+	/** Jetpack Thrusters: extra thrust (share of normal), fuel use (multiplier) and refill speed (multiplier). */
+	float JetpackThrustBonus = 0.f;
+	float JetpackFuelFactor = 1.f;
+	float JetpackRefillFactor = 1.f;
+	float DrainWhileThrusting = 0.f;
 	bool bPreventsFallDamage = false;
 	float EnergyPerFallMeter = 0.f;
 	float DamageReduction = 0.f;
@@ -141,6 +146,12 @@ public:
 
 	/** Hooks the game's player customization so the suit tint survives the game re-applying the wearer's colors. */
 	static void InstallTintHook();
+
+	/** Hooks the Jetpack's thrust and fuel math, so the Jetpack Thrusters module boosts the wearer's own Jetpack. */
+	static void InstallJetpackHooks();
+
+	/** The worn, powered suit's Jetpack Thrusters numbers, or false if this jetpack gets no boost. */
+	static bool GetJetpackBoost(const class AFGJetPack* Jetpack, FFPASuitStats& OutStats);
 
 	/**
 	 * Server only. Installs module items from an inventory stack into free slots (as many as fit).

@@ -45,6 +45,10 @@ namespace
 		{ FFPAIcons::StrideAssist, TEXT("/Game/FactoryGame/Equipment/JumpingStilts/UI/IconDesc_SprintingStilts_256.IconDesc_SprintingStilts_256"), 120.f, 1.1f, 0.f },
 		{ FFPAIcons::JumpBoosters, TEXT("/Game/FactoryGame/Buildable/Factory/JumpPad/UI/IconDesc_JumpPad_256.IconDesc_JumpPad_256"), 285.f, 1.1f, 0.f },
 		{ FFPAIcons::ZiplineAccelerator, TEXT("/Game/FactoryGame/Equipment/Zipline/UI/IconDesc_Zipline_256.IconDesc_Zipline_256"), 185.f, 1.1f, 0.2f },
+		// Jetpack: the module (thrust line) magenta, fuel-efficiency research amber, refill research teal.
+		{ FFPAIcons::JetpackThrusters, TEXT("/Game/FactoryGame/Resource/Equipment/JetPack/UI/Jetpack_256.Jetpack_256"), 320.f, 1.1f, 0.f },
+		{ FFPAIcons::JetpackFuel, TEXT("/Game/FactoryGame/Resource/Equipment/JetPack/UI/Jetpack_256.Jetpack_256"), 42.f, 1.1f, 0.f },
+		{ FFPAIcons::JetpackRefill, TEXT("/Game/FactoryGame/Resource/Equipment/JetPack/UI/Jetpack_256.Jetpack_256"), 165.f, 1.1f, 0.f },
 		// Protection modules.
 		{ FFPAIcons::FallDampeners, TEXT("/Game/FactoryGame/Buildable/Factory/LandingPad/UI/LandingPad_256.LandingPad_256"), 210.f, 1.1f, 0.f },
 		{ FFPAIcons::ArmorPlating, TEXT("/Game/FactoryGame/Resource/Parts/IronPlateReinforced/UI/IconDesc_ReinforcedIronPlates_256.IconDesc_ReinforcedIronPlates_256"), 0.f, 1.f, 0.45f },

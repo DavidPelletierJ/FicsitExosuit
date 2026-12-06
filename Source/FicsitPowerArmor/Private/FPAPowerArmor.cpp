@@ -17,6 +17,8 @@
 #include "Patching/NativeHookManager.h"
 #include "FGInputLibrary.h"
 #include "InputAction.h"
+#include "Equipment/FGJetPack.h"
+#include "FGJetPackFuelParameters.h"
 
 AFPAPowerArmor::AFPAPowerArmor()
 {
@@ -59,10 +61,11 @@ const FFPAResearchEffect& AFPAPowerArmor::GetResearch() const
 		const FString Summary = FString::Printf(
 			TEXT("suit cell +%.0f MJ, suit charger +%.2f, battery +%.0f%%, capacitor +%.0f%%, generator +%.0f%% rate +%.0f%% fuel, power mgmt -%.0f%%, ")
 			TEXT("sprint +%.0f, walk +%.0f, jump +%.1f, zipline +%.1f, fall eff +%.0f, armor +%.0f%%/plate cap +%.0f%%, shield eff +%.0f, repair +%.0f%%, ")
-			TEXT("gas eff +%.0f, radiation eff +%.0f, slots +%d"),
+			TEXT("gas eff +%.0f, radiation eff +%.0f, slots +%d, jetpack thrust +%.0f%% fuel eff +%.0f refill +%.0f"),
 			R.BaseCapacity, R.BaseRecharge, R.BatteryBoost * 100.f, R.CapacitorBoost * 100.f, R.GeneratorRateBoost * 100.f, R.GeneratorEfficiency * 100.f,
 			R.EnergyCostReduction * 100.f, R.SprintSpeed, R.WalkSpeed, R.JumpHeight, R.ZiplineSpeed, R.FallEfficiency, R.ArmorPerPlate * 100.f,
-			R.ArmorCap * 100.f, R.ShieldEfficiency, R.RepairRateBoost * 100.f, R.GasEfficiency, R.RadiationEfficiency, R.ExtraSlots);
+			R.ArmorCap * 100.f, R.ShieldEfficiency, R.RepairRateBoost * 100.f, R.GasEfficiency, R.RadiationEfficiency, R.ExtraSlots,
+			R.JetpackThrust * 100.f, R.JetpackFuelEfficiency, R.JetpackRefill);
 		if (Summary != LoggedResearch)
 		{
 			LoggedResearch = Summary;
@@ -119,6 +122,8 @@ FFPASuitStats AFPAPowerArmor::GetStats() const
 			Stats.EnergyPerJump = FMath::Max(Stats.EnergyPerJump, Defaults->EnergyPerJump);
 			Stats.ZiplineSpeedBonus = FMath::Max(Stats.ZiplineSpeedBonus, Defaults->ZiplineSpeedBonus);
 			Stats.DrainWhileZiplining = FMath::Max(Stats.DrainWhileZiplining, Defaults->DrainWhileZiplining);
+			Stats.JetpackThrustBonus = FMath::Max(Stats.JetpackThrustBonus, Defaults->JetpackThrustBonus);
+			Stats.DrainWhileThrusting = FMath::Max(Stats.DrainWhileThrusting, Defaults->DrainWhileThrusting);
 			Stats.bPreventsFallDamage |= Defaults->bPreventsFallDamage;
 			Stats.EnergyPerFallMeter = Defaults->bPreventsFallDamage
 				? FMath::Max(Stats.EnergyPerFallMeter, Defaults->EnergyPerFallMeter) : Stats.EnergyPerFallMeter;
@@ -178,6 +183,12 @@ FFPASuitStats AFPAPowerArmor::GetStats() const
 	{
 		Stats.ZiplineSpeedBonus += Research.ZiplineSpeed;
 	}
+	if (Stats.JetpackThrustBonus > 0.f)
+	{
+		Stats.JetpackThrustBonus += Research.JetpackThrust;
+		Stats.JetpackFuelFactor = 1.f / (1.f + FMath::Max(Research.JetpackFuelEfficiency, 0.f));
+		Stats.JetpackRefillFactor = 1.f + FMath::Max(Research.JetpackRefill, 0.f);
+	}
 
 	// Protection.
 	Stats.DamageReduction = FMath::Clamp(PlatingReduction, 0.f, FFPAContent::MaxDamageReduction + Research.ArmorCap);
@@ -190,6 +201,7 @@ FFPASuitStats AFPAPowerArmor::GetStats() const
 	Stats.DrainWhileSprinting *= General;
 	Stats.EnergyPerJump *= General;
 	Stats.DrainWhileZiplining *= General;
+	Stats.DrainWhileThrusting *= General;
 	Stats.EnergyPerFallMeter *= General * Efficient(Research.FallEfficiency);
 	Stats.GasDrain *= General * Efficient(Research.GasEfficiency);
 	Stats.RadiationDrain *= General * Efficient(Research.RadiationEfficiency);
@@ -304,6 +316,15 @@ void AFPAPowerArmor::TickEnergy(float DeltaSeconds, const FFPASuitStats& Stats)
 		if (Movement->IsOnZipline())
 		{
 			Drain += Stats.DrainWhileZiplining;
+		}
+		if (Stats.DrainWhileThrusting > 0.f)
+		{
+			const AFGCharacterPlayer* Wearer = GetInstigatorCharacter();
+			const AFGJetPack* Jetpack = Wearer ? Cast<AFGJetPack>(Wearer->GetEquipmentInSlot(EEquipmentSlot::ES_BACK)) : nullptr;
+			if (Jetpack && Jetpack->IsThrusting())
+			{
+				Drain += Stats.DrainWhileThrusting;
+			}
 		}
 		// Jump Boosters charge once per jump: the movement component stamps the time of each jump.
 		if (Movement->mLastJumpTimeStamp != LastSeenJumpTime)
@@ -1060,4 +1081,68 @@ void AFPAPowerArmor::RefreshBoundKeys(APlayerController* PC)
 		UE_LOG(LogFicsitPowerArmor, Log, TEXT("Suit keys: module screen %s, third person %s"),
 			*BoundModuleKey.GetDisplayName().ToString(), *BoundViewKey.GetDisplayName().ToString());
 	}
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Jetpack Thrusters
+
+bool AFPAPowerArmor::GetJetpackBoost(const AFGJetPack* Jetpack, FFPASuitStats& OutStats)
+{
+	const AFGCharacterPlayer* Wearer = Jetpack ? Jetpack->GetInstigatorCharacter() : nullptr;
+	const AFPAPowerArmor* Suit = Wearer ? Cast<AFPAPowerArmor>(Wearer->GetEquipmentInSlot(EEquipmentSlot::ES_BODY)) : nullptr;
+	if (!Suit || !Suit->IsEquipped() || !Suit->bModulesOnline)
+	{
+		return false;
+	}
+	OutStats = Suit->GetStats();
+	return OutStats.JetpackThrustBonus > 0.f;
+}
+
+void AFPAPowerArmor::InstallJetpackHooks()
+{
+	// Thrust: the jetpack's fuel parameters are shared by every jetpack burning that fuel, so they are only raised for
+	// the length of this one call (game thread), then put back. The climb-speed cap goes up with the thrust, or more
+	// thrust would only reach the same top speed sooner.
+	SUBSCRIBE_METHOD(AFGJetPack::CalculateVelocityWhenThrusting,
+		[](auto& Scope, const AFGJetPack* Jetpack, FVector& Velocity, float DeltaTime)
+		{
+			FFPASuitStats Stats;
+			if (!GetJetpackBoost(Jetpack, Stats) || !Jetpack->mAllowedFuelTypes.IsValidIndex(Jetpack->mCurrentFuelType))
+			{
+				return;
+			}
+			UFGJetPackFuelParameters* Params = Jetpack->mAllowedFuelTypes[Jetpack->mCurrentFuelType];
+			if (!Params)
+			{
+				return;
+			}
+			const float Factor = 1.f + Stats.JetpackThrustBonus;
+			const float Power = Params->mThrustPower;
+			const float ClimbCap = Params->mVelocityZExtreme;
+			Params->mThrustPower = Power * Factor;
+			Params->mVelocityZExtreme = ClimbCap * Factor;
+			Scope(Jetpack, Velocity, DeltaTime);
+			Params->mThrustPower = Power;
+			Params->mVelocityZExtreme = ClimbCap;
+		});
+
+	// Fuel use and refill: scale the time step the jetpack burns or refills its tank over.
+	SUBSCRIBE_METHOD(AFGJetPack::ConsumeFuel,
+		[](auto& Scope, AFGJetPack* Jetpack, float Delta)
+		{
+			FFPASuitStats Stats;
+			if (GetJetpackBoost(Jetpack, Stats) && Stats.JetpackFuelFactor != 1.f)
+			{
+				Scope(Jetpack, Delta * Stats.JetpackFuelFactor);
+			}
+		});
+	SUBSCRIBE_METHOD(AFGJetPack::RegenerateFuel,
+		[](auto& Scope, AFGJetPack* Jetpack, const float Delta)
+		{
+			FFPASuitStats Stats;
+			if (GetJetpackBoost(Jetpack, Stats) && Stats.JetpackRefillFactor != 1.f)
+			{
+				Scope(Jetpack, Delta * Stats.JetpackRefillFactor);
+			}
+		});
 }

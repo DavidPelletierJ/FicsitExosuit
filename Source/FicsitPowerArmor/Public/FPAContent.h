@@ -75,6 +75,14 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
 	float DrainWhileZiplining = 0.f;
 
+	/** Extra jetpack thrust (and top climb speed) as a share of normal: 0.5 = 50% more. Needs a Jetpack in the Back slot. */
+	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
+	float JetpackThrustBonus = 0.f;
+
+	/** MJ per second while the jetpack is thrusting. */
+	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
+	float DrainWhileThrusting = 0.f;
+
 	/** Cancels fall damage. */
 	UPROPERTY(EditDefaultsOnly, Category = "Module|Mobility")
 	bool bPreventsFallDamage = false;
@@ -176,6 +184,14 @@ class FICSITPOWERARMOR_API UFPADesc_Module_ZiplineAccelerator : public UFPAModul
 	GENERATED_BODY()
 public:
 	UFPADesc_Module_ZiplineAccelerator();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPADesc_Module_JetpackThrusters : public UFPAModuleDescriptor
+{
+	GENERATED_BODY()
+public:
+	UFPADesc_Module_JetpackThrusters();
 };
 
 UCLASS()
@@ -292,6 +308,14 @@ class FICSITPOWERARMOR_API UFPARecipe_Module_ZiplineAccelerator : public UFPARec
 	GENERATED_BODY()
 public:
 	UFPARecipe_Module_ZiplineAccelerator();
+};
+
+UCLASS()
+class FICSITPOWERARMOR_API UFPARecipe_Module_JetpackThrusters : public UFPARecipeBase
+{
+	GENERATED_BODY()
+public:
+	UFPARecipe_Module_JetpackThrusters();
 };
 
 UCLASS()

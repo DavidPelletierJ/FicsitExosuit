@@ -221,6 +221,9 @@ namespace
 			{ TEXT("FilterEfficiency"), FFPAIcons::GasFilter },
 			{ TEXT("Gas"), FFPAIcons::GasFilter },
 			{ TEXT("Radiation"), FFPAIcons::RadiationShielding },
+			{ TEXT("JetThrust"), FFPAIcons::JetpackThrusters },
+			{ TEXT("JetFuel"), FFPAIcons::JetpackFuel },
+			{ TEXT("JetRefill"), FFPAIcons::JetpackRefill },
 		};
 		const TCHAR* const* Key = Keys.Find(Line);
 		return Key ? *Key : nullptr;
@@ -449,6 +452,32 @@ namespace
 				{2, 3}, {TEXT("FPAResearch_Gas4")}, I::Filter, Fx(&E::GasEfficiency, 1.f) },
 			{ T::Hazard, TEXT("FPAResearch_Radiation5"), LOCTEXT("RRadiation5", "Radiation Shielding Mk.5"), LOCTEXT("RRadiation5F", "Walk through a reactor hall. A fifth of the energy while exposed."),
 				{4, 4}, {TEXT("FPAResearch_Radiation4")}, I::Iodine, Fx(&E::RadiationEfficiency, 1.f) },
+
+			// Jetpack Thrusters Module (FICSIT Jetpack tree): thrust down the root's column, fuel and refill beside it
+			{ T::Jetpack, TEXT("FPAResearch_JetThrust2"), LOCTEXT("RJetThrust2", "Jetpack Thrusters Mk.2"), LOCTEXT("RJetThrust2F", "Hotter burners fed by the suit. With Jetpack Thrusters your Jetpack pushes 2x as hard."),
+				{3, 0}, {}, I::Motor, Fx(&E::JetpackThrust, 0.5f) },
+			{ T::Jetpack, TEXT("FPAResearch_JetThrust3"), LOCTEXT("RJetThrust3", "Jetpack Thrusters Mk.3"), LOCTEXT("RJetThrust3F", "Motor-driven fuel pumps. With Jetpack Thrusters your Jetpack pushes 2.5x as hard."),
+				{2, 1}, {TEXT("FPAResearch_JetThrust2")}, I::Motor, Fx(&E::JetpackThrust, 0.5f) },
+			{ T::Jetpack, TEXT("FPAResearch_JetThrust4"), LOCTEXT("RJetThrust4", "Jetpack Thrusters Mk.4"), LOCTEXT("RJetThrust4F", "Twin-stage nozzles. With Jetpack Thrusters your Jetpack pushes 3x as hard."),
+				{2, 2}, {TEXT("FPAResearch_JetThrust3")}, I::Motor, Fx(&E::JetpackThrust, 0.5f) },
+			{ T::Jetpack, TEXT("FPAResearch_JetThrust5"), LOCTEXT("RJetThrust5", "Jetpack Thrusters Mk.5"), LOCTEXT("RJetThrust5F", "Turbo-fed afterburners. With Jetpack Thrusters your Jetpack pushes 3.5x as hard."),
+				{2, 3}, {TEXT("FPAResearch_JetThrust4")}, I::Motor, Fx(&E::JetpackThrust, 0.5f) },
+			{ T::Jetpack, TEXT("FPAResearch_JetFuel2"), LOCTEXT("RJetFuel2", "Jetpack Fuel Injectors Mk.2"), LOCTEXT("RJetFuel2F", "Finer injectors. With Jetpack Thrusters your Jetpack burns half the fuel."),
+				{4, 1}, {TEXT("FPAResearch_JetThrust2")}, I::Biofuel, Fx(&E::JetpackFuelEfficiency, 1.f) },
+			{ T::Jetpack, TEXT("FPAResearch_JetFuel3"), LOCTEXT("RJetFuel3", "Jetpack Fuel Injectors Mk.3"), LOCTEXT("RJetFuel3F", "Pre-heated fuel lines. With Jetpack Thrusters your Jetpack burns a third of the fuel."),
+				{4, 2}, {TEXT("FPAResearch_JetFuel2")}, I::Biofuel, Fx(&E::JetpackFuelEfficiency, 1.f) },
+			{ T::Jetpack, TEXT("FPAResearch_JetFuel4"), LOCTEXT("RJetFuel4", "Jetpack Fuel Injectors Mk.4"), LOCTEXT("RJetFuel4F", "Computer-timed injection. With Jetpack Thrusters your Jetpack burns a quarter of the fuel."),
+				{4, 3}, {TEXT("FPAResearch_JetFuel3")}, I::Biofuel, Fx(&E::JetpackFuelEfficiency, 1.f) },
+			{ T::Jetpack, TEXT("FPAResearch_JetFuel5"), LOCTEXT("RJetFuel5", "Jetpack Fuel Injectors Mk.5"), LOCTEXT("RJetFuel5F", "Nearly every drop becomes thrust. With Jetpack Thrusters your Jetpack burns a fifth of the fuel."),
+				{4, 4}, {TEXT("FPAResearch_JetFuel4")}, I::Biofuel, Fx(&E::JetpackFuelEfficiency, 1.f) },
+			{ T::Jetpack, TEXT("FPAResearch_JetRefill2"), LOCTEXT("RJetRefill2", "Jetpack Refill Mk.2"), LOCTEXT("RJetRefill2F", "A wider feed from your inventory. With Jetpack Thrusters the tank refills 2x as fast."),
+				{6, 2}, {TEXT("FPAResearch_JetThrust2")}, I::Battery, Fx(&E::JetpackRefill, 1.f) },
+			{ T::Jetpack, TEXT("FPAResearch_JetRefill3"), LOCTEXT("RJetRefill3", "Jetpack Refill Mk.3"), LOCTEXT("RJetRefill3F", "A pump on the feed line. With Jetpack Thrusters the tank refills 3x as fast."),
+				{6, 3}, {TEXT("FPAResearch_JetRefill2")}, I::Battery, Fx(&E::JetpackRefill, 1.f) },
+			{ T::Jetpack, TEXT("FPAResearch_JetRefill4"), LOCTEXT("RJetRefill4", "Jetpack Refill Mk.4"), LOCTEXT("RJetRefill4F", "Pressurised refills. With Jetpack Thrusters the tank refills 4x as fast."),
+				{6, 4}, {TEXT("FPAResearch_JetRefill3")}, I::Battery, Fx(&E::JetpackRefill, 1.f) },
+			{ T::Jetpack, TEXT("FPAResearch_JetRefill5"), LOCTEXT("RJetRefill5", "Jetpack Refill Mk.5"), LOCTEXT("RJetRefill5F", "The tank is full before you land. With Jetpack Thrusters the tank refills 5x as fast."),
+				{6, 5}, {TEXT("FPAResearch_JetRefill4")}, I::Battery, Fx(&E::JetpackRefill, 1.f) },
 		};
 		return Defs;
 	}
@@ -568,6 +597,9 @@ void FFPAResearchEffect::Add(const FFPAResearchEffect& Other)
 	JumpHeight += Other.JumpHeight;
 	ZiplineSpeed += Other.ZiplineSpeed;
 	FallEfficiency += Other.FallEfficiency;
+	JetpackThrust += Other.JetpackThrust;
+	JetpackFuelEfficiency += Other.JetpackFuelEfficiency;
+	JetpackRefill += Other.JetpackRefill;
 	ArmorPerPlate += Other.ArmorPerPlate;
 	ArmorCap += Other.ArmorCap;
 	GasEfficiency += Other.GasEfficiency;
@@ -595,6 +627,9 @@ FText FFPAResearchEffect::Describe() const
 	Line(JumpHeight > 0.f, FText::Format(LOCTEXT("EJump", "Jump Boosters: +{0}% of a normal jump's height {1}"), Percent(JumpHeight), NeedsModule));
 	Line(ZiplineSpeed > 0.f, FText::Format(LOCTEXT("EZipline", "Zipline Accelerator: +{0}% of normal zipline speed {1}"), Percent(ZiplineSpeed), NeedsModule));
 	Line(FallEfficiency > 0.f, LOCTEXT("EFall", "Fall Dampeners: one more step of efficiency (Mk.2 = 1/2 the energy, Mk.3 = 1/3, Mk.4 = 1/4, Mk.5 = 1/5)"));
+	Line(JetpackThrust > 0.f, FText::Format(LOCTEXT("EJetThrust", "Jetpack Thrusters: +{0}% of the Jetpack's normal thrust {1}"), Percent(JetpackThrust), NeedsModule));
+	Line(JetpackFuelEfficiency > 0.f, LOCTEXT("EJetFuel", "Jetpack Thrusters: one more step of fuel efficiency (Mk.2 = 1/2 the fuel, Mk.3 = 1/3, Mk.4 = 1/4, Mk.5 = 1/5)"));
+	Line(JetpackRefill > 0.f, LOCTEXT("EJetRefill", "Jetpack Thrusters: the tank refills faster (Mk.2 = 2x, Mk.3 = 3x, Mk.4 = 4x, Mk.5 = 5x)"));
 	Line(ArmorPerPlate > 0.f, FText::Format(LOCTEXT("EArmor", "Each Armor Plating Module blocks {0}% more damage"), Percent(ArmorPerPlate)));
 	Line(ArmorCap > 0.f, FText::Format(LOCTEXT("EArmorCap", "Plating can block up to {0}% more in total"), Percent(ArmorCap)));
 	Line(GasEfficiency > 0.f, LOCTEXT("EGas", "Gas Filter: one more step of efficiency (Mk.2 = 1/2 the energy, Mk.3 = 1/3, Mk.4 = 1/4, Mk.5 = 1/5)"));
@@ -718,9 +753,8 @@ void UFPAResearchSchematic::Setup(UClass* InfoUnlockClass)
 	After.Add(Def->Effect);
 	const FText Changes = LineKey ? FFPAContent::GetUpgradeSummary(LineKey, Before, After) : FText::GetEmpty();
 
-	// Two reward cards. The first is info-only: its label says what this Mk changes (the MAM shows no hover text for
-	// info-only cards). The second is the module's own recipe (already unlocked by the milestone, so nothing new):
-	// hovering it shows the module's description, which lists its numbers at every Mk.
+	// One info-only reward card, its label saying what this Mk changes (the MAM shows no hover text for info-only cards;
+	// a second card with the module's recipe was tried and looked out of place).
 	mUnlocks.Reset();
 	if (InfoUnlockClass)
 	{
@@ -788,6 +822,10 @@ void UFPAResearchTreeBase::SetCategory(EFPAResearchTree InCategory)
 		Name = LOCTEXT("TreeHazard", "FICSIT Hazard Shielding");
 		About = LOCTEXT("TreeHazardDesc", "The Gas Filter and Radiation Shielding Modules.");
 		break;
+	case EFPAResearchTree::Jetpack:
+		Name = LOCTEXT("TreeJetpack", "FICSIT Jetpack");
+		About = LOCTEXT("TreeJetpackDesc", "The Jetpack Thrusters Module: thrust, fuel use and refill speed for a Jetpack worn with the suit.");
+		break;
 	}
 	mPreUnlockDisplayName = Name;
 	mDisplayName = Name;
@@ -802,6 +840,7 @@ const TArray<TSubclassOf<UFPAResearchTreeBase>>& UFPAResearchTreeBase::GetAll()
 		UFPAResearchTree_Movement::StaticClass(),
 		UFPAResearchTree_Protection::StaticClass(),
 		UFPAResearchTree_Hazard::StaticClass(),
+		UFPAResearchTree_Jetpack::StaticClass(),
 	};
 	return All;
 }
@@ -826,6 +865,11 @@ UFPAResearchTree_Hazard::UFPAResearchTree_Hazard()
 	SetCategory(EFPAResearchTree::Hazard);
 }
 
+UFPAResearchTree_Jetpack::UFPAResearchTree_Jetpack()
+{
+	SetCategory(EFPAResearchTree::Jetpack);
+}
+
 void UFPAResearchTreeBase::BuildNodes(UClass* NodeClass, TSubclassOf<UFGSchematic> UnlockedBy)
 {
 	const TCHAR* IconKey = FFPAIcons::SuitCell;
@@ -835,6 +879,7 @@ void UFPAResearchTreeBase::BuildNodes(UClass* NodeClass, TSubclassOf<UFGSchemati
 	case EFPAResearchTree::Movement: IconKey = FFPAIcons::SprintServos; break;
 	case EFPAResearchTree::Protection: IconKey = FFPAIcons::EnergyShield; break;
 	case EFPAResearchTree::Hazard: IconKey = FFPAIcons::GasFilter; break;
+	case EFPAResearchTree::Jetpack: IconKey = FFPAIcons::JetpackThrusters; break;
 	}
 	UTexture2D* Icon = FFPAIcons::Get(IconKey);
 	KeepResearchObjectAlive(Icon);

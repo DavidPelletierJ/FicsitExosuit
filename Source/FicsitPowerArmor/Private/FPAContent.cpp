@@ -183,6 +183,11 @@ int32 UFPAModuleDescriptor::GetMkLevel(const UFPAModuleDescriptor* Defaults, con
 	if (Defaults->SprintSpeedAdd > 0.f) Extra = FMath::Max(Extra, Share(Research.SprintSpeed, Defaults->SprintSpeedAdd));
 	if (Defaults->JumpHeightBonus > 0.f) Extra = FMath::Max(Extra, Share(Research.JumpHeight, Defaults->JumpHeightBonus));
 	if (Defaults->ZiplineSpeedBonus > 0.f) Extra = FMath::Max(Extra, Share(Research.ZiplineSpeed, Defaults->ZiplineSpeedBonus));
+	if (Defaults->JetpackThrustBonus > 0.f)
+	{
+		Extra = FMath::Max(Extra, Share(Research.JetpackThrust, Defaults->JetpackThrustBonus));
+		Extra = FMath::Max(Extra, FMath::Max(Research.JetpackFuelEfficiency, Research.JetpackRefill));
+	}
 	if (Defaults->bPreventsFallDamage) Extra = FMath::Max(Extra, Research.FallEfficiency);
 	if (Defaults->DamageReduction > 0.f) Extra = FMath::Max(Extra, Share(Research.ArmorPerPlate, Defaults->DamageReduction));
 	if (Defaults->bBlocksGas) Extra = FMath::Max(Extra, Research.GasEfficiency);
@@ -219,6 +224,8 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 	const float JumpCost = Defaults->EnergyPerJump * General;
 	const float ZiplineBonus = Upgraded(Defaults->ZiplineSpeedBonus, R.ZiplineSpeed);
 	const float ZiplineDrain = Defaults->DrainWhileZiplining * General;
+	const float JetThrust = Upgraded(Defaults->JetpackThrustBonus, R.JetpackThrust);
+	const float JetDrain = Defaults->DrainWhileThrusting * General;
 	const float FallCost = Defaults->EnergyPerFallMeter * General * Efficient(R.FallEfficiency);
 	const float Armor = Upgraded(Defaults->DamageReduction, R.ArmorPerPlate);
 	const float ArmorCap = FFPAContent::MaxDamageReduction + R.ArmorCap;
@@ -297,6 +304,23 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 	{
 		Lines.Add(FText::Format(LOCTEXT("StatZiplineDrain", "Uses {0} MJ/s on a zipline"), Number(ZiplineDrain)));
 	}
+	if (JetThrust > 0.f)
+	{
+		Lines.Add(FText::Format(LOCTEXT("StatJetThrust", "Your Jetpack pushes {0}x as hard and climbs {0}x as fast"), Number(1.f + JetThrust)));
+		// Fuel and refill only change with FICSIT Jetpack research.
+		if (R.JetpackFuelEfficiency > 0.f)
+		{
+			Lines.Add(FText::Format(LOCTEXT("StatJetFuel", "Your Jetpack burns {0}x the normal fuel"), Number(1.f / (1.f + R.JetpackFuelEfficiency))));
+		}
+		if (R.JetpackRefill > 0.f)
+		{
+			Lines.Add(FText::Format(LOCTEXT("StatJetRefill", "Your Jetpack's tank refills {0}x as fast"), Number(1.f + R.JetpackRefill)));
+		}
+	}
+	if (JetDrain > 0.f)
+	{
+		Lines.Add(FText::Format(LOCTEXT("StatJetDrain", "Uses {0} MJ/s while the Jetpack is thrusting"), Number(JetDrain)));
+	}
 	if (Defaults->bPreventsFallDamage)
 	{
 		Lines.Add(FText::Format(LOCTEXT("StatFall", "Blocks fall damage (uses {0} MJ per meter fallen)"), Number(FallCost)));
@@ -326,7 +350,7 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 			Number(RepairRate), FText::AsNumber(FFPAContent::RepairDelay), Number(RepairCost),
 			FText::AsNumber(FMath::RoundToInt(FFPAContent::RepairReserve * 100.f))));
 	}
-	if (Defaults->DrainWhileSprinting > 0.f || Defaults->EnergyPerJump > 0.f || Defaults->DrainWhileZiplining > 0.f || Defaults->bPreventsFallDamage
+	if (Defaults->DrainWhileSprinting > 0.f || Defaults->EnergyPerJump > 0.f || Defaults->DrainWhileZiplining > 0.f || Defaults->DrainWhileThrusting > 0.f || Defaults->bPreventsFallDamage
 		|| Defaults->bBlocksGas || Defaults->bBlocksRadiation || Defaults->ShieldEnergyPerDamage > 0.f || Defaults->RepairRate > 0.f)
 	{
 		Lines.Add(LOCTEXT("StatNeedsPower", "Does nothing while the suit is out of energy"));
@@ -391,6 +415,14 @@ UFPADesc_Module_ZiplineAccelerator::UFPADesc_Module_ZiplineAccelerator()
 	DrainWhileZiplining = 0.5f;
 	SetNameAndDescription(LOCTEXT("ZiplineAcceleratorName", "Zipline Accelerator Module"),
 		LOCTEXT("ZiplineAcceleratorFlavor", "Feeds suit power into your zipline grip for a faster ride."));
+}
+
+UFPADesc_Module_JetpackThrusters::UFPADesc_Module_JetpackThrusters()
+{
+	JetpackThrustBonus = 0.5f;  // 1.5x thrust; each MAM Mk adds another half. The FICSIT Jetpack tree also cuts fuel use and speeds up the refill.
+	DrainWhileThrusting = 2.f;  // like sprinting: more than the base recharge, so flying shows on the bar
+	SetNameAndDescription(LOCTEXT("JetpackThrustersName", "Jetpack Thrusters Module"),
+		LOCTEXT("JetpackThrustersFlavor", "Feeds suit power into a worn Jetpack's burners. Needs a Jetpack in your Back slot."));
 }
 
 UFPADesc_Module_FallDampeners::UFPADesc_Module_FallDampeners()
@@ -500,6 +532,12 @@ UFPARecipe_Module_ZiplineAccelerator::UFPARecipe_Module_ZiplineAccelerator()
 	mManufactoringDuration = 6.f;
 }
 
+UFPARecipe_Module_JetpackThrusters::UFPARecipe_Module_JetpackThrusters()
+{
+	SetProduct(UFPADesc_Module_JetpackThrusters::StaticClass());
+	mManufactoringDuration = 8.f;
+}
+
 UFPARecipe_Module_FallDampeners::UFPARecipe_Module_FallDampeners()
 {
 	SetProduct(UFPADesc_Module_FallDampeners::StaticClass());
@@ -580,7 +618,7 @@ void UFPASchematic_PowerArmor::SetDependencies(const TArray<UFGAvailabilityDepen
 UFPASchematic_PowerArmorMk2::UFPASchematic_PowerArmorMk2()
 {
 	mDisplayName = LOCTEXT("SchematicMk2Name", "FICSIT Power Armor Mk.2");
-	mDescription = LOCTEXT("SchematicMk2Desc", "Opens up the rest of the Power Armor's frame: +8 module slots, room for one of every module. Upgrades the suit you already have.");
+	mDescription = LOCTEXT("SchematicMk2Desc", "Opens up the rest of the Power Armor's frame: +8 module slots. Upgrades the suit you already have.");
 	mTechTier = 5;
 	mTimeToComplete = 240.f;
 }
@@ -635,6 +673,7 @@ void FFPAContent::InitializeDefaults()
 	SetIcon(GetMutableDefault<UFPADesc_Module_SprintServos>(), FFPAIcons::SprintServos);
 	SetIcon(GetMutableDefault<UFPADesc_Module_JumpBoosters>(), FFPAIcons::JumpBoosters);
 	SetIcon(GetMutableDefault<UFPADesc_Module_ZiplineAccelerator>(), FFPAIcons::ZiplineAccelerator);
+	SetIcon(GetMutableDefault<UFPADesc_Module_JetpackThrusters>(), FFPAIcons::JetpackThrusters);
 	SetIcon(GetMutableDefault<UFPADesc_Module_FallDampeners>(), FFPAIcons::FallDampeners);
 	SetIcon(GetMutableDefault<UFPADesc_Module_ArmorPlating>(), FFPAIcons::ArmorPlating);
 	SetIcon(GetMutableDefault<UFPADesc_Module_GasFilter>(), FFPAIcons::GasFilter);
@@ -688,6 +727,11 @@ void FFPAContent::InitializeDefaults()
 	GetMutableDefault<UFPARecipe_Module_ZiplineAccelerator>()->SetIngredients({
 		FItemAmount(Rotor, 2),
 		FItemAmount(Cable, 20),
+	});
+	GetMutableDefault<UFPARecipe_Module_JetpackThrusters>()->SetIngredients({
+		FItemAmount(ReinforcedPlate, 4),
+		FItemAmount(Rotor, 6),
+		FItemAmount(Wire, 40),
 	});
 	GetMutableDefault<UFPARecipe_Module_FallDampeners>()->SetIngredients({
 		FItemAmount(ReinforcedPlate, 4),
@@ -766,6 +810,7 @@ void FFPAContent::InitializeDefaults()
 				UFPARecipe_Module_SprintServos::StaticClass(),
 				UFPARecipe_Module_JumpBoosters::StaticClass(),
 				UFPARecipe_Module_ZiplineAccelerator::StaticClass(),
+				UFPARecipe_Module_JetpackThrusters::StaticClass(),
 				UFPARecipe_Module_FallDampeners::StaticClass(),
 				UFPARecipe_Module_ArmorPlating::StaticClass(),
 				UFPARecipe_Module_GasFilter::StaticClass(),
@@ -944,6 +989,16 @@ namespace
 		{
 			Add(LOCTEXT("LsZiplineDrain", "Energy on a zipline"), D->DrainWhileZiplining * General, MJs, 2);
 		}
+		if (D->JetpackThrustBonus > 0.f)
+		{
+			Add(LOCTEXT("LsJetThrust", "Jetpack thrust"), 1.f + D->JetpackThrustBonus + R.JetpackThrust, Times, 1);
+			Add(LOCTEXT("LsJetFuel", "Jetpack fuel use"), Efficient(R.JetpackFuelEfficiency), Times, 2);
+			Add(LOCTEXT("LsJetRefill", "Jetpack refill speed"), 1.f + FMath::Max(R.JetpackRefill, 0.f), Times, 1);
+		}
+		if (D->DrainWhileThrusting > 0.f)
+		{
+			Add(LOCTEXT("LsJetDrain", "Energy while thrusting"), D->DrainWhileThrusting * General, MJs, 2);
+		}
 		if (D->bPreventsFallDamage)
 		{
 			Add(LOCTEXT("LsFall", "Energy per meter fallen"), D->EnergyPerFallMeter * General * Efficient(R.FallEfficiency), MJ, 2);
@@ -997,6 +1052,9 @@ namespace
 			{ FFPAContent::WalkLine, UFPADesc_Module_SprintServos::StaticClass(), UFPARecipe_Module_SprintServos::StaticClass() },
 			{ FFPAIcons::JumpBoosters, UFPADesc_Module_JumpBoosters::StaticClass(), UFPARecipe_Module_JumpBoosters::StaticClass() },
 			{ FFPAIcons::ZiplineAccelerator, UFPADesc_Module_ZiplineAccelerator::StaticClass(), UFPARecipe_Module_ZiplineAccelerator::StaticClass() },
+			{ FFPAIcons::JetpackThrusters, UFPADesc_Module_JetpackThrusters::StaticClass(), UFPARecipe_Module_JetpackThrusters::StaticClass() },
+			{ FFPAIcons::JetpackFuel, UFPADesc_Module_JetpackThrusters::StaticClass(), UFPARecipe_Module_JetpackThrusters::StaticClass() },
+			{ FFPAIcons::JetpackRefill, UFPADesc_Module_JetpackThrusters::StaticClass(), UFPARecipe_Module_JetpackThrusters::StaticClass() },
 			{ FFPAIcons::FallDampeners, UFPADesc_Module_FallDampeners::StaticClass(), UFPARecipe_Module_FallDampeners::StaticClass() },
 			{ FFPAIcons::ArmorPlating, UFPADesc_Module_ArmorPlating::StaticClass(), UFPARecipe_Module_ArmorPlating::StaticClass() },
 			{ FFPAIcons::EnergyShield, UFPADesc_Module_EnergyShield::StaticClass(), UFPARecipe_Module_EnergyShield::StaticClass() },
@@ -1097,7 +1155,9 @@ void FFPAContent::RefreshDescriptions()
 	for (const FLineInfo& Info : GetLineInfos())
 	{
 		UFPAModuleDescriptor* Module = Info.Module ? Info.Module->GetDefaultObject<UFPAModuleDescriptor>() : nullptr;
-		if (!Module || FCString::Strcmp(Info.Line, FFPAContent::WalkLine) == 0)
+		// Second lines of a module (walking speed, jetpack fuel and refill) are added to its main line's description below.
+		if (!Module || FCString::Strcmp(Info.Line, FFPAContent::WalkLine) == 0
+			|| FCString::Strcmp(Info.Line, FFPAIcons::JetpackFuel) == 0 || FCString::Strcmp(Info.Line, FFPAIcons::JetpackRefill) == 0)
 		{
 			continue;
 		}
@@ -1106,6 +1166,11 @@ void FFPAContent::RefreshDescriptions()
 		if (Info.Module == UFPADesc_Module_SprintServos::StaticClass())
 		{
 			Sections.Add(Section(LOCTEXT("LadderWalk", "Walking speed (Stride Assist research):"), FFPAContent::WalkLine));
+		}
+		if (Info.Module == UFPADesc_Module_JetpackThrusters::StaticClass())
+		{
+			Sections.Add(Section(LOCTEXT("LadderJetFuel", "Fuel use (Jetpack Fuel Injectors research):"), FFPAIcons::JetpackFuel));
+			Sections.Add(Section(LOCTEXT("LadderJetRefill", "Refill speed (Jetpack Refill research):"), FFPAIcons::JetpackRefill));
 		}
 		if (Info.Module == UFPADesc_Module_BatteryCell::StaticClass())
 		{

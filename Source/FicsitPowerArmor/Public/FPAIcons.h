@@ -31,6 +31,9 @@ struct FICSITPOWERARMOR_API FFPAIcons
 	static constexpr const TCHAR* StrideAssist = TEXT("StrideAssist");
 	static constexpr const TCHAR* JumpBoosters = TEXT("JumpBoosters");
 	static constexpr const TCHAR* ZiplineAccelerator = TEXT("ZiplineAccelerator");
+	static constexpr const TCHAR* JetpackThrusters = TEXT("JetpackThrusters");
+	static constexpr const TCHAR* JetpackFuel = TEXT("JetpackFuel");
+	static constexpr const TCHAR* JetpackRefill = TEXT("JetpackRefill");
 	static constexpr const TCHAR* FallDampeners = TEXT("FallDampeners");
 	static constexpr const TCHAR* ArmorPlating = TEXT("ArmorPlating");
 	static constexpr const TCHAR* EnergyShield = TEXT("EnergyShield");

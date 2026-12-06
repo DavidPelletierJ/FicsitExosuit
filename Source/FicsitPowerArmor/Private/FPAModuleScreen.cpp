@@ -390,6 +390,7 @@ FString UFPAModuleScreen::MakeSignature() const
 	Signature += FString::Printf(TEXT("|%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g"), R.EnergyCostReduction, R.BatteryBoost, R.CapacitorBoost,
 		R.GeneratorRateBoost, R.GeneratorEfficiency, R.SprintSpeed, R.WalkSpeed, R.JumpHeight, R.ZiplineSpeed, R.FallEfficiency,
 		R.ArmorPerPlate, R.ArmorCap, R.GasEfficiency, R.RadiationEfficiency, R.ShieldEfficiency, R.RepairRateBoost, R.BaseCapacity);
+	Signature += FString::Printf(TEXT("|%g,%g,%g"), R.JetpackThrust, R.JetpackFuelEfficiency, R.JetpackRefill);
 
 	// Fuel Generator fuels: whether the row shows, each fuel's on/off state and how many are carried.
 	Signature += TEXT("|");

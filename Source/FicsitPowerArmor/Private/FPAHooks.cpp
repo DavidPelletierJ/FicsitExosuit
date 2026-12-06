@@ -72,5 +72,8 @@ void FFPAHooks::Install()
 	// Keeps the red/purple suit tint on the wearer (see AFPAPowerArmor::UpdateSuitTint).
 	AFPAPowerArmor::InstallTintHook();
 
+	// Jetpack Thrusters (see AFPAPowerArmor::InstallJetpackHooks).
+	AFPAPowerArmor::InstallJetpackHooks();
+
 	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Hooks installed"));
 }
