@@ -663,6 +663,14 @@ void AFPAPowerArmor::UpdateLocalUi()
 	}
 	if (HudWidget)
 	{
+		// Hidden while a game menu is open (inventory, pause, customizer...: they all show the mouse cursor), like the
+		// game's own HUD. Our own module screen shows the cursor too, but the bar stays there.
+		const bool bGameMenuOpen = PC->bShowMouseCursor && !ModuleScreen;
+		const ESlateVisibility Wanted = bGameMenuOpen ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible;
+		if (HudWidget->GetVisibility() != Wanted)
+		{
+			HudWidget->SetVisibility(Wanted);
+		}
 		HudWidget->SetEnergy(Energy, GetStats().MaxEnergy);
 		if (const UFGCharacterMovementComponent* Movement = GetWearerMovement())
 		{
