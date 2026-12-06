@@ -371,7 +371,7 @@ struct FFPAContent
 	static TSubclassOf<UDamageType> GetRadiationDamageType();
 
 	/** Share of a fuel item's energy value the Fuel Generator turns into suit energy. */
-	static constexpr float GeneratorEfficiency = 0.5f;
+	static constexpr float GeneratorEfficiency = 0.25f;
 
 	/** The pioneer's normal top speeds in cm/s, for module descriptions. */
 	static constexpr float BaseSprintSpeed = 900.f;

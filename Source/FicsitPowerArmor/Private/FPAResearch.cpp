@@ -226,7 +226,7 @@ namespace
 		using T = EFPAResearchTree;
 		using namespace ResearchItems;
 		namespace I = ResearchIcons;
-		const FFPAResearchEffect Generator = Fx(&E::GeneratorRateBoost, 1.f) + Fx(&E::GeneratorEfficiency, 0.1f);
+		const FFPAResearchEffect Generator = Fx(&E::GeneratorRateBoost, 1.f) + Fx(&E::GeneratorEfficiency, 0.05f);
 		const FFPAResearchEffect Armor = Fx(&E::ArmorPerPlate, 0.2f) + Fx(&E::ArmorCap, 0.1f);
 		static const TArray<FResearchDef> Defs = {
 			// Trunk: the suit's own cell
@@ -270,11 +270,11 @@ namespace
 				{6, 4}, {TEXT("FPAResearch_Capacitor3")}, I::Oscillator, Fx(&E::CapacitorBoost, 1.f) },
 
 			// Fuel Generator Module
-			{ T::Power, TEXT("FPAResearch_GeneratorTuning"), LOCTEXT("RGeneratorTuning", "Fuel Generator Mk.2"), LOCTEXT("RGeneratorTuningF", "A hotter burn. Fuel Generator Module: 4 MJ/s, keeps 60% of the fuel's energy."),
+			{ T::Power, TEXT("FPAResearch_GeneratorTuning"), LOCTEXT("RGeneratorTuning", "Fuel Generator Mk.2"), LOCTEXT("RGeneratorTuningF", "A hotter burn. Fuel Generator Module: 4 MJ/s, keeps 30% of the fuel's energy."),
 				{1, 2}, {TEXT("FPAResearch_PowerCell1")}, I::Biofuel, Generator },
-			{ T::Power, TEXT("FPAResearch_Generator3"), LOCTEXT("RGenerator3", "Fuel Generator Mk.3"), LOCTEXT("RGenerator3F", "A motor-fed burner. Fuel Generator Module: 6 MJ/s, keeps 70% of the fuel's energy."),
+			{ T::Power, TEXT("FPAResearch_Generator3"), LOCTEXT("RGenerator3", "Fuel Generator Mk.3"), LOCTEXT("RGenerator3F", "A motor-fed burner. Fuel Generator Module: 6 MJ/s, keeps 35% of the fuel's energy."),
 				{1, 3}, {TEXT("FPAResearch_GeneratorTuning")}, I::Biofuel, Generator },
-			{ T::Power, TEXT("FPAResearch_Generator4"), LOCTEXT("RGenerator4", "Fuel Generator Mk.4"), LOCTEXT("RGenerator4F", "A clean, total burn. Fuel Generator Module: 8 MJ/s, keeps 80% of the fuel's energy."),
+			{ T::Power, TEXT("FPAResearch_Generator4"), LOCTEXT("RGenerator4", "Fuel Generator Mk.4"), LOCTEXT("RGenerator4F", "A clean, total burn. Fuel Generator Module: 8 MJ/s, keeps 40% of the fuel's energy."),
 				{1, 4}, {TEXT("FPAResearch_Generator3")}, I::Biofuel, Generator },
 
 			// Power management (needs both power module lines finished)
@@ -373,7 +373,7 @@ namespace
 				{4, 4}, {TEXT("FPAResearch_Battery4")}, I::Battery, Fx(&E::BatteryBoost, 1.f) },
 			{ T::Power, TEXT("FPAResearch_Capacitor5"), LOCTEXT("RCapacitor5", "Capacitor Mk.5"), LOCTEXT("RCapacitor5F", "Superconducting coils. Each Capacitor Module adds 3.75 MJ/s."),
 				{6, 5}, {TEXT("FPAResearch_Capacitor4")}, I::Connector, Fx(&E::CapacitorBoost, 1.f) },
-			{ T::Power, TEXT("FPAResearch_Generator5"), LOCTEXT("RGenerator5", "Fuel Generator Mk.5"), LOCTEXT("RGenerator5F", "Turbine-assisted burner. Fuel Generator Module: 10 MJ/s, keeps 90% of the fuel's energy."),
+			{ T::Power, TEXT("FPAResearch_Generator5"), LOCTEXT("RGenerator5", "Fuel Generator Mk.5"), LOCTEXT("RGenerator5F", "Turbine-assisted burner. Fuel Generator Module: 10 MJ/s, keeps 45% of the fuel's energy."),
 				{1, 5}, {TEXT("FPAResearch_Generator4")}, I::Biofuel, Generator },
 			{ T::Power, TEXT("FPAResearch_Efficiency4"), LOCTEXT("REfficiency4", "Power Management Mk.4"), LOCTEXT("REfficiency4F", "Every joule goes exactly where it's needed. Modules use 80% less energy."),
 				{5, 5}, {TEXT("FPAResearch_Efficiency3")}, I::Computer, Fx(&E::EnergyCostReduction, 0.2f) },
