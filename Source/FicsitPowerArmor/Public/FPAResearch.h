@@ -85,8 +85,11 @@ public:
 	FIntPoint TreeCoordinates = FIntPoint::ZeroValue;
 	TArray<TSubclassOf<UFPAResearchSchematic>> Parents;
 
-	/** Fills in cost, icon, the reward card and the dependency on the parent from the table. Called at startup. */
-	void Setup(UClass* InfoUnlockClass);
+	/** Fills in cost, icon, the reward cards and the dependency on the parent from the table. Called at startup. */
+	void Setup(UClass* InfoUnlockClass, UClass* RecipeUnlockClass);
+
+	/** Each research step of one upgrade line (FFPAContent line key), Mk.2 first. */
+	static TArray<FFPAResearchEffect> GetLineSteps(const TCHAR* LineKey);
 
 	/** All the Power Armor research, in table order. */
 	static const TArray<TSubclassOf<UFPAResearchSchematic>>& GetAll();

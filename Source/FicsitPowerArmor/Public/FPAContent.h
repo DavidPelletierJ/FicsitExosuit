@@ -14,6 +14,9 @@ class FICSITPOWERARMOR_API UFPADesc_PowerArmor : public UFGEquipmentDescriptor
 public:
 	UFPADesc_PowerArmor();
 	void SetIcons(class UTexture2D* Small, class UTexture2D* Big);
+
+	/** Appends the suit's upgrade numbers (Module Racks, Power Management) to its description. */
+	void SetUpgradeText(const FText& Upgrades);
 };
 
 /**
@@ -111,14 +114,20 @@ public:
 	/** One line per stat, e.g. "+100 MJ capacity". */
 	static FText GetStatsText(TSubclassOf<UFPAModuleDescriptor> Module);
 	/** With Research: the numbers at the Mk that research has reached (module screen). Without: the plain Mk.1 numbers. */
-	static FText GetStatsTextFor(const UFPAModuleDescriptor* Module, const struct FFPAResearchEffect* Research = nullptr);
+	static FText GetStatsTextFor(const UFPAModuleDescriptor* Module, const struct FFPAResearchEffect* Research = nullptr, bool bUpgradeNote = true);
+
+	/** Rebuilds the description with the module's numbers at every Mk (from the research table) in place of the general upgrade note. */
+	void SetUpgradeText(const FText& Upgrades);
 
 	/** The Mk (1-5) this module has reached with MAM research. */
 	static int32 GetMkLevel(const UFPAModuleDescriptor* Module, const struct FFPAResearchEffect& Research);
 
 protected:
 	/** Sets name and description; the description gets the stat lines appended. Call at the end of a subclass constructor. */
-	void SetNameAndDescription(const FText& Name, const FText& Flavor);
+	void SetNameAndDescription(const FText& Name, const FText& InFlavor);
+
+	/** The flavor text, kept to rebuild the description. */
+	FText Flavor;
 };
 
 UCLASS()
@@ -367,6 +376,18 @@ struct FFPAContent
 
 	/** The fuels a suit burns until its wearer picks their own. */
 	static const TArray<TSubclassOf<UFGItemDescriptor>>& GetDefaultGeneratorFuels();
+
+	/** Upgrade lines are named by their FFPAIcons key, except walking speed (Stride Assist), which shares the Sprint Servos icon. */
+	static constexpr const TCHAR* WalkLine = TEXT("Walk");
+
+	/** The recipe card a research line shows in the MAM (its module, or the suit). */
+	static TSubclassOf<UFGRecipe> GetLineRecipe(const TCHAR* Line);
+
+	/** What a research changes, e.g. "Top walking speed: 15 m/s → 20 m/s", one line per number. */
+	static FText GetUpgradeSummary(const TCHAR* Line, const struct FFPAResearchEffect& Before, const struct FFPAResearchEffect& After);
+
+	/** Writes every module's (and the suit's) numbers at each Mk into its description. Called at startup after the research setup. */
+	static void RefreshDescriptions();
 
 	/** Damage types the Gas Filter blocks (the Gas Mask's list). Filled in by InitializeDefaults. */
 	static const TArray<TSubclassOf<UDamageType>>& GetGasDamageTypes();

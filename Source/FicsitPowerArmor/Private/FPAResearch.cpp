@@ -3,6 +3,7 @@
 #include "FGSchematicManager.h"
 #include "FPAContent.h"
 #include "FPAIcons.h"
+#include "Unlocks/FGUnlockRecipe.h"
 #include "Unlocks/FGUnlock.h"
 #include "Engine/Texture2D.h"
 #include "UObject/UnrealType.h"
@@ -223,6 +224,15 @@ namespace
 		};
 		const TCHAR* const* Key = Keys.Find(Line);
 		return Key ? *Key : nullptr;
+	}
+
+	/**
+	 * The upgrade line a research belongs to (FFPAContent line keys): the same as its icon key, except that the walking
+	 * speed research (Stride) is its own line next to Sprint, though both upgrade the Sprint Servos.
+	 */
+	const TCHAR* ResearchLineKey(const TCHAR* ClassName)
+	{
+		return FString(ClassName).StartsWith(TEXT("FPAResearch_Stride")) ? FFPAContent::WalkLine : ResearchIconKey(ClassName);
 	}
 
 	struct FResearchDef
@@ -449,6 +459,22 @@ namespace
 		return GetResearchDefs().FindByPredicate([&Name](const FResearchDef& Def) { return Name == Def.ClassName; });
 	}
 
+	/** One upgrade line's research, Mk.2 first (each line runs straight down its MAM column, so by row). */
+	TArray<FResearchDef> GetLineDefs(const TCHAR* LineKey)
+	{
+		TArray<FResearchDef> Line;
+		for (const FResearchDef& Def : GetResearchDefs())
+		{
+			const TCHAR* Key = ResearchLineKey(Def.ClassName);
+			if (Key && FCString::Strcmp(Key, LineKey) == 0)
+			{
+				Line.Add(Def);
+			}
+		}
+		Line.Sort([](const FResearchDef& A, const FResearchDef& B) { return A.Coordinates.Y < B.Coordinates.Y; });
+		return Line;
+	}
+
 	UClass* FindResearchClass(const TCHAR* ClassName)
 	{
 		return ClassName ? FindObject<UClass>(FTopLevelAssetPath(TEXT("/Script/FicsitPowerArmor"), ClassName)) : nullptr;
@@ -624,7 +650,17 @@ UFPAResearchSchematic::UFPAResearchSchematic()
 	}
 }
 
-void UFPAResearchSchematic::Setup(UClass* InfoUnlockClass)
+TArray<FFPAResearchEffect> UFPAResearchSchematic::GetLineSteps(const TCHAR* LineKey)
+{
+	TArray<FFPAResearchEffect> Steps;
+	for (const FResearchDef& Def : GetLineDefs(LineKey))
+	{
+		Steps.Add(Def.Effect);
+	}
+	return Steps;
+}
+
+void UFPAResearchSchematic::Setup(UClass* InfoUnlockClass, UClass* RecipeUnlockClass)
 {
 	const FResearchDef* Def = FindResearchDef(GetClass());
 	if (!Def)
@@ -664,17 +700,44 @@ void UFPAResearchSchematic::Setup(UClass* InfoUnlockClass)
 	mSchematicIcon.SetResourceObject(Icon);
 	mSchematicIcon.ImageSize = FVector2D(256.f, 256.f);
 
-	// The research has no recipe to give; an info-only unlock shows what it does on the MAM's reward card.
+	// What this Mk changes: its line's research before it, and with it.
+	const TCHAR* LineKey = ResearchLineKey(Def->ClassName);
+	FFPAResearchEffect Before;
+	if (LineKey)
+	{
+		for (const FResearchDef& Other : GetLineDefs(LineKey))
+		{
+			if (Other.Coordinates.Y < Def->Coordinates.Y)
+			{
+				Before.Add(Other.Effect);
+			}
+		}
+	}
+	FFPAResearchEffect After = Before;
+	After.Add(Def->Effect);
+	const FText Changes = LineKey ? FFPAContent::GetUpgradeSummary(LineKey, Before, After) : FText::GetEmpty();
+
+	// Two reward cards. The first is info-only: its label says what this Mk changes (the MAM shows no hover text for
+	// info-only cards). The second is the module's own recipe (already unlocked by the milestone, so nothing new):
+	// hovering it shows the module's description, which lists its numbers at every Mk.
 	mUnlocks.Reset();
 	if (InfoUnlockClass)
 	{
 		UFGUnlock* Info = NewObject<UFGUnlock>(this, InfoUnlockClass);
 		KeepResearchObjectAlive(Info);
-		SetReflected(Info, TEXT("mUnlockName"), mDisplayName);
+		SetReflected(Info, TEXT("mUnlockName"), Changes.IsEmpty() ? mDisplayName : Changes);
 		SetReflected(Info, TEXT("mUnlockDescription"), Def->Effect.Describe());
 		SetReflected(Info, TEXT("mUnlockIconBig"), TObjectPtr<UTexture2D>(Icon));
 		SetReflected(Info, TEXT("mUnlockIconSmall"), TObjectPtr<UTexture2D>(Icon));
 		mUnlocks.Add(Info);
+	}
+	const TSubclassOf<UFGRecipe> LineRecipe = LineKey ? FFPAContent::GetLineRecipe(LineKey) : nullptr;
+	if (RecipeUnlockClass && LineRecipe)
+	{
+		UFGUnlockRecipe* RecipeCard = NewObject<UFGUnlockRecipe>(this, RecipeUnlockClass);
+		KeepResearchObjectAlive(RecipeCard);
+		SetReflected(RecipeCard, TEXT("mRecipes"), TArray<TSubclassOf<UFGRecipe>>{ LineRecipe });
+		mUnlocks.Add(RecipeCard);
 	}
 
 	mSchematicDependencies.Reset();

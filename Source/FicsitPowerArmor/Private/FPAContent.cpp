@@ -121,6 +121,14 @@ void UFPADesc_PowerArmor::SetIcons(UTexture2D* Small, UTexture2D* Big)
 	mPersistentBigIcon = Big;
 }
 
+void UFPADesc_PowerArmor::SetUpgradeText(const FText& Upgrades)
+{
+	mDescription = FText::Format(LOCTEXT("ArmorDescMk", "{0}\n\n{1}"), LOCTEXT("ArmorDescBase",
+		"A powered body suit with its own energy cell. The cell slowly charges itself while worn.\n"
+		"Install modules in the suit's slots to upgrade it.\n\n"
+		"Takes the Body slot, in place of the Hazmat Suit."), Upgrades);
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Modules
 
@@ -139,12 +147,19 @@ void UFPAModuleDescriptor::SetIcons(UTexture2D* Small, UTexture2D* Big)
 	mPersistentBigIcon = Big;
 }
 
-void UFPAModuleDescriptor::SetNameAndDescription(const FText& Name, const FText& Flavor)
+void UFPAModuleDescriptor::SetNameAndDescription(const FText& Name, const FText& InFlavor)
 {
 	mDisplayName = Name;
+	Flavor = InFlavor;
 	// Read stats from this object: asking for the class defaults here would recurse while they are being built.
 	const FText Stats = GetStatsTextFor(this);
 	mDescription = FText::Format(LOCTEXT("ModuleDesc", "{0}\n\n{1}\n\nInstall it in the FICSIT Power Armor's module slots."), Flavor, Stats);
+}
+
+void UFPAModuleDescriptor::SetUpgradeText(const FText& Upgrades)
+{
+	const FText Stats = GetStatsTextFor(this, nullptr, false);
+	mDescription = FText::Format(LOCTEXT("ModuleDescMk", "{0}\n\nMk.1:\n{1}\n\n{2}\n\nInstall it in the FICSIT Power Armor's module slots."), Flavor, Stats, Upgrades);
 }
 
 FText UFPAModuleDescriptor::GetStatsText(TSubclassOf<UFPAModuleDescriptor> Module)
@@ -177,7 +192,7 @@ int32 UFPAModuleDescriptor::GetMkLevel(const UFPAModuleDescriptor* Defaults, con
 	return FMath::Clamp(1 + FMath::RoundToInt(Extra), 1, 5);
 }
 
-FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults, const FFPAResearchEffect* InResearch)
+FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults, const FFPAResearchEffect* InResearch, bool bUpgradeNote)
 {
 	if (!Defaults)
 	{
@@ -318,7 +333,10 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 	}
 	if (!InResearch)
 	{
-		Lines.Add(LOCTEXT("StatUpgrades", "Mk.2 to Mk.5 upgrades in the MAM (FICSIT Power, Movement, Protection and Hazard Shielding trees) each add this module's strength again"));
+		if (bUpgradeNote)
+		{
+			Lines.Add(LOCTEXT("StatUpgrades", "Mk.2 to Mk.5 upgrades in the MAM (FICSIT Power, Movement, Protection and Hazard Shielding trees) each add this module's strength again"));
+		}
 	}
 	else
 	{
@@ -770,10 +788,14 @@ void FFPAContent::InitializeDefaults()
 	// MAM research: speed upgrades for the suit, in their own tree that opens with the Power Armor milestone.
 	UClass* InfoOnlyUnlock = LoadClass<UFGUnlock>(nullptr, TEXT("/Game/FactoryGame/Unlocks/BP_UnlockInfoOnly.BP_UnlockInfoOnly_C"));
 	KeepAlive(InfoOnlyUnlock);
+	UClass* RecipeUnlock = LoadClass<UFGUnlockRecipe>(nullptr, UnlockRecipePath);
+	KeepAlive(RecipeUnlock);
 	for (const TSubclassOf<UFPAResearchSchematic>& Research : UFPAResearchSchematic::GetAll())
 	{
-		Research->GetDefaultObject<UFPAResearchSchematic>()->Setup(InfoOnlyUnlock);
+		Research->GetDefaultObject<UFPAResearchSchematic>()->Setup(InfoOnlyUnlock, RecipeUnlock);
 	}
+	// Item descriptions list each module's numbers at every Mk (needs the research table).
+	RefreshDescriptions();
 	UClass* ResearchNodeClass = LoadClass<UFGResearchTreeNode>(nullptr, TEXT("/Game/FactoryGame/Schematics/Research/BPD_ResearchTreeNode.BPD_ResearchTreeNode_C"));
 	KeepAlive(ResearchNodeClass);
 	for (const TSubclassOf<UFPAResearchTreeBase>& Tree : UFPAResearchTreeBase::GetAll())
@@ -814,6 +836,297 @@ void FFPAContent::InitializeDefaults()
 	Mk2->SetDependencies({ NeedsMk1 });
 
 	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Power Armor content initialized"));
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Numbers by Mk, for item descriptions and the MAM reward cards
+
+namespace
+{
+	/** One number a module (or the suit) has, as shown to the player: "Top sprint speed 30 m/s". */
+	struct FStatValue
+	{
+		FText Label;
+		float Value = 0.f;
+		float High = -1.f;   // for a range ("5-7.5"), else negative
+		const TCHAR* Unit = TEXT("");
+		int32 Decimals = 0;
+	};
+
+	FText FormatValue(float Value, int32 Decimals)
+	{
+		FNumberFormattingOptions Options;
+		Options.MinimumFractionalDigits = 0;
+		Options.MaximumFractionalDigits = Decimals;
+		return FText::AsNumber(Value, &Options);
+	}
+
+	FText FormatStat(const FStatValue& Stat, bool bWithUnit)
+	{
+		FText Number = FormatValue(Stat.Value, Stat.Decimals);
+		if (Stat.High >= 0.f)
+		{
+			Number = FText::Format(LOCTEXT("StatRange", "{0}-{1}"), Number, FormatValue(Stat.High, Stat.Decimals));
+		}
+		return bWithUnit ? FText::Format(LOCTEXT("StatWithUnit", "{0}{1}"), Number, FText::FromString(Stat.Unit)) : Number;
+	}
+
+	/**
+	 * The module's numbers with this research (the same math as AFPAPowerArmor::GetStats). With no module, the suit's
+	 * own: its cell and charger (with the module they need installed), energy use and extra slots.
+	 */
+	TArray<FStatValue> ListStats(const UFPAModuleDescriptor* D, const FFPAResearchEffect& R)
+	{
+		TArray<FStatValue> Stats;
+		const float General = 1.f - FMath::Clamp(R.EnergyCostReduction, 0.f, 0.9f);
+		auto Efficient = [](float Efficiency) { return 1.f / (1.f + FMath::Max(Efficiency, 0.f)); };
+		auto Add = [&Stats](const FText& Label, float Value, const TCHAR* Unit, int32 Decimals, float High = -1.f)
+		{
+			FStatValue& Stat = Stats.AddDefaulted_GetRef();
+			Stat.Label = Label;
+			Stat.Value = Value;
+			Stat.High = High;
+			Stat.Unit = Unit;
+			Stat.Decimals = Decimals;
+		};
+		const TCHAR* MJ = TEXT(" MJ");
+		const TCHAR* MJs = TEXT(" MJ/s");
+		const TCHAR* Ms = TEXT(" m/s");
+		const TCHAR* Pct = TEXT("%");
+		const TCHAR* Times = TEXT("x");
+
+		if (!D)
+		{
+			const AFPAPowerArmor* Suit = GetDefault<AFPAPowerArmor>();
+			Add(LOCTEXT("LsSuitCell", "Suit's own cell (with a Battery Cell installed)"), Suit->BaseMaxEnergy + R.BaseCapacity, MJ, 0);
+			Add(LOCTEXT("LsSuitCharger", "Built-in charger (with a Capacitor installed)"), Suit->BaseRechargeRate + R.BaseRecharge, MJs, 2);
+			Add(LOCTEXT("LsEnergyUse", "Energy every module uses"), General * 100.f, Pct, 0);
+			Add(LOCTEXT("LsSlots", "Extra module slots from Module Racks"), (float)R.ExtraSlots, TEXT(""), 0);
+			return Stats;
+		}
+		if (D->CapacityBonus > 0.f)
+		{
+			Add(LOCTEXT("LsCapacity", "Capacity"), D->CapacityBonus * (1.f + R.BatteryBoost), MJ, 0);
+		}
+		if (D->RechargeBonus > 0.f)
+		{
+			Add(LOCTEXT("LsRecharge", "Recharge"), D->RechargeBonus * (1.f + R.CapacitorBoost), MJs, 2);
+		}
+		if (D->GeneratorRate > 0.f)
+		{
+			Add(LOCTEXT("LsGenRate", "Charge rate"), D->GeneratorRate * (1.f + R.GeneratorRateBoost), MJs, 1);
+			Add(LOCTEXT("LsGenShare", "Fuel energy kept"), (FFPAContent::GeneratorEfficiency + R.GeneratorEfficiency) * 100.f, Pct, 0);
+		}
+		if (D->SprintSpeedAdd > 0.f)
+		{
+			Add(LOCTEXT("LsSprint", "Top sprint speed"), (FFPAContent::BaseSprintSpeed + D->SprintSpeedAdd + R.SprintSpeed) / 100.f, Ms, 1);
+		}
+		if (D->WalkSpeedAdd > 0.f)
+		{
+			Add(LOCTEXT("LsWalk", "Top walking speed"), (FFPAContent::BaseWalkSpeed + D->WalkSpeedAdd + R.WalkSpeed) / 100.f, Ms, 1);
+		}
+		if (D->DrainWhileSprinting > 0.f)
+		{
+			Add(LOCTEXT("LsSprintDrain", "Energy while sprinting"), D->DrainWhileSprinting * General, MJs, 2);
+		}
+		if (D->JumpHeightBonus > 0.f)
+		{
+			Add(LOCTEXT("LsJump", "Jump height"), 1.f + D->JumpHeightBonus + R.JumpHeight, Times, 1);
+		}
+		if (D->EnergyPerJump > 0.f)
+		{
+			Add(LOCTEXT("LsJumpCost", "Energy per jump"), D->EnergyPerJump * General, MJ, 2);
+		}
+		if (D->ZiplineSpeedBonus > 0.f)
+		{
+			Add(LOCTEXT("LsZipline", "Zipline speed"), 1.f + D->ZiplineSpeedBonus + R.ZiplineSpeed, Times, 1);
+		}
+		if (D->DrainWhileZiplining > 0.f)
+		{
+			Add(LOCTEXT("LsZiplineDrain", "Energy on a zipline"), D->DrainWhileZiplining * General, MJs, 2);
+		}
+		if (D->bPreventsFallDamage)
+		{
+			Add(LOCTEXT("LsFall", "Energy per meter fallen"), D->EnergyPerFallMeter * General * Efficient(R.FallEfficiency), MJ, 2);
+		}
+		if (D->DamageReduction > 0.f)
+		{
+			Add(LOCTEXT("LsArmor", "Damage taken off per plate"), (D->DamageReduction + R.ArmorPerPlate) * 100.f, Pct, 0);
+			Add(LOCTEXT("LsArmorCap", "Most all plates can take off"), (FFPAContent::MaxDamageReduction + R.ArmorCap) * 100.f, Pct, 0);
+		}
+		if (D->bBlocksGas)
+		{
+			const float Drain = D->HazardDrain * General * Efficient(R.GasEfficiency);
+			Add(LOCTEXT("LsGas", "Energy while in gas"), Drain, MJs, 2, Drain * FFPAContent::HeavyExposureFactor);
+		}
+		if (D->bBlocksRadiation)
+		{
+			const float Drain = D->HazardDrain * General * Efficient(R.RadiationEfficiency);
+			Add(LOCTEXT("LsRadiation", "Energy while exposed to radiation"), Drain, MJs, 2, Drain * FFPAContent::HeavyExposureFactor);
+		}
+		if (D->ShieldEnergyPerDamage > 0.f)
+		{
+			Add(LOCTEXT("LsShield", "Energy per point of damage absorbed"), D->ShieldEnergyPerDamage * General * Efficient(R.ShieldEfficiency), MJ, 2);
+		}
+		if (D->RepairRate > 0.f)
+		{
+			Add(LOCTEXT("LsRepair", "Healing"), D->RepairRate * (1.f + R.RepairRateBoost), TEXT(" HP/s"), 1);
+			Add(LOCTEXT("LsRepairCost", "Energy per point healed"), D->EnergyPerHealthRepaired * General, MJ, 2);
+		}
+		return Stats;
+	}
+
+	/** The item whose numbers a research line changes (null: the suit's own numbers), and the recipe card it shows. */
+	struct FLineInfo
+	{
+		const TCHAR* Line;
+		UClass* Module;
+		UClass* Recipe;
+	};
+
+	const TArray<FLineInfo>& GetLineInfos()
+	{
+		static const TArray<FLineInfo> Lines = {
+			{ FFPAIcons::SuitCell, nullptr, UFPARecipe_Module_BatteryCell::StaticClass() },
+			{ FFPAIcons::SuitCharger, nullptr, UFPARecipe_Module_Capacitor::StaticClass() },
+			{ FFPAIcons::ModuleRack, nullptr, UFPARecipe_PowerArmor::StaticClass() },
+			{ FFPAIcons::PowerManagement, nullptr, UFPARecipe_PowerArmor::StaticClass() },
+			{ FFPAIcons::BatteryCell, UFPADesc_Module_BatteryCell::StaticClass(), UFPARecipe_Module_BatteryCell::StaticClass() },
+			{ FFPAIcons::Capacitor, UFPADesc_Module_Capacitor::StaticClass(), UFPARecipe_Module_Capacitor::StaticClass() },
+			{ FFPAIcons::FuelGenerator, UFPADesc_Module_FuelGenerator::StaticClass(), UFPARecipe_Module_FuelGenerator::StaticClass() },
+			{ FFPAIcons::SprintServos, UFPADesc_Module_SprintServos::StaticClass(), UFPARecipe_Module_SprintServos::StaticClass() },
+			{ FFPAContent::WalkLine, UFPADesc_Module_SprintServos::StaticClass(), UFPARecipe_Module_SprintServos::StaticClass() },
+			{ FFPAIcons::JumpBoosters, UFPADesc_Module_JumpBoosters::StaticClass(), UFPARecipe_Module_JumpBoosters::StaticClass() },
+			{ FFPAIcons::ZiplineAccelerator, UFPADesc_Module_ZiplineAccelerator::StaticClass(), UFPARecipe_Module_ZiplineAccelerator::StaticClass() },
+			{ FFPAIcons::FallDampeners, UFPADesc_Module_FallDampeners::StaticClass(), UFPARecipe_Module_FallDampeners::StaticClass() },
+			{ FFPAIcons::ArmorPlating, UFPADesc_Module_ArmorPlating::StaticClass(), UFPARecipe_Module_ArmorPlating::StaticClass() },
+			{ FFPAIcons::EnergyShield, UFPADesc_Module_EnergyShield::StaticClass(), UFPARecipe_Module_EnergyShield::StaticClass() },
+			{ FFPAIcons::AutoRepair, UFPADesc_Module_AutoRepair::StaticClass(), UFPARecipe_Module_AutoRepair::StaticClass() },
+			{ FFPAIcons::GasFilter, UFPADesc_Module_GasFilter::StaticClass(), UFPARecipe_Module_GasFilter::StaticClass() },
+			{ FFPAIcons::RadiationShielding, UFPADesc_Module_RadiationShielding::StaticClass(), UFPARecipe_Module_RadiationShielding::StaticClass() },
+		};
+		return Lines;
+	}
+
+	const FLineInfo* FindLine(const TCHAR* Line)
+	{
+		return GetLineInfos().FindByPredicate([Line](const FLineInfo& Info) { return FCString::Strcmp(Info.Line, Line) == 0; });
+	}
+
+	const UFPAModuleDescriptor* LineModule(const FLineInfo& Info)
+	{
+		return Info.Module ? Info.Module->GetDefaultObject<UFPAModuleDescriptor>() : nullptr;
+	}
+
+	/** "Top sprint speed: 20 → 30 → 40 → 50 → 60 m/s", one line per number the line's research changes. */
+	TArray<FText> LadderLines(const TCHAR* Line)
+	{
+		TArray<FText> Lines;
+		const FLineInfo* Info = FindLine(Line);
+		if (!Info)
+		{
+			return Lines;
+		}
+		const UFPAModuleDescriptor* Module = LineModule(*Info);
+		TArray<TArray<FStatValue>> ByMk;
+		FFPAResearchEffect Research;
+		ByMk.Add(ListStats(Module, Research));
+		for (const FFPAResearchEffect& Step : UFPAResearchSchematic::GetLineSteps(Line))
+		{
+			Research.Add(Step);
+			ByMk.Add(ListStats(Module, Research));
+		}
+		const FText Arrow = FText::FromString(TEXT(" \x2192 "));
+		for (int32 Stat = 0; Stat < ByMk[0].Num(); ++Stat)
+		{
+			TArray<FText> Values;
+			bool bChanges = false;
+			for (const TArray<FStatValue>& Mk : ByMk)
+			{
+				Values.Add(FormatStat(Mk[Stat], false));
+				bChanges |= !FMath::IsNearlyEqual(Mk[Stat].Value, ByMk[0][Stat].Value);
+			}
+			if (bChanges)
+			{
+				Lines.Add(FText::Format(LOCTEXT("LadderLine", "{0}: {1}{2}"), ByMk[0][Stat].Label, FText::Join(Arrow, Values),
+					FText::FromString(ByMk[0][Stat].Unit)));
+			}
+		}
+		return Lines;
+	}
+}
+
+TSubclassOf<UFGRecipe> FFPAContent::GetLineRecipe(const TCHAR* Line)
+{
+	const FLineInfo* Info = FindLine(Line);
+	return Info ? Info->Recipe : nullptr;
+}
+
+FText FFPAContent::GetUpgradeSummary(const TCHAR* Line, const FFPAResearchEffect& Before, const FFPAResearchEffect& After)
+{
+	const FLineInfo* Info = FindLine(Line);
+	if (!Info)
+	{
+		return FText::GetEmpty();
+	}
+	const UFPAModuleDescriptor* Module = LineModule(*Info);
+	const TArray<FStatValue> From = ListStats(Module, Before);
+	const TArray<FStatValue> To = ListStats(Module, After);
+	TArray<FText> Changes;
+	for (int32 Stat = 0; Stat < From.Num() && Stat < To.Num(); ++Stat)
+	{
+		if (!FMath::IsNearlyEqual(From[Stat].Value, To[Stat].Value))
+		{
+			Changes.Add(FText::Format(LOCTEXT("UpgradeChange", "{0}: {1} \x2192 {2}"), From[Stat].Label, FormatStat(From[Stat], true), FormatStat(To[Stat], true)));
+		}
+	}
+	return FText::Join(FText::FromString(TEXT("\n")), Changes);
+}
+
+void FFPAContent::RefreshDescriptions()
+{
+	// Every module (and the suit) lists its numbers at each Mk, from the research table. The MAM's reward cards show
+	// these descriptions when hovered, so the upgrades can be read before researching them.
+	auto Section = [](const FText& Title, const TCHAR* Line)
+	{
+		const TArray<FText> Lines = LadderLines(Line);
+		return Lines.Num() > 0
+			? FText::Format(LOCTEXT("LadderSection", "{0}\n{1}"), Title, FText::Join(FText::FromString(TEXT("\n")), Lines))
+			: FText::GetEmpty();
+	};
+	const FText ByMk = LOCTEXT("LadderByMk", "By Mk (Mk.1, then each MAM upgrade):");
+	for (const FLineInfo& Info : GetLineInfos())
+	{
+		UFPAModuleDescriptor* Module = Info.Module ? Info.Module->GetDefaultObject<UFPAModuleDescriptor>() : nullptr;
+		if (!Module || FCString::Strcmp(Info.Line, FFPAContent::WalkLine) == 0)
+		{
+			continue;
+		}
+		TArray<FText> Sections;
+		Sections.Add(Section(ByMk, Info.Line));
+		if (Info.Module == UFPADesc_Module_SprintServos::StaticClass())
+		{
+			Sections.Add(Section(LOCTEXT("LadderWalk", "Walking speed (Stride Assist research):"), FFPAContent::WalkLine));
+		}
+		if (Info.Module == UFPADesc_Module_BatteryCell::StaticClass())
+		{
+			Sections.Add(Section(LOCTEXT("LadderSuitCell", "While installed, Suit Power Cell research (FICSIT Power tree):"), FFPAIcons::SuitCell));
+		}
+		if (Info.Module == UFPADesc_Module_Capacitor::StaticClass())
+		{
+			Sections.Add(Section(LOCTEXT("LadderSuitCharger", "While installed, Suit Charger research (FICSIT Power tree):"), FFPAIcons::SuitCharger));
+		}
+		Sections.RemoveAll([](const FText& Text) { return Text.IsEmpty(); });
+		Module->SetUpgradeText(FText::Join(FText::FromString(TEXT("\n\n")), Sections));
+	}
+
+	TArray<FText> SuitSections = {
+		Section(LOCTEXT("LadderRacks", "Module Racks (FICSIT Power tree):"), FFPAIcons::ModuleRack),
+		Section(LOCTEXT("LadderPower", "Power Management (FICSIT Power tree):"), FFPAIcons::PowerManagement),
+	};
+	SuitSections.RemoveAll([](const FText& Text) { return Text.IsEmpty(); });
+	GetMutableDefault<UFPADesc_PowerArmor>()->SetUpgradeText(FText::Join(FText::FromString(TEXT("\n\n")), SuitSections));
 }
 
 #undef LOCTEXT_NAMESPACE
