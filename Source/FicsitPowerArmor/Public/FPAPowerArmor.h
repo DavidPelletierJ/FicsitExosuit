@@ -180,6 +180,16 @@ public:
 	/** Whether a powered suit is adding speed to this movement component right now (cheap check for the hook). */
 	static bool HasSpeedBonus(const class UFGCharacterMovementComponent* Movement) { return SpeedBonuses.Contains(Movement); }
 
+	/**
+	 * Boost Jets in flight: moves the wearer along the dash for this physics step, in place of the game's own flying or
+	 * Hoverpack movement (flying stops dead every frame no movement key is held, which would cancel the dash).
+	 * @return true if it did, so the game's step must be skipped.
+	 */
+	static bool TickFlightDash(class UFGCharacterMovementComponent* Movement, float DeltaSeconds);
+
+	/** Whether the game's flight or Hoverpack is carrying this movement component. */
+	static bool IsInFlight(const class UFGCharacterMovementComponent* Movement);
+
 	/** Jetpack Thrusters: the air-control multiplier for this movement component right now (1 unless its Jetpack is thrusting). */
 	static float GetJetpackAirFactor(const class UFGCharacterMovementComponent* Movement);
 
@@ -298,11 +308,19 @@ private:
 		float JetpackFactor = 1.f;
 		/** Hover Thrusters: top flying speed while sprinting (0 = the suit isn't flying them, leave the game's speed). */
 		float FlySpeed = 0.f;
-		/** Boost Jets: a dash in flight holds this speed until the world time BoostHoldUntil. */
-		float BoostSpeed = 0.f;
-		float BoostHoldUntil = -1000.f;
 	};
 	static TMap<const class UFGCharacterMovementComponent*, FSpeedAdd> SpeedBonuses;
+
+	/** Boost Jets: a dash in flight (Hover Thrusters or the game's Hoverpack), run by TickFlightDash. */
+	struct FFlightDash
+	{
+		FVector Direction = FVector::ZeroVector;
+		/** Speed along Direction before the dash, kept after it, and what the dash adds on top. */
+		float CarrySpeed = 0.f;
+		float AddedSpeed = 0.f;
+		float StartTime = 0.f;
+	};
+	static TMap<const class UFGCharacterMovementComponent*, FFlightDash> FlightDashes;
 
 	/** Server and wearer's client: lets the wearer toggle the game's own flight (double-tap Jump) while Hover Thrusters
 	 *  are installed and powered, and ends a flight when they can't keep it up. */
@@ -346,9 +364,6 @@ private:
 	/** World time of the last dash asked for on this machine, and the last one the server paid for. */
 	float LastBoostTime = -1000.f;
 	float ServerLastBoostTime = -1000.f;
-
-	/** Until this world time a dash in flight holds its speed (the flight speed cap is raised to the dash speed). */
-	float BoostHoldUntil = -1000.f;
 
 	/** Movement bonuses currently added, and the component they were added to. */
 	TWeakObjectPtr<class UFGCharacterMovementComponent> BonusTarget;

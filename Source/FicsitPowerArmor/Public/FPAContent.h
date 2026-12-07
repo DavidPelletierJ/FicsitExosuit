@@ -499,7 +499,8 @@ struct FFPAContent
 	static constexpr float GridRange = 3000.f;
 	static constexpr float GridRangeHold = 3300.f;
 
-	/** Boost Jets: seconds between dashes, and how long a dash in flight holds its speed before it slows down. */
+	/** Boost Jets: seconds between dashes, and how long a dash in flight holds its speed, then takes to slow back down. */
 	static constexpr float BoostCooldown = 1.5f;
 	static constexpr float BoostHoldTime = 0.35f;
+	static constexpr float BoostEaseTime = 0.3f;
 };

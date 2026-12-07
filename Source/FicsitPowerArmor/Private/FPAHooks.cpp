@@ -71,6 +71,16 @@ void FFPAHooks::Install()
 	};
 	SUBSCRIBE_METHOD_VIRTUAL(UFGCharacterMovementComponent::GetMaxSpeed, GetMutableDefault<UFGCharacterMovementComponent>(), AroundGetMaxSpeed);
 
+	// Boost Jets in flight: while a dash runs, it moves the wearer instead of the game's flying or Hoverpack physics.
+	auto BeforeStartNewPhysics = [](auto& Scope, UFGCharacterMovementComponent* Movement, float DeltaTime, int32 Iterations)
+	{
+		if (AFPAPowerArmor::TickFlightDash(Movement, DeltaTime))
+		{
+			Scope.Cancel();
+		}
+	};
+	SUBSCRIBE_METHOD_VIRTUAL(UFGCharacterMovementComponent::StartNewPhysics, GetMutableDefault<UFGCharacterMovementComponent>(), BeforeStartNewPhysics);
+
 	// Keeps the red/purple suit tint on the wearer (see AFPAPowerArmor::UpdateSuitTint).
 	AFPAPowerArmor::InstallTintHook();
 

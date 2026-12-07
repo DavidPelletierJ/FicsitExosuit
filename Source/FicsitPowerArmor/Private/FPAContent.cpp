@@ -353,7 +353,7 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 	}
 	if (BoostSpeed > 0.f)
 	{
-		Lines.Add(FText::Format(LOCTEXT("StatBoost", "Press the Boost Jets key (Left Alt unless changed) in the air to dash {0} m/s where you look, every {1} s"),
+		Lines.Add(FText::Format(LOCTEXT("StatBoost", "Press the Boost Jets key (Left Alt unless changed) in the air to dash {0} m/s where you look, every {1} s.\nWhile flying or on the Hoverpack, that's on top of your speed"),
 			MetersPerSecond(BoostSpeed), FText::AsNumber(FFPAContent::BoostCooldown)));
 		Lines.Add(FText::Format(LOCTEXT("StatBoostCost", "Uses {0} MJ per dash"), Number(BoostCost)));
 	}

@@ -474,14 +474,8 @@ float AFPAPowerArmor::GetMaxSpeedBonus(const UFGCharacterMovementComponent* Move
 	const FSpeedAdd* Add = SpeedBonuses.Find(Movement);
 	if (Add && Movement->MovementMode == MOVE_Flying && Add->FlySpeed > 0.f)
 	{
-		// Hover Thrusters set the flying speed outright (half of it unless sprinting); a dash holds its own speed briefly.
-		float Target = Movement->GetIsSprinting() ? Add->FlySpeed : Add->FlySpeed * FFPAContent::FlightCruiseShare;
-		const UWorld* World = Movement->GetWorld();
-		if (World && World->GetTimeSeconds() < Add->BoostHoldUntil)
-		{
-			Target = FMath::Max(Target, Add->BoostSpeed);
-		}
-		return Target - GameSpeed;
+		// Hover Thrusters set the flying speed outright (half of it unless sprinting).
+		return (Movement->GetIsSprinting() ? Add->FlySpeed : Add->FlySpeed * FFPAContent::FlightCruiseShare) - GameSpeed;
 	}
 	if (Add && Movement->MovementMode == MOVE_Falling)
 	{
@@ -532,8 +526,6 @@ void AFPAPowerArmor::ApplyMovementBonuses(bool bActive, const FFPASuitStats& Sta
 		// The game's own Flying Mode keeps its own speed.
 		const AFGCharacterPlayer* Wearer = Cast<AFGCharacterPlayer>(Movement->GetCharacterOwner());
 		Speed.FlySpeed = (bFlightPowered || bOnGridPower) && !HasGameFlightMode(Wearer) ? Stats.FlightSpeed : 0.f;
-		Speed.BoostSpeed = Stats.BoostSpeed;
-		Speed.BoostHoldUntil = BoostHoldUntil;
 	}
 	const FSpeedAdd* Old = SpeedBonuses.Find(Movement);
 	const FSpeedAdd Before = Old ? *Old : FSpeedAdd();
@@ -1406,6 +1398,59 @@ void AFPAPowerArmor::ReleaseFlight()
 	}
 }
 
+TMap<const UFGCharacterMovementComponent*, AFPAPowerArmor::FFlightDash> AFPAPowerArmor::FlightDashes;
+
+bool AFPAPowerArmor::IsInFlight(const UFGCharacterMovementComponent* Movement)
+{
+	return Movement && (Movement->MovementMode == MOVE_Flying || (Movement->MovementMode == MOVE_Custom
+		&& (Movement->CustomMovementMode == ECustomMovementMode::CMM_Hover || Movement->CustomMovementMode == ECustomMovementMode::CMM_HoverSlowFall)));
+}
+
+bool AFPAPowerArmor::TickFlightDash(UFGCharacterMovementComponent* Movement, float DeltaSeconds)
+{
+	if (FlightDashes.IsEmpty())
+	{
+		return false;
+	}
+	const FFlightDash* Found = FlightDashes.Find(Movement);
+	const UWorld* World = Found ? Movement->GetWorld() : nullptr;
+	if (!World)
+	{
+		return false;
+	}
+	const FFlightDash Dash = *Found;
+	const float Elapsed = World->GetTimeSeconds() - Dash.StartTime;
+	if (Elapsed < 0.f || Elapsed >= FFPAContent::BoostHoldTime + FFPAContent::BoostEaseTime || !IsInFlight(Movement) || !Movement->UpdatedComponent)
+	{
+		FlightDashes.Remove(Movement);
+		return false;
+	}
+	if (DeltaSeconds < UCharacterMovementComponent::MIN_TICK_TIME)
+	{
+		return false;
+	}
+
+	// Full speed for BoostHoldTime, then ease back to the speed from before the dash.
+	const float Ease = FMath::Clamp((Elapsed - FFPAContent::BoostHoldTime) / FFPAContent::BoostEaseTime, 0.f, 1.f);
+	Movement->Velocity = Dash.Direction * (Dash.CarrySpeed + Dash.AddedSpeed * (1.f - FMath::SmoothStep(0.f, 1.f, Ease)));
+
+	// The same move the engine's flying does: sweep, then slide along whatever is in the way.
+	const FVector Start = Movement->UpdatedComponent->GetComponentLocation();
+	const FVector Delta = Movement->Velocity * DeltaSeconds;
+	FHitResult Hit(1.f);
+	Movement->SafeMoveUpdatedComponent(Delta, Movement->UpdatedComponent->GetComponentQuat(), true, Hit);
+	if (Hit.Time < 1.f)
+	{
+		Movement->HandleImpact(Hit, DeltaSeconds, Delta);
+		Movement->SlideAlongSurface(Delta, 1.f - Hit.Time, Hit.Normal, Hit, true);
+		if (Movement->UpdatedComponent)
+		{
+			Movement->Velocity = (Movement->UpdatedComponent->GetComponentLocation() - Start) / DeltaSeconds;
+		}
+	}
+	return true;
+}
+
 void AFPAPowerArmor::TryBoost()
 {
 	const FFPASuitStats Stats = GetStats();
@@ -1416,8 +1461,8 @@ void AFPAPowerArmor::TryBoost()
 	{
 		return;
 	}
-	// In the air only: falling (a jump, a Jetpack) or flying.
-	if (!Movement->IsFalling() && Movement->MovementMode != MOVE_Flying)
+	// In the air only: falling (a jump, a Jetpack), flying or on the Hoverpack.
+	if (!Movement->IsFalling() && !IsInFlight(Movement))
 	{
 		return;
 	}
@@ -1441,7 +1486,7 @@ void AFPAPowerArmor::Server_Boost_Implementation(FVector_NetQuantizeNormal Direc
 	const UFGCharacterMovementComponent* Movement = GetWearerMovement();
 	const UWorld* World = GetWorld();
 	if (!Movement || !World || Stats.BoostSpeed <= 0.f || !bModulesOnline || Energy < Stats.EnergyPerBoost
-		|| (!Movement->IsFalling() && Movement->MovementMode != MOVE_Flying))
+		|| (!Movement->IsFalling() && !IsInFlight(Movement)))
 	{
 		return;
 	}
@@ -1455,7 +1500,7 @@ void AFPAPowerArmor::Server_Boost_Implementation(FVector_NetQuantizeNormal Direc
 	Energy = FMath::Max(Energy - Stats.EnergyPerBoost, 0.f);
 	ApplyBoost(FVector(Direction).GetSafeNormal(), Stats.BoostSpeed);
 	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Boost Jets: dash %.0f m/s %s for %.1f MJ"), Stats.BoostSpeed / 100.f,
-		Movement->MovementMode == MOVE_Flying ? TEXT("in flight") : TEXT("in the air"), Stats.EnergyPerBoost);
+		Movement->MovementMode == MOVE_Flying ? TEXT("in flight") : IsInFlight(Movement) ? TEXT("on the Hoverpack") : TEXT("in the air"), Stats.EnergyPerBoost);
 }
 
 void AFPAPowerArmor::ApplyBoost(const FVector& Direction, float Speed)
@@ -1466,11 +1511,15 @@ void AFPAPowerArmor::ApplyBoost(const FVector& Direction, float Speed)
 	{
 		return;
 	}
-	if (Movement->MovementMode == MOVE_Flying)
+	if (IsInFlight(Movement))
 	{
-		// Flying: launching would drop us into a fall, so set the speed, and hold the flight speed cap above it briefly.
-		Movement->Velocity = Direction * Speed;
-		BoostHoldUntil = GetWorld()->GetTimeSeconds() + FFPAContent::BoostHoldTime;
+		// Flying: launching would drop us into a fall, so TickFlightDash moves us for a moment, on top of the speed we had.
+		FFlightDash Dash;
+		Dash.Direction = Direction;
+		Dash.CarrySpeed = FMath::Max(FVector::DotProduct(Movement->Velocity, Direction), 0.0);
+		Dash.AddedSpeed = Speed;
+		Dash.StartTime = GetWorld()->GetTimeSeconds();
+		FlightDashes.Add(Movement, Dash);
 	}
 	else
 	{
