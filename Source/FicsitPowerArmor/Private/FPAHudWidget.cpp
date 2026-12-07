@@ -16,6 +16,7 @@ namespace
 {
 	const FLinearColor FicsitOrange(0.98f, 0.40f, 0.05f, 1.f);
 	const FLinearColor LowEnergyRed(0.85f, 0.08f, 0.05f, 1.f);
+	const FLinearColor GridBlue(0.15f, 0.60f, 1.f, 1.f);
 
 	void SetFontSize(UTextBlock* Text, int32 Size)
 	{
@@ -54,6 +55,7 @@ void UFPAHudWidget::BuildLayout()
 	SetFontSize(Label, 11);
 	Label->SetShadowOffset(FVector2D(1.f, 1.f));
 	Box->AddChildToVerticalBox(Label);
+	LabelText = Label;
 
 	USizeBox* BarSize = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass(), TEXT("EnergySize"));
 	BarSize->SetWidthOverride(240.f);
@@ -108,6 +110,17 @@ void UFPAHudWidget::SetEnergy(float Energy, float MaxEnergy)
 	EnergyBar->SetFillColorAndOpacity(Fraction < 0.15f ? LowEnergyRed : FicsitOrange);
 	EnergyText->SetText(FText::Format(LOCTEXT("HudEnergy", "{0} / {1} MJ"),
 		FText::AsNumber(FMath::FloorToInt(Energy)), FText::AsNumber(FMath::RoundToInt(MaxEnergy))));
+}
+
+void UFPAHudWidget::SetGridPower(bool bOnGrid)
+{
+	if (!LabelText || bOnGrid == bShowsGridPower)
+	{
+		return;
+	}
+	bShowsGridPower = bOnGrid;
+	LabelText->SetText(bOnGrid ? LOCTEXT("HudLabelGrid", "EXOSUIT - FLIGHT ON GRID POWER") : LOCTEXT("HudLabel", "EXOSUIT"));
+	LabelText->SetColorAndOpacity(FSlateColor(bOnGrid ? GridBlue : FicsitOrange));
 }
 
 void UFPAHudWidget::SetSpeed(float Speed, float MaxSpeed)

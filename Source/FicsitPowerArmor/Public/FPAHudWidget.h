@@ -15,6 +15,9 @@ class FICSITPOWERARMOR_API UFPAHudWidget : public UUserWidget
 public:
 	void SetEnergy(float Energy, float MaxEnergy);
 
+	/** Shows whether a power line nearby is running the Hover Thrusters. */
+	void SetGridPower(bool bOnGrid);
+
 	/** Shows how fast the wearer moves now and the top speed for the current mode, both in cm/s. */
 	void SetSpeed(float Speed, float MaxSpeed);
 
@@ -23,6 +26,11 @@ protected:
 
 private:
 	void BuildLayout();
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UTextBlock> LabelText;
+
+	bool bShowsGridPower = false;
 
 	UPROPERTY(Transient)
 	TObjectPtr<class UProgressBar> EnergyBar;

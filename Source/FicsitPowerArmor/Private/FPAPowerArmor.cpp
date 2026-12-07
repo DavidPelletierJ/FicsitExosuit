@@ -20,6 +20,29 @@
 #include "Equipment/FGJetPack.h"
 #include "FGJetPackFuelParameters.h"
 #include "FGPlayerState.h"
+#include "Buildables/FGBuildableWire.h"
+#include "FGPowerConnectionComponent.h"
+#include "FGPowerCircuit.h"
+#include "EngineUtils.h"
+
+namespace
+{
+	/** Distance from a point to a power line, as a straight line between its ends. Negative if it isn't connected at both. */
+	float GetDistanceToWire(const AFGBuildableWire* Wire, const FVector& Point)
+	{
+		const UFGCircuitConnectionComponent* First = Wire->GetConnection(0);
+		const UFGCircuitConnectionComponent* Second = Wire->GetConnection(1);
+		return First && Second ? FMath::PointDistToSegment(Point, First->GetComponentLocation(), Second->GetComponentLocation()) : -1.f;
+	}
+
+	/** Whether a line belongs to a power grid that is up: it has power (or charged batteries) and its fuse hasn't blown. */
+	bool IsWirePowered(const AFGBuildableWire* Wire)
+	{
+		const UFGPowerConnectionComponent* Connection = Cast<UFGPowerConnectionComponent>(Wire->GetConnection(0));
+		UFGPowerCircuit* Circuit = Connection ? Connection->GetPowerCircuit() : nullptr;
+		return Circuit && !Circuit->IsFuseTriggered() && (Circuit->HasPower() || Circuit->GetBatterySumPowerStore() > 0.f);
+	}
+}
 
 AFPAPowerArmor::AFPAPowerArmor()
 {
@@ -46,6 +69,7 @@ void AFPAPowerArmor::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME(AFPAPowerArmor, BurningFuel);
 	DOREPLIFETIME(AFPAPowerArmor, bFuelChoiceMade);
 	DOREPLIFETIME(AFPAPowerArmor, EnabledFuels);
+	DOREPLIFETIME(AFPAPowerArmor, bOnGridPower);
 }
 
 const FFPAResearchEffect& AFPAPowerArmor::GetResearch() const
@@ -264,6 +288,7 @@ void AFPAPowerArmor::Tick(float DeltaSeconds)
 			bWasFalling = bFalling;
 		}
 
+		UpdateGridPower(Stats);
 		TickEnergy(DeltaSeconds, Stats);
 		TickRepair(DeltaSeconds, Stats);
 
@@ -310,7 +335,17 @@ void AFPAPowerArmor::Tick(float DeltaSeconds)
 	if (HasAuthority() || IsLocalInstigator())
 	{
 		UpdateFlight(Stats);
-		ApplyMovementBonuses(IsEquipped() && bModulesOnline, Stats);
+		if (bModulesOnline || !bOnGridPower)
+		{
+			ApplyMovementBonuses(IsEquipped() && bModulesOnline, Stats);
+		}
+		else
+		{
+			// Empty cell next to a power line: the grid runs the Hover Thrusters, and nothing else.
+			FFPASuitStats FlightOnly;
+			FlightOnly.FlightSpeed = Stats.FlightSpeed;
+			ApplyMovementBonuses(IsEquipped(), FlightOnly);
+		}
 	}
 
 	UpdateLocalUi();
@@ -326,8 +361,9 @@ void AFPAPowerArmor::TickEnergy(float DeltaSeconds, const FFPASuitStats& Stats)
 		{
 			Drain += Stats.DrainWhileSprinting;
 		}
-		// Hover Thrusters pay for every second in the air (not the game's own Flying Mode, which is free).
-		if (bFlying && Stats.DrainWhileFlying > 0.f && !HasGameFlightMode(GetInstigatorCharacter()))
+		// Hover Thrusters pay for every second in the air, unless a power line nearby runs them (or the player has the
+		// game's own Flying Mode, which is free).
+		if (bFlying && Stats.DrainWhileFlying > 0.f && !bOnGridPower && !HasGameFlightMode(GetInstigatorCharacter()))
 		{
 			Drain += Stats.DrainWhileFlying;
 		}
@@ -495,7 +531,7 @@ void AFPAPowerArmor::ApplyMovementBonuses(bool bActive, const FFPASuitStats& Sta
 		Speed.JetpackFactor = 1.f + FMath::Max(Stats.JetpackThrustBonus, 0.f);
 		// The game's own Flying Mode keeps its own speed.
 		const AFGCharacterPlayer* Wearer = Cast<AFGCharacterPlayer>(Movement->GetCharacterOwner());
-		Speed.FlySpeed = bFlightPowered && !HasGameFlightMode(Wearer) ? Stats.FlightSpeed : 0.f;
+		Speed.FlySpeed = (bFlightPowered || bOnGridPower) && !HasGameFlightMode(Wearer) ? Stats.FlightSpeed : 0.f;
 		Speed.BoostSpeed = Stats.BoostSpeed;
 		Speed.BoostHoldUntil = BoostHoldUntil;
 	}
@@ -722,6 +758,7 @@ void AFPAPowerArmor::UpdateLocalUi()
 			HudWidget->SetVisibility(Wanted);
 		}
 		HudWidget->SetEnergy(Energy, GetStats().MaxEnergy);
+		HudWidget->SetGridPower(bOnGridPower);
 		if (const UFGCharacterMovementComponent* Movement = GetWearerMovement())
 		{
 			HudWidget->SetSpeed(Movement->Velocity.Size2D(), Movement->GetMaxSpeed());
@@ -1234,6 +1271,67 @@ void AFPAPowerArmor::StopFlight(AFGCharacterPlayer* Wearer)
 	UE_LOG(LogFicsitPowerArmor, Log, TEXT("%s: flight ended"), Wearer->HasAuthority() ? TEXT("Server") : TEXT("Client"));
 }
 
+void AFPAPowerArmor::UpdateGridPower(const FFPASuitStats& Stats)
+{
+	const AFGCharacterPlayer* Wearer = IsEquipped() ? GetInstigatorCharacter() : nullptr;
+	const UWorld* World = GetWorld();
+	const bool bWasOnGrid = bOnGridPower;
+	if (!Wearer || !World || Stats.FlightSpeed <= 0.f)
+	{
+		GridWire = nullptr;
+		GridSearchTime = -1000.f;
+		bOnGridPower = false;
+		return;
+	}
+	const FVector Here = Wearer->GetActorLocation();
+	const float Now = World->GetTimeSeconds();
+
+	// Stay on the same line while it lasts. That's one distance check, instead of a search through every line.
+	if (const AFGBuildableWire* Current = GridWire.Get())
+	{
+		const float Distance = GetDistanceToWire(Current, Here);
+		if (Distance >= 0.f && Distance <= FFPAContent::GridRangeHold && IsWirePowered(Current))
+		{
+			return;
+		}
+	}
+	if (bOnGridPower)
+	{
+		GridSearchTime = -1000.f;  // lost our line: look for the next one right away
+	}
+	GridWire = nullptr;
+
+	// Search again once the wearer has moved far enough to reach the nearest line, or every 2 s for changes to the grid.
+	const float Since = Now - GridSearchTime;
+	if (Since < 0.25f || (Since < 2.f && FVector::Dist(Here, GridSearchLocation) < GridSearchClearance))
+	{
+		return;
+	}
+	float Nearest = UE_BIG_NUMBER;
+	for (TActorIterator<AFGBuildableWire> It(World); It; ++It)
+	{
+		const float Distance = GetDistanceToWire(*It, Here);
+		if (Distance >= 0.f && Distance < Nearest && IsWirePowered(*It))
+		{
+			Nearest = Distance;
+			GridWire = *It;
+		}
+	}
+	GridSearchTime = Now;
+	GridSearchLocation = Here;
+	GridSearchClearance = FMath::Max(Nearest - FFPAContent::GridRange, 0.f);
+	bOnGridPower = Nearest <= FFPAContent::GridRange;
+	if (!bOnGridPower)
+	{
+		GridWire = nullptr;
+	}
+	if (bOnGridPower != bWasOnGrid)
+	{
+		UE_LOG(LogFicsitPowerArmor, Log, TEXT("Hover Thrusters on %s (nearest powered line %.0f m, energy %.1f MJ)"),
+			bOnGridPower ? TEXT("grid power") : TEXT("suit energy"), FMath::Min(Nearest / 100.f, 99999.f), Energy);
+	}
+}
+
 void AFPAPowerArmor::UpdateFlight(const FFPASuitStats& Stats)
 {
 	AFGCharacterPlayer* Wearer = IsEquipped() ? GetInstigatorCharacter() : nullptr;
@@ -1261,14 +1359,14 @@ void AFPAPowerArmor::UpdateFlight(const FFPASuitStats& Stats)
 	// The game's own flight (double-tap Jump) is allowed while Hover Thrusters can keep it up. A player with the game's
 	// Flying Mode on (Advanced Game Settings) keeps it either way, and flies for free.
 	const bool bGameFlight = HasGameFlightMode(Wearer);
-	const bool bCanFly = bModulesOnline && bFlightPowered && Stats.FlightSpeed > 0.f;
+	const bool bCanFly = Stats.FlightSpeed > 0.f && (bOnGridPower || (bModulesOnline && bFlightPowered));
 	const bool bToggleable = bCanFly || bGameFlight;
 	if (Wearer->mFlyingIsToggleable != bToggleable)
 	{
 		Wearer->SetIsFlyingToggleable(bToggleable);
-		UE_LOG(LogFicsitPowerArmor, Log, TEXT("%s: flight %s (Hover Thrusters %s, energy %.1f MJ, reserve %.1f, game Flying Mode %s)"),
+		UE_LOG(LogFicsitPowerArmor, Log, TEXT("%s: flight %s (Hover Thrusters %s, energy %.1f MJ, reserve %.1f, grid power %s, game Flying Mode %s)"),
 			HasAuthority() ? TEXT("Server") : TEXT("Client"), bToggleable ? TEXT("available") : TEXT("unavailable"),
-			Stats.FlightSpeed > 0.f ? TEXT("installed") : TEXT("not installed"), Energy, Reserve, bGameFlight ? TEXT("on") : TEXT("off"));
+			Stats.FlightSpeed > 0.f ? TEXT("installed") : TEXT("not installed"), Energy, Reserve, bOnGridPower ? TEXT("on") : TEXT("off"), bGameFlight ? TEXT("on") : TEXT("off"));
 	}
 	FlightWearer = Wearer;
 

@@ -127,6 +127,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "PowerArmor")
 	float GetEnergy() const { return Energy; }
 
+	/** True while Hover Thrusters are installed and a powered power line is close enough to run them. */
+	UFUNCTION(BlueprintPure, Category = "PowerArmor")
+	bool IsOnGridPower() const { return bOnGridPower; }
+
 	UFUNCTION(BlueprintPure, Category = "PowerArmor")
 	FFPASuitStats GetStats() const;
 
@@ -318,6 +322,20 @@ private:
 
 	/** Flight needs more than the reserve (see FFPAContent::FlightReserve); false once it ran down, until it charges back. */
 	bool bFlightPowered = true;
+
+	/** Server: works out bOnGridPower (see FFPAContent::GridRange). */
+	void UpdateGridPower(const FFPASuitStats& Stats);
+
+	/** Hover Thrusters are drawing from a power line nearby: flying costs no suit energy, even with an empty cell. */
+	UPROPERTY(Replicated)
+	bool bOnGridPower = false;
+
+	/** Server: the line we draw from, and the last search that found none: where and when it ran, and how far the wearer
+	 *  can move from there before any line could be in range. */
+	TWeakObjectPtr<class AFGBuildableWire> GridWire;
+	FVector GridSearchLocation = FVector::ZeroVector;
+	float GridSearchClearance = 0.f;
+	float GridSearchTime = -1000.f;
 
 	/** Wearer's machine: the boost key was pressed. Fires the Boost Jets if they can. */
 	void TryBoost();

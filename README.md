@@ -29,7 +29,7 @@ Modules only work while the suit has energy. When it runs dry, they switch off u
 | **Auto-Repair** | Heals 1 health/s after 5 s without damage, while the suit is above 25% energy | up to 5 health/s |
 | **Gas Filter** | Blocks poison gas, so your Head slot is free of the Gas Mask. 5 MJ/s while in gas | down to 1/5 the energy |
 | **Radiation Shielding** | Blocks radiation. 5 MJ/s while exposed | down to 1/5 the energy |
-| **Hover Thrusters** | Double-tap Jump to fly: 20 m/s sprinting, 10 m/s cruising. Uses 6 MJ/s while flying | up to 60 m/s sprinting, 1/5 the energy |
+| **Hover Thrusters** | Double-tap Jump to fly: 20 m/s sprinting, 10 m/s cruising. Uses 6 MJ/s while flying, or nothing within 30 m of a powered power line | up to 60 m/s sprinting, 1/5 the energy |
 | **Boost Jets** | Press **Left Alt** in the air to dash 30 m/s where you look. 8 MJ per dash | up to 70 m/s |
 
 Item tooltips and the module screen always show each module's numbers at your current Mk.
@@ -88,6 +88,7 @@ The Fuel Generator's fuels can be turned on or off one by one in the module scre
 
 - **1.1.0:** Flight.
   - **New modules:** Hover Thrusters (double-tap Jump to fly on suit energy, no Jetpack or Hoverpack needed) and Boost Jets (Left Alt dashes you where you look while in the air).
+  - **Grid power:** within 30 m of a powered power line, flying uses no suit energy and works even with an empty suit. The HUD shows when you are on grid power.
   - **New milestone:** FICSIT Exosuit Mk.3 (HUB, Tier 7) adds 8 more module slots, for 20, or 24 with every Module Rack. The suit turns gold.
   - **New MAM tree, FICSIT Flight:** 12 research for flying speed, flight energy use and dash speed, Mk.2 to Mk.5.
   - If Flying Mode is on in Advanced Game Settings, flying stays free and the suit doesn't drain for it.

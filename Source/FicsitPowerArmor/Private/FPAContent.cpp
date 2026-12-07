@@ -348,6 +348,8 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 			MetersPerSecond(FlightSpeed * FFPAContent::FlightCruiseShare), MetersPerSecond(FlightSpeed)));
 		Lines.Add(FText::Format(LOCTEXT("StatFlightDrain", "Uses {0} MJ/s while flying. Flight cuts out at {1}% energy, keeping some for the Fall Dampeners"),
 			Number(FlightDrain), FText::AsNumber(FMath::RoundToInt(FFPAContent::FlightReserve * 100.f))));
+		Lines.Add(FText::Format(LOCTEXT("StatFlightGrid", "Within {0} m of a powered power line, flying uses no suit energy"),
+			FText::AsNumber(FMath::RoundToInt(FFPAContent::GridRange / 100.f))));
 	}
 	if (BoostSpeed > 0.f)
 	{

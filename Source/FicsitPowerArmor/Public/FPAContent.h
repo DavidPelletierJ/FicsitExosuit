@@ -494,6 +494,11 @@ struct FFPAContent
 	static constexpr float FlightReserveMin = 10.f;
 	static constexpr float FlightRestart = 5.f;
 
+	/** Hover Thrusters run on the grid instead of the suit's cell within this distance of a powered power line [cm].
+	 *  Once connected they hold on a little further out, so the edge doesn't flicker. */
+	static constexpr float GridRange = 3000.f;
+	static constexpr float GridRangeHold = 3300.f;
+
 	/** Boost Jets: seconds between dashes, and how long a dash in flight holds its speed before it slows down. */
 	static constexpr float BoostCooldown = 1.5f;
 	static constexpr float BoostHoldTime = 0.35f;
