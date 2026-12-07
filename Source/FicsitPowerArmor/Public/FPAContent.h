@@ -486,7 +486,7 @@ struct FFPAContent
 	static constexpr int32 Mk3ExtraSlots = 8;
 
 	/** Flying speed without sprinting, as a share of the Hover Thrusters' top (sprinting) flying speed. */
-	static constexpr float FlightCruiseShare = 0.5f;
+	static constexpr float FlightCruiseShare = 0.6f;
 
 	/** Flight cuts out at this share of the suit's capacity (at least FlightReserveMin MJ), so the Fall Dampeners can
 	 *  still pay for the landing. It comes back once FlightRestart MJ more has charged. */

@@ -474,7 +474,7 @@ float AFPAPowerArmor::GetMaxSpeedBonus(const UFGCharacterMovementComponent* Move
 	const FSpeedAdd* Add = SpeedBonuses.Find(Movement);
 	if (Add && Movement->MovementMode == MOVE_Flying && Add->FlySpeed > 0.f)
 	{
-		// Hover Thrusters set the flying speed outright (half of it unless sprinting).
+		// Hover Thrusters set the flying speed outright (a share of it unless sprinting).
 		return (Movement->GetIsSprinting() ? Add->FlySpeed : Add->FlySpeed * FFPAContent::FlightCruiseShare) - GameSpeed;
 	}
 	if (Add && Movement->MovementMode == MOVE_Falling)

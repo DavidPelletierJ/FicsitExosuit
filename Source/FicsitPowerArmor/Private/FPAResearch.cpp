@@ -476,13 +476,13 @@ namespace
 
 			// Hover Thrusters and Boost Jets Modules (FICSIT Flight tree, opens with the Mk.3 milestone): energy use on the left,
 			// flying speed straight below the root, dash speed on the right
-			{ T::Flight, TEXT("FPAResearch_HoverSpeed2"), LOCTEXT("RHoverSpeed2", "Hover Thrusters Mk.2"), LOCTEXT("RHoverSpeed2F", "Wider fans. With Hover Thrusters you fly 15 m/s, 30 m/s sprinting."),
+			{ T::Flight, TEXT("FPAResearch_HoverSpeed2"), LOCTEXT("RHoverSpeed2", "Hover Thrusters Mk.2"), LOCTEXT("RHoverSpeed2F", "Wider fans. With Hover Thrusters you fly 24 m/s, 40 m/s sprinting."),
 				{3, 0}, {}, I::Motor, Fx(&E::HoverSpeed, 1000.f) },
-			{ T::Flight, TEXT("FPAResearch_HoverSpeed3"), LOCTEXT("RHoverSpeed3", "Hover Thrusters Mk.3"), LOCTEXT("RHoverSpeed3F", "Twin-stage fans. With Hover Thrusters you fly 20 m/s, 40 m/s sprinting."),
+			{ T::Flight, TEXT("FPAResearch_HoverSpeed3"), LOCTEXT("RHoverSpeed3", "Hover Thrusters Mk.3"), LOCTEXT("RHoverSpeed3F", "Twin-stage fans. With Hover Thrusters you fly 30 m/s, 50 m/s sprinting."),
 				{3, 1}, {TEXT("FPAResearch_HoverSpeed2")}, I::Motor, Fx(&E::HoverSpeed, 1000.f) },
-			{ T::Flight, TEXT("FPAResearch_HoverSpeed4"), LOCTEXT("RHoverSpeed4", "Hover Thrusters Mk.4"), LOCTEXT("RHoverSpeed4F", "Turbo-driven fans. With Hover Thrusters you fly 25 m/s, 50 m/s sprinting."),
+			{ T::Flight, TEXT("FPAResearch_HoverSpeed4"), LOCTEXT("RHoverSpeed4", "Hover Thrusters Mk.4"), LOCTEXT("RHoverSpeed4F", "Turbo-driven fans. With Hover Thrusters you fly 36 m/s, 60 m/s sprinting."),
 				{3, 2}, {TEXT("FPAResearch_HoverSpeed3")}, I::Motor, Fx(&E::HoverSpeed, 1000.f) },
-			{ T::Flight, TEXT("FPAResearch_HoverSpeed5"), LOCTEXT("RHoverSpeed5", "Hover Thrusters Mk.5"), LOCTEXT("RHoverSpeed5F", "Faster than anything else on legs. With Hover Thrusters you fly 30 m/s, 60 m/s sprinting."),
+			{ T::Flight, TEXT("FPAResearch_HoverSpeed5"), LOCTEXT("RHoverSpeed5", "Hover Thrusters Mk.5"), LOCTEXT("RHoverSpeed5F", "Faster than anything else on legs. With Hover Thrusters you fly 42 m/s, 70 m/s sprinting."),
 				{3, 3}, {TEXT("FPAResearch_HoverSpeed4")}, I::Motor, Fx(&E::HoverSpeed, 1000.f) },
 			{ T::Flight, TEXT("FPAResearch_HoverEff2"), LOCTEXT("RHoverEff2", "Hover Efficiency Mk.2"), LOCTEXT("RHoverEff2F", "Lighter fan blades. Hover Thrusters use half the energy while you fly."),
 				{0, 2}, {TEXT("FPAResearch_HoverSpeed2")}, I::Battery, Fx(&E::HoverEfficiency, 1.f) },

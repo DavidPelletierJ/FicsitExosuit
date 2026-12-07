@@ -456,7 +456,7 @@ UFPADesc_Module_JetpackThrusters::UFPADesc_Module_JetpackThrusters()
 
 UFPADesc_Module_HoverThrusters::UFPADesc_Module_HoverThrusters()
 {
-	FlightSpeed = 2000.f;       // 20 m/s sprinting, 10 m/s otherwise; each MAM upgrade adds 10 m/s sprinting
+	FlightSpeed = 3000.f;       // 30 m/s sprinting, 18 m/s otherwise; each MAM upgrade adds 10 m/s sprinting
 	DrainWhileFlying = 6.f;     // a 200 MJ suit flies about half a minute before upgrades
 	SetNameAndDescription(LOCTEXT("HoverThrustersName", "Hover Thrusters Module"),
 		LOCTEXT("HoverThrustersFlavor", "Fans in the suit's back and legs, fed by the suit's cell. Real flight, no Jetpack or Hoverpack needed."));

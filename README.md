@@ -29,7 +29,7 @@ Modules only work while the suit has energy. When it runs dry, they switch off u
 | **Auto-Repair** | Heals 1 health/s after 5 s without damage, while the suit is above 25% energy | up to 5 health/s |
 | **Gas Filter** | Blocks poison gas, so your Head slot is free of the Gas Mask. 5 MJ/s while in gas | down to 1/5 the energy |
 | **Radiation Shielding** | Blocks radiation. 5 MJ/s while exposed | down to 1/5 the energy |
-| **Hover Thrusters** | Double-tap Jump to fly: 20 m/s sprinting, 10 m/s cruising. Uses 6 MJ/s while flying, or nothing within 30 m of a powered power line | up to 60 m/s sprinting, 1/5 the energy |
+| **Hover Thrusters** | Double-tap Jump to fly: 18 m/s, or 30 m/s sprinting. Uses 6 MJ/s while flying, or nothing within 30 m of a powered power line | up to 42 m/s, or 70 m/s sprinting, at 1/5 the energy |
 | **Boost Jets** | Press **Left Alt** in the air to dash 30 m/s where you look, on top of your speed while flying or on the Hoverpack. 8 MJ per dash | up to 70 m/s |
 
 Item tooltips and the module screen always show each module's numbers at your current Mk.
