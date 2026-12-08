@@ -79,7 +79,7 @@ Open **Mods** in the main menu or the pause menu and pick **FICSIT Exosuit**. Ch
 |---|---|
 | **Energy difficulty** (1 to 10) | 1 is the normal balance. Each step up makes every module use 10% more energy and the suit charge 5% slower. At 10, modules use 1.9x the energy and the suit charges at 55% |
 | **Speed reduction** (1 to 10) | 1 is full speed. Each step up takes off 10% of the walking, sprinting and flying speed the suit adds. Jumps, the Jetpack and Boost Jets stay the same |
-| **Energy bar position** | Two sliders that move the suit's energy bar anywhere on the screen |
+| **Energy bar position** | Two numbers from 0 to 100 that move the suit's energy bar anywhere on the screen: left to right, and top to bottom. Type them or drag them |
 
 Item tooltips, the module screen and the MAM show the numbers with your settings included. The tables on this page are for both sliders at 1.
 

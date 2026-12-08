@@ -156,7 +156,7 @@ void FFPASettings::BuildConfiguration()
 		Section->WidgetType = ECP_SectionWidgetType::CPS_Vertical;
 	}
 
-	auto AddSlider = [Root, IntegerClass](const TCHAR* Key, const FText& Name, const FText& Tooltip, int32 Default, int32 Min, int32 Max)
+	auto AddNumber = [Root, IntegerClass](ECP_IntegerWidgetType Widget, const TCHAR* Key, const FText& Name, const FText& Tooltip, int32 Default, int32 Min, int32 Max)
 	{
 		UConfigPropertyInteger* Property = NewObject<UConfigPropertyInteger>(Root,
 			IntegerClass ? IntegerClass : UConfigPropertyInteger::StaticClass(), Key);
@@ -165,16 +165,16 @@ void FFPASettings::BuildConfiguration()
 		Property->bRequiresWorldReload = false;
 		Property->DefaultValue = Default;
 		Property->Value = Default;
-		if (UCP_Integer* Slider = Cast<UCP_Integer>(Property))
+		if (UCP_Integer* Ranged = Cast<UCP_Integer>(Property))
 		{
-			Slider->WidgetType = ECP_IntegerWidgetType::CPI_Slider;
-			Slider->MinValue = Min;
-			Slider->MaxValue = Max;
+			Ranged->WidgetType = Widget;
+			Ranged->MinValue = Min;
+			Ranged->MaxValue = Max;
 		}
 		Root->SectionProperties.Add(Key, Property);
 	};
 	const FFPASettings Defaults;
-	AddSlider(EnergyKey,
+	AddNumber(ECP_IntegerWidgetType::CPI_Slider, EnergyKey,
 		LOCTEXT("CfgEnergyName", "Energy difficulty (1 = normal)"),
 		LOCTEXT("CfgEnergyTooltip",
 			"How hard it is to keep the suit powered. 1 is the normal balance.\n"
@@ -182,20 +182,21 @@ void FFPASettings::BuildConfiguration()
 			"At 10, modules use 1.9x the energy and the suit charges at 55%.\n"
 			"In multiplayer, the host's setting counts for everyone."),
 		Defaults.EnergyLevel, MinLevel, MaxLevel);
-	AddSlider(SpeedKey,
+	AddNumber(ECP_IntegerWidgetType::CPI_Slider, SpeedKey,
 		LOCTEXT("CfgSpeedName", "Speed reduction (1 = full speed)"),
 		LOCTEXT("CfgSpeedTooltip",
 			"Slows down the suit's walking, sprinting and flying. 1 is full speed.\n"
 			"Each step up takes off 10% of the speed the suit adds. At 10, you move a little faster than without the suit.\n"
 			"Jumps, the Jetpack and Boost Jets stay the same."),
 		Defaults.SpeedLevel, MinLevel, MaxLevel);
-	AddSlider(HudXKey,
+	// Number boxes that can be dragged or typed in: SML's slider is too short to hit every value from 0 to 100.
+	AddNumber(ECP_IntegerWidgetType::CPI_Spinbox, HudXKey,
 		LOCTEXT("CfgHudXName", "Energy bar: left to right"),
-		LOCTEXT("CfgHudXTooltip", "Where the suit's energy bar sits on the screen. 0 is the left edge, 100 the right edge."),
+		LOCTEXT("CfgHudXTooltip", "Where the suit's energy bar sits on the screen. 0 is the left edge, 100 the right edge.\nClick the number to type one, or drag it."),
 		FMath::RoundToInt(Defaults.HudPosition.X * 100.0), 0, 100);
-	AddSlider(HudYKey,
+	AddNumber(ECP_IntegerWidgetType::CPI_Spinbox, HudYKey,
 		LOCTEXT("CfgHudYName", "Energy bar: top to bottom"),
-		LOCTEXT("CfgHudYTooltip", "Where the suit's energy bar sits on the screen. 0 is the top edge, 100 the bottom edge."),
+		LOCTEXT("CfgHudYTooltip", "Where the suit's energy bar sits on the screen. 0 is the top edge, 100 the bottom edge.\nClick the number to type one, or drag it."),
 		FMath::RoundToInt(Defaults.HudPosition.Y * 100.0), 0, 100);
 
 	Config->RootSection = Root;
