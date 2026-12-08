@@ -8,6 +8,7 @@
 #include "Configuration/Properties/ConfigPropertySection.h"
 #include "Configuration/Properties/ConfigPropertyInteger.h"
 #include "Configuration/Properties/WidgetExtension/CP_Integer.h"
+#include "Configuration/Properties/WidgetExtension/CP_Section.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -147,6 +148,13 @@ void FFPASettings::BuildConfiguration()
 
 	UConfigPropertySection* Root = NewObject<UConfigPropertySection>(Config,
 		SectionClass ? SectionClass : UConfigPropertySection::StaticClass(), TEXT("RootSection"));
+	// SML's classes default to one wide row that can only be edited from the main menu. We want a list that also works
+	// from the pause menu (every setting is read again once a second).
+	Root->bRequiresWorldReload = false;
+	if (UCP_Section* Section = Cast<UCP_Section>(Root))
+	{
+		Section->WidgetType = ECP_SectionWidgetType::CPS_Vertical;
+	}
 
 	auto AddSlider = [Root, IntegerClass](const TCHAR* Key, const FText& Name, const FText& Tooltip, int32 Default, int32 Min, int32 Max)
 	{
@@ -154,6 +162,7 @@ void FFPASettings::BuildConfiguration()
 			IntegerClass ? IntegerClass : UConfigPropertyInteger::StaticClass(), Key);
 		Property->DisplayName = Name;
 		Property->Tooltip = Tooltip;
+		Property->bRequiresWorldReload = false;
 		Property->DefaultValue = Default;
 		Property->Value = Default;
 		if (UCP_Integer* Slider = Cast<UCP_Integer>(Property))
@@ -181,11 +190,11 @@ void FFPASettings::BuildConfiguration()
 			"Jumps, the Jetpack and Boost Jets stay the same."),
 		Defaults.SpeedLevel, MinLevel, MaxLevel);
 	AddSlider(HudXKey,
-		LOCTEXT("CfgHudXName", "Energy bar position: left to right (%)"),
+		LOCTEXT("CfgHudXName", "Energy bar: left to right"),
 		LOCTEXT("CfgHudXTooltip", "Where the suit's energy bar sits on the screen. 0 is the left edge, 100 the right edge."),
 		FMath::RoundToInt(Defaults.HudPosition.X * 100.0), 0, 100);
 	AddSlider(HudYKey,
-		LOCTEXT("CfgHudYName", "Energy bar position: top to bottom (%)"),
+		LOCTEXT("CfgHudYName", "Energy bar: top to bottom"),
 		LOCTEXT("CfgHudYTooltip", "Where the suit's energy bar sits on the screen. 0 is the top edge, 100 the bottom edge."),
 		FMath::RoundToInt(Defaults.HudPosition.Y * 100.0), 0, 100);
 
