@@ -1,0 +1,202 @@
+#include "FPASettings.h"
+#include "FPAContent.h"
+#include "FPAPowerArmor.h"
+#include "FPAResearch.h"
+#include "FicsitPowerArmorModule.h"
+#include "FGCharacterPlayer.h"
+#include "Configuration/ConfigManager.h"
+#include "Configuration/Properties/ConfigPropertySection.h"
+#include "Configuration/Properties/ConfigPropertyInteger.h"
+#include "Configuration/Properties/WidgetExtension/CP_Integer.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+
+#define LOCTEXT_NAMESPACE "FicsitPowerArmor"
+
+namespace
+{
+	const TCHAR* ModReference = TEXT("FicsitPowerArmor");
+
+	const TCHAR* EnergyKey = TEXT("EnergyDifficulty");
+	const TCHAR* SpeedKey = TEXT("SpeedReduction");
+	const TCHAR* HudXKey = TEXT("HudHorizontal");
+	const TCHAR* HudYKey = TEXT("HudVertical");
+
+	FFPASettings CurrentSettings;
+	FFPASettings::FShown ShownSettings;
+
+	FFPASettings ReadSettings(const UWorld* World)
+	{
+		FFPASettings Settings;
+		const UGameInstance* GameInstance = World ? World->GetGameInstance() : nullptr;
+		UConfigManager* ConfigManager = GameInstance ? GameInstance->GetSubsystem<UConfigManager>() : nullptr;
+		FConfigId ConfigId;
+		ConfigId.ModReference = ModReference;
+		const UConfigPropertySection* Root = ConfigManager ? ConfigManager->GetConfigurationRootSection(ConfigId) : nullptr;
+		if (!Root)
+		{
+			return Settings;
+		}
+		auto Read = [Root](const TCHAR* Key, int32 Default)
+		{
+			const UConfigPropertyInteger* Property = Cast<UConfigPropertyInteger>(Root->SectionProperties.FindRef(Key));
+			return Property ? Property->Value : Default;
+		};
+		// The file can be edited by hand, so the values are clamped here too.
+		auto ReadShare = [&Read](const TCHAR* Key, double Default)
+		{
+			return FMath::Clamp(Read(Key, FMath::RoundToInt(Default * 100.0)), 0, 100) / 100.0;
+		};
+		Settings.EnergyLevel = FFPASettings::Clamp(Read(EnergyKey, Settings.EnergyLevel));
+		Settings.SpeedLevel = FFPASettings::Clamp(Read(SpeedKey, Settings.SpeedLevel));
+		Settings.HudPosition.X = ReadShare(HudXKey, Settings.HudPosition.X);
+		Settings.HudPosition.Y = ReadShare(HudYKey, Settings.HudPosition.Y);
+		return Settings;
+	}
+}
+
+const FFPASettings& FFPASettings::Get()
+{
+	return CurrentSettings;
+}
+
+const FFPASettings::FShown& FFPASettings::GetShown()
+{
+	return ShownSettings;
+}
+
+float FFPASettings::FlightSpeed(float FullSpeed, int32 SpeedLevel)
+{
+	return FullSpeed > FFPAContent::BaseSprintSpeed
+		? FMath::Lerp(FFPAContent::BaseSprintSpeed, FullSpeed, SpeedShare(SpeedLevel)) : FullSpeed;
+}
+
+void FFPASettings::Poll(const UWorld* World)
+{
+	if (!World)
+	{
+		return;
+	}
+	const FFPASettings Before = CurrentSettings;
+	CurrentSettings = ReadSettings(World);
+	if (CurrentSettings.EnergyLevel != Before.EnergyLevel || CurrentSettings.SpeedLevel != Before.SpeedLevel
+		|| CurrentSettings.HudPosition != Before.HudPosition)
+	{
+		UE_LOG(LogFicsitPowerArmor, Log, TEXT("Settings: energy difficulty %d (%.2fx use, %.2fx charging), speed reduction %d (%.0f%% of the extra speed), HUD at %.0f%%, %.0f%%"),
+			CurrentSettings.EnergyLevel, EnergyUse(CurrentSettings.EnergyLevel), Charging(CurrentSettings.EnergyLevel),
+			CurrentSettings.SpeedLevel, SpeedShare(CurrentSettings.SpeedLevel) * 100.f,
+			CurrentSettings.HudPosition.X * 100.0, CurrentSettings.HudPosition.Y * 100.0);
+	}
+
+	// Nobody reads item texts on a dedicated server.
+	if (World->GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	FShown Wanted = ShownSettings;
+	Wanted.SpeedLevel = CurrentSettings.SpeedLevel;
+	APlayerController* PC = World->GetGameInstance() ? World->GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr;
+	if (World->GetNetMode() != NM_Client)
+	{
+		Wanted.EnergyLevel = CurrentSettings.EnergyLevel;
+	}
+	else if (const AFGCharacterPlayer* Character = PC ? Cast<AFGCharacterPlayer>(PC->GetPawn()) : nullptr)
+	{
+		// The host's level counts, and the suit brings it along.
+		if (const AFPAPowerArmor* Suit = Cast<AFPAPowerArmor>(Character->GetEquipmentInSlot(EEquipmentSlot::ES_BODY)))
+		{
+			Wanted.EnergyLevel = Suit->GetEnergyLevel();
+		}
+	}
+	if (PC && PC->GetPawn())
+	{
+		FKey Boost;
+		AFPAPowerArmor::FindBoundKeys(PC, Wanted.ModuleKey, Wanted.ViewKey, Boost);
+	}
+	if (Wanted == ShownSettings)
+	{
+		return;
+	}
+	ShownSettings = Wanted;
+	FFPAContent::RefreshDescriptions();
+	for (const TSubclassOf<UFPAResearchSchematic>& Research : UFPAResearchSchematic::GetAll())
+	{
+		Research->GetDefaultObject<UFPAResearchSchematic>()->RefreshText();
+	}
+}
+
+void FFPASettings::BuildConfiguration()
+{
+	UFPAModConfiguration* Config = GetMutableDefault<UFPAModConfiguration>();
+	if (Config->RootSection)
+	{
+		return;
+	}
+
+	// SML's Blueprint property classes carry the menu widgets. Fall back to the plain classes if they ever move.
+	UClass* SectionClass = LoadClass<UConfigPropertySection>(nullptr,
+		TEXT("/SML/Interface/UI/Menu/Mods/ConfigProperties/BP_ConfigPropertySection.BP_ConfigPropertySection_C"));
+	UClass* IntegerClass = LoadClass<UConfigPropertyInteger>(nullptr,
+		TEXT("/SML/Interface/UI/Menu/Mods/ConfigProperties/BP_ConfigPropertyInteger.BP_ConfigPropertyInteger_C"));
+	if (!SectionClass || !IntegerClass)
+	{
+		UE_LOG(LogFicsitPowerArmor, Warning, TEXT("SML config property classes not found; using plain ones (section: %s, integer: %s)"),
+			SectionClass ? TEXT("ok") : TEXT("missing"), IntegerClass ? TEXT("ok") : TEXT("missing"));
+	}
+
+	UConfigPropertySection* Root = NewObject<UConfigPropertySection>(Config,
+		SectionClass ? SectionClass : UConfigPropertySection::StaticClass(), TEXT("RootSection"));
+
+	auto AddSlider = [Root, IntegerClass](const TCHAR* Key, const FText& Name, const FText& Tooltip, int32 Default, int32 Min, int32 Max)
+	{
+		UConfigPropertyInteger* Property = NewObject<UConfigPropertyInteger>(Root,
+			IntegerClass ? IntegerClass : UConfigPropertyInteger::StaticClass(), Key);
+		Property->DisplayName = Name;
+		Property->Tooltip = Tooltip;
+		Property->DefaultValue = Default;
+		Property->Value = Default;
+		if (UCP_Integer* Slider = Cast<UCP_Integer>(Property))
+		{
+			Slider->WidgetType = ECP_IntegerWidgetType::CPI_Slider;
+			Slider->MinValue = Min;
+			Slider->MaxValue = Max;
+		}
+		Root->SectionProperties.Add(Key, Property);
+	};
+	const FFPASettings Defaults;
+	AddSlider(EnergyKey,
+		LOCTEXT("CfgEnergyName", "Energy difficulty (1 = normal)"),
+		LOCTEXT("CfgEnergyTooltip",
+			"How hard it is to keep the suit powered. 1 is the normal balance.\n"
+			"Each step up makes every module use 10% more energy and the suit charge 5% slower.\n"
+			"At 10, modules use 1.9x the energy and the suit charges at 55%.\n"
+			"In multiplayer, the host's setting counts for everyone."),
+		Defaults.EnergyLevel, MinLevel, MaxLevel);
+	AddSlider(SpeedKey,
+		LOCTEXT("CfgSpeedName", "Speed reduction (1 = full speed)"),
+		LOCTEXT("CfgSpeedTooltip",
+			"Slows down the suit's walking, sprinting and flying. 1 is full speed.\n"
+			"Each step up takes off 10% of the speed the suit adds. At 10, you move a little faster than without the suit.\n"
+			"Jumps, the Jetpack and Boost Jets stay the same."),
+		Defaults.SpeedLevel, MinLevel, MaxLevel);
+	AddSlider(HudXKey,
+		LOCTEXT("CfgHudXName", "Energy bar position: left to right (%)"),
+		LOCTEXT("CfgHudXTooltip", "Where the suit's energy bar sits on the screen. 0 is the left edge, 100 the right edge."),
+		FMath::RoundToInt(Defaults.HudPosition.X * 100.0), 0, 100);
+	AddSlider(HudYKey,
+		LOCTEXT("CfgHudYName", "Energy bar position: top to bottom (%)"),
+		LOCTEXT("CfgHudYTooltip", "Where the suit's energy bar sits on the screen. 0 is the top edge, 100 the bottom edge."),
+		FMath::RoundToInt(Defaults.HudPosition.Y * 100.0), 0, 100);
+
+	Config->RootSection = Root;
+}
+
+UFPAModConfiguration::UFPAModConfiguration()
+{
+	ConfigId.ModReference = ModReference;
+	DisplayName = LOCTEXT("CfgName", "FICSIT Exosuit");
+	Description = LOCTEXT("CfgDescription", "Energy difficulty, suit speed, and where the energy bar sits. Changes apply right away.");
+}
+
+#undef LOCTEXT_NAMESPACE

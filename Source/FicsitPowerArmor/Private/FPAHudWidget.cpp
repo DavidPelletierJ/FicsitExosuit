@@ -1,4 +1,5 @@
 #include "FPAHudWidget.h"
+#include "FPASettings.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
@@ -42,12 +43,11 @@ void UFPAHudWidget::BuildLayout()
 	WidgetTree->RootWidget = Root;
 
 	UVerticalBox* Box = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("EnergyBox"));
-	UCanvasPanelSlot* BoxSlot = Root->AddChildToCanvas(Box);
-	BoxSlot->SetAnchors(FAnchors(0.f, 1.f));
-	BoxSlot->SetAlignment(FVector2D(0.f, 1.f));
-	// Bottom left, above the equipment slots and the icon of the item in hand (raised from -180 at the user's request).
-	BoxSlot->SetPosition(FVector2D(40.f, -310.f));
+	BoxSlot = Root->AddChildToCanvas(Box);
 	BoxSlot->SetAutoSize(true);
+	// By default bottom left, above the equipment slots and the icon of the item in hand.
+	ScreenPosition = FVector2D(-1.0, -1.0);
+	SetScreenPosition(FFPASettings::Get().HudPosition);
 
 	UTextBlock* Label = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("EnergyLabel"));
 	Label->SetText(LOCTEXT("HudLabel", "EXOSUIT"));
@@ -97,6 +97,19 @@ void UFPAHudWidget::BuildLayout()
 	}
 
 	SetVisibility(ESlateVisibility::HitTestInvisible);
+}
+
+void UFPAHudWidget::SetScreenPosition(const FVector2D& Position)
+{
+	if (!BoxSlot || Position == ScreenPosition)
+	{
+		return;
+	}
+	ScreenPosition = Position;
+	// The same share for the anchor and the bar's own pivot: at 0 its left edge touches the screen's, at 1 its right edge.
+	BoxSlot->SetAnchors(FAnchors(Position.X, Position.Y));
+	BoxSlot->SetAlignment(Position);
+	BoxSlot->SetPosition(FVector2D::ZeroVector);
 }
 
 void UFPAHudWidget::SetEnergy(float Energy, float MaxEnergy)

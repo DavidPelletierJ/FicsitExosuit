@@ -2,6 +2,7 @@
 #include "FPAContent.h"
 #include "FPAHudWidget.h"
 #include "FPAModuleScreen.h"
+#include "FPASettings.h"
 #include "FicsitPowerArmorModule.h"
 #include "FGCharacterPlayer.h"
 #include "FGCharacterMovementComponent.h"
@@ -70,6 +71,7 @@ void AFPAPowerArmor::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME(AFPAPowerArmor, bFuelChoiceMade);
 	DOREPLIFETIME(AFPAPowerArmor, EnabledFuels);
 	DOREPLIFETIME(AFPAPowerArmor, bOnGridPower);
+	DOREPLIFETIME(AFPAPowerArmor, EnergyLevel);
 }
 
 const FFPAResearchEffect& AFPAPowerArmor::GetResearch() const
@@ -192,8 +194,9 @@ FFPASuitStats AFPAPowerArmor::GetStats() const
 	const float CellResearch = ModuleCapacity > 0.f ? Research.BaseCapacity : 0.f;
 	const float ChargerResearch = ModuleRecharge > 0.f ? Research.BaseRecharge : 0.f;
 	Stats.MaxEnergy = FMath::Max(BaseMaxEnergy + CellResearch + ModuleCapacity * (1.f + Research.BatteryBoost), 0.f);
-	Stats.RechargeRate = BaseRechargeRate + ChargerResearch + ModuleRecharge * (1.f + Research.CapacitorBoost);
-	Stats.GeneratorRate *= 1.f + Research.GeneratorRateBoost;
+	const float Charging = FFPASettings::Charging(EnergyLevel);
+	Stats.RechargeRate = (BaseRechargeRate + ChargerResearch + ModuleRecharge * (1.f + Research.CapacitorBoost)) * Charging;
+	Stats.GeneratorRate *= (1.f + Research.GeneratorRateBoost) * Charging;
 	Stats.GeneratorEfficiency = FFPAContent::GeneratorEfficiency + Research.GeneratorEfficiency;
 
 	// Movement: each upgrade line improves its module, so it needs the module installed.
@@ -223,13 +226,18 @@ FFPASuitStats AFPAPowerArmor::GetStats() const
 	{
 		Stats.BoostSpeed += Research.BoostSpeed;
 	}
+	// The wearer's speed setting. Jumps, the Jetpack and dashes are left alone.
+	Stats.SprintSpeedAdd *= FFPASettings::SpeedShare(SpeedLevel);
+	Stats.WalkSpeedAdd *= FFPASettings::SpeedShare(SpeedLevel);
+	Stats.FlightSpeed = FFPASettings::FlightSpeed(Stats.FlightSpeed, SpeedLevel);
 
 	// Protection.
 	Stats.DamageReduction = FMath::Clamp(PlatingReduction, 0.f, FFPAContent::MaxDamageReduction + Research.ArmorCap);
 	Stats.RepairRate *= 1.f + Research.RepairRateBoost;
 
-	// Energy use: every module gets the general reduction; protection upgrades make their module 2x, 3x, 4x as efficient.
-	const float General = 1.f - FMath::Clamp(Research.EnergyCostReduction, 0.f, 0.9f);
+	// Energy use: every module gets the general reduction and the energy difficulty; protection upgrades make their
+	// module 2x, 3x, 4x as efficient.
+	const float General = (1.f - FMath::Clamp(Research.EnergyCostReduction, 0.f, 0.9f)) * FFPASettings::EnergyUse(EnergyLevel);
 	auto Efficient = [](float Efficiency) { return 1.f / (1.f + FMath::Max(Efficiency, 0.f)); };
 	Stats.Drain *= General;
 	Stats.DrainWhileSprinting *= General;
@@ -262,10 +270,33 @@ void AFPAPowerArmor::NormalizeSlots()
 	Modules.SetNum(Wanted);
 }
 
+void AFPAPowerArmor::UpdateSettings()
+{
+	const FFPASettings& Settings = FFPASettings::Get();
+	if (HasAuthority())
+	{
+		EnergyLevel = Settings.EnergyLevel;
+	}
+	if (IsEquipped() && IsLocalInstigator() && SpeedLevel != Settings.SpeedLevel)
+	{
+		SpeedLevel = Settings.SpeedLevel;
+		if (!HasAuthority())
+		{
+			Server_SetSpeedLevel(SpeedLevel);
+		}
+	}
+}
+
+void AFPAPowerArmor::Server_SetSpeedLevel_Implementation(int32 Level)
+{
+	SpeedLevel = FFPASettings::Clamp(Level);
+}
+
 void AFPAPowerArmor::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
+	UpdateSettings();
 	UpdateSuitTint(IsEquipped());
 
 	const FFPASuitStats Stats = GetStats();
@@ -751,6 +782,7 @@ void AFPAPowerArmor::UpdateLocalUi()
 		}
 		HudWidget->SetEnergy(Energy, GetStats().MaxEnergy);
 		HudWidget->SetGridPower(bOnGridPower);
+		HudWidget->SetScreenPosition(FFPASettings::Get().HudPosition);
 		if (const UFGCharacterMovementComponent* Movement = GetWearerMovement())
 		{
 			HudWidget->SetSpeed(Movement->Velocity.Size2D(), Movement->GetMaxSpeed());
@@ -1128,6 +1160,14 @@ namespace
 	}
 }
 
+void AFPAPowerArmor::FindBoundKeys(APlayerController* PC, FKey& OutModule, FKey& OutView, FKey& OutBoost)
+{
+	const AFPAPowerArmor* Defaults = GetDefault<AFPAPowerArmor>();
+	OutModule = FindBoundSuitKey(PC, TEXT("/FicsitPowerArmor/Input/IA_FPA_ModuleScreen.IA_FPA_ModuleScreen"), TEXT("FPA_ModuleScreen"), Defaults->ModuleScreenKey);
+	OutView = FindBoundSuitKey(PC, TEXT("/FicsitPowerArmor/Input/IA_FPA_ThirdPerson.IA_FPA_ThirdPerson"), TEXT("FPA_ThirdPerson"), Defaults->ThirdPersonKey);
+	OutBoost = FindBoundSuitKey(PC, TEXT("/FicsitPowerArmor/Input/IA_FPA_Boost.IA_FPA_Boost"), TEXT("FPA_Boost"), Defaults->BoostKey);
+}
+
 void AFPAPowerArmor::RefreshBoundKeys(APlayerController* PC)
 {
 	const UWorld* World = GetWorld();
@@ -1138,9 +1178,8 @@ void AFPAPowerArmor::RefreshBoundKeys(APlayerController* PC)
 	}
 	KeysCheckedTime = Now;
 
-	const FKey Module = FindBoundSuitKey(PC, TEXT("/FicsitPowerArmor/Input/IA_FPA_ModuleScreen.IA_FPA_ModuleScreen"), TEXT("FPA_ModuleScreen"), ModuleScreenKey);
-	const FKey View = FindBoundSuitKey(PC, TEXT("/FicsitPowerArmor/Input/IA_FPA_ThirdPerson.IA_FPA_ThirdPerson"), TEXT("FPA_ThirdPerson"), ThirdPersonKey);
-	const FKey Boost = FindBoundSuitKey(PC, TEXT("/FicsitPowerArmor/Input/IA_FPA_Boost.IA_FPA_Boost"), TEXT("FPA_Boost"), BoostKey);
+	FKey Module, View, Boost;
+	FindBoundKeys(PC, Module, View, Boost);
 	if (Module != BoundModuleKey || View != BoundViewKey || Boost != BoundBoostKey)
 	{
 		BoundModuleKey = Module;

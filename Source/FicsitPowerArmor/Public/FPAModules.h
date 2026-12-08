@@ -15,11 +15,15 @@ public:
 	virtual void DispatchLifecycleEvent(ELifecyclePhase Phase) override;
 };
 
-/** Root game world module: registers the mod's schematics with the game. */
+/** Root game world module: registers the mod's schematics with the game and keeps the settings current. */
 UCLASS()
 class FICSITPOWERARMOR_API UFPAGameWorldModule : public UGameWorldModule
 {
 	GENERATED_BODY()
 public:
 	UFPAGameWorldModule();
+	virtual void DispatchLifecycleEvent(ELifecyclePhase Phase) override;
+
+private:
+	void PollSettings();
 };

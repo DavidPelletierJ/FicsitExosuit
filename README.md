@@ -71,6 +71,18 @@ K, L and Left Alt can be changed in **Options → Controls → Keybinds → FICS
 
 The Fuel Generator's fuels can be turned on or off one by one in the module screen. The cheapest fuel burns first.
 
+## Settings
+
+Open **Mods** in the main menu or the pause menu and pick **FICSIT Exosuit**. Changes apply right away.
+
+| Setting | What it does |
+|---|---|
+| **Energy difficulty** (1 to 10) | 1 is the normal balance. Each step up makes every module use 10% more energy and the suit charge 5% slower. At 10, modules use 1.9x the energy and the suit charges at 55% |
+| **Speed reduction** (1 to 10) | 1 is full speed. Each step up takes off 10% of the walking, sprinting and flying speed the suit adds. Jumps, the Jetpack and Boost Jets stay the same |
+| **Energy bar position** | Two sliders that move the suit's energy bar anywhere on the screen |
+
+Item tooltips, the module screen and the MAM show the numbers with your settings included. The tables on this page are for both sliders at 1.
+
 ## Good to know
 
 - **The suit takes the Body slot,** so it replaces the Hazmat Suit. The Radiation Shielding module does the Hazmat Suit's job.
@@ -86,6 +98,11 @@ The Fuel Generator's fuels can be turned on or off one by one in the module scre
 
 ## Changelog
 
+- **1.2.0:** Settings, from player feedback.
+  - **Energy difficulty slider:** 1 to 10, for a tougher suit that uses more energy and charges slower. 1 is the same balance as before.
+  - **Speed reduction slider:** 1 to 10, if the suit is too fast for you.
+  - **Movable energy bar:** put it anywhere on the screen.
+  - **The suit's description** now says which keys open the module screen and switch to third person, using your own keybinds.
 - **1.1.0:** Flight.
   - **New modules:** Hover Thrusters (double-tap Jump to fly on suit energy, no Jetpack or Hoverpack needed) and Boost Jets (Left Alt dashes you where you look while in the air, flying or on the Hoverpack).
   - **Grid power:** within 30 m of a powered power line, flying uses no suit energy and works even with an empty suit. The HUD shows when you are on grid power.

@@ -101,6 +101,9 @@ public:
 	/** Fills in cost, icon, the reward cards and the dependency on the parent from the table. Called at startup. */
 	void Setup(UClass* InfoUnlockClass);
 
+	/** Writes what this research changes into its description and reward card, with the mod's settings included. */
+	void RefreshText();
+
 	/** Each research step of one upgrade line (FFPAContent line key), Mk.2 first. */
 	static TArray<FFPAResearchEffect> GetLineSteps(const TCHAR* LineKey);
 

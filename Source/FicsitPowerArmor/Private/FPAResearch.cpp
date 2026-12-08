@@ -1,4 +1,5 @@
 #include "FPAResearch.h"
+#include "FPASettings.h"
 #include "FicsitPowerArmorModule.h"
 #include "FGSchematicManager.h"
 #include "FPAContent.h"
@@ -645,10 +646,13 @@ void FFPAResearchEffect::Add(const FFPAResearchEffect& Other)
 
 FText FFPAResearchEffect::Describe() const
 {
+	const FFPASettings::FShown& Shown = FFPASettings::GetShown();
+	const float Charging = FFPASettings::Charging(Shown.EnergyLevel);
+	const float SpeedShare = FFPASettings::SpeedShare(Shown.SpeedLevel);
 	TArray<FText> Lines;
 	auto Line = [&Lines](bool bHas, const FText& Text) { if (bHas) { Lines.Add(Text); } };
 	Line(BaseCapacity > 0.f, FText::Format(LOCTEXT("EBaseCapacity", "+{0} MJ suit capacity (with a Battery Cell Module installed)"), FText::AsNumber(BaseCapacity)));
-	Line(BaseRecharge > 0.f, FText::Format(LOCTEXT("EBaseRecharge", "+{0} MJ/s suit recharge (with a Capacitor Module installed)"), FText::AsNumber(BaseRecharge)));
+	Line(BaseRecharge > 0.f, FText::Format(LOCTEXT("EBaseRecharge", "+{0} MJ/s suit recharge (with a Capacitor Module installed)"), FText::AsNumber(FMath::RoundToInt(BaseRecharge * Charging * 100.f) / 100.f)));
 	Line(EnergyCostReduction > 0.f, FText::Format(LOCTEXT("ECost", "All modules use {0}% less energy"), Percent(EnergyCostReduction)));
 	Line(BatteryBoost > 0.f, FText::Format(LOCTEXT("EBattery", "Battery Cell Modules hold {0}% more"), Percent(BatteryBoost)));
 	Line(CapacitorBoost > 0.f, FText::Format(LOCTEXT("ECapacitor", "Capacitor Modules charge {0}% faster"), Percent(CapacitorBoost)));
@@ -656,15 +660,15 @@ FText FFPAResearchEffect::Describe() const
 	Line(GeneratorEfficiency > 0.f, FText::Format(LOCTEXT("EGenEff", "Fuel Generator Modules keep {0}% more of each fuel's energy"), Percent(GeneratorEfficiency)));
 	const FText NeedsModule = LOCTEXT("ENeedsModule", "with the module installed");
 	auto MetersPerSecond = [](float CmPerSecond) { return FText::AsNumber(FMath::RoundToInt(CmPerSecond / 10.f) / 10.f); };
-	Line(SprintSpeed > 0.f, FText::Format(LOCTEXT("ESprint", "Sprint Servos: +{0} m/s sprint speed {1}"), MetersPerSecond(SprintSpeed), NeedsModule));
-	Line(WalkSpeed > 0.f, FText::Format(LOCTEXT("EWalk", "Sprint Servos: +{0} m/s walking speed {1}"), MetersPerSecond(WalkSpeed), NeedsModule));
+	Line(SprintSpeed > 0.f, FText::Format(LOCTEXT("ESprint", "Sprint Servos: +{0} m/s sprint speed {1}"), MetersPerSecond(SprintSpeed * SpeedShare), NeedsModule));
+	Line(WalkSpeed > 0.f, FText::Format(LOCTEXT("EWalk", "Sprint Servos: +{0} m/s walking speed {1}"), MetersPerSecond(WalkSpeed * SpeedShare), NeedsModule));
 	Line(JumpHeight > 0.f, FText::Format(LOCTEXT("EJump", "Jump Boosters: +{0}% of a normal jump's height {1}"), Percent(JumpHeight), NeedsModule));
 	Line(FallEfficiency > 0.f, LOCTEXT("EFall", "Fall Dampeners: one more step of efficiency (Mk.2 = 1/2 the energy, Mk.3 = 1/3, Mk.4 = 1/4, Mk.5 = 1/5)"));
 	Line(JetpackThrust > 0.f, FText::Format(LOCTEXT("EJetThrust", "Jetpack Thrusters: +{0}% of the Jetpack's normal thrust, climb and sideways speed {1}"), Percent(JetpackThrust), NeedsModule));
 	Line(JetpackFuelEfficiency > 0.f, LOCTEXT("EJetFuel", "Jetpack Thrusters: one more step of fuel efficiency (Mk.2 = 1/2 the fuel, Mk.3 = 1/3, Mk.4 = 1/4, Mk.5 = 1/5)"));
 	Line(JetpackRefill > 0.f, LOCTEXT("EJetRefill", "Jetpack Thrusters: the tank refills faster (Mk.2 = 2x, Mk.3 = 3x, Mk.4 = 4x, Mk.5 = 5x)"));
 	Line(HoverSpeed > 0.f, FText::Format(LOCTEXT("EHoverSpeed", "Hover Thrusters: +{0} m/s flying speed sprinting (+{1} m/s otherwise) {2}"),
-		MetersPerSecond(HoverSpeed), MetersPerSecond(HoverSpeed * FFPAContent::FlightCruiseShare), NeedsModule));
+		MetersPerSecond(HoverSpeed * SpeedShare), MetersPerSecond(HoverSpeed * SpeedShare * FFPAContent::FlightCruiseShare), NeedsModule));
 	Line(HoverEfficiency > 0.f, LOCTEXT("EHoverEff", "Hover Thrusters: one more step of efficiency while flying (Mk.2 = 1/2 the energy, Mk.3 = 1/3, Mk.4 = 1/4, Mk.5 = 1/5)"));
 	Line(BoostSpeed > 0.f, FText::Format(LOCTEXT("EBoost", "Boost Jets: +{0} m/s dash speed {1}"), MetersPerSecond(BoostSpeed), NeedsModule));
 	Line(ArmorPerPlate > 0.f, FText::Format(LOCTEXT("EArmor", "Each Armor Plating Module blocks {0}% more damage"), Percent(ArmorPerPlate)));
@@ -720,8 +724,6 @@ UFPAResearchSchematic::UFPAResearchSchematic()
 	if (const FResearchDef* Def = FindResearchDef(GetClass()))
 	{
 		mDisplayName = Def->Name;
-		mDescription = FText::Format(LOCTEXT("ResearchDesc", "{0}\n\n{1}\n\nWorks while you wear the FICSIT Exosuit and it has energy."),
-			Def->Flavor, Def->Effect.Describe());
 		mTimeToComplete = GetResearchCostTiers()[GetResearchCostTier(*Def)].Seconds;
 		TreeCoordinates = Def->Coordinates;
 		Tree = Def->Tree;
@@ -779,6 +781,39 @@ void UFPAResearchSchematic::Setup(UClass* InfoUnlockClass)
 	mSchematicIcon.SetResourceObject(Icon);
 	mSchematicIcon.ImageSize = FVector2D(256.f, 256.f);
 
+	// One info-only reward card, its label saying what this Mk changes (the MAM shows no hover text for info-only cards;
+	// a second card with the module's recipe was tried and looked out of place).
+	mUnlocks.Reset();
+	if (InfoUnlockClass)
+	{
+		UFGUnlock* Info = NewObject<UFGUnlock>(this, InfoUnlockClass);
+		KeepResearchObjectAlive(Info);
+		SetReflected(Info, TEXT("mUnlockIconBig"), TObjectPtr<UTexture2D>(Icon));
+		SetReflected(Info, TEXT("mUnlockIconSmall"), TObjectPtr<UTexture2D>(Icon));
+		mUnlocks.Add(Info);
+	}
+	RefreshText();
+
+	mSchematicDependencies.Reset();
+	if (Parents.Num() > 0)
+	{
+		UFPASchematicPurchasedDependency* Dependency = NewObject<UFPASchematicPurchasedDependency>(this);
+		KeepResearchObjectAlive(Dependency);
+		Dependency->SetSchematics(TArray<TSubclassOf<UFGSchematic>>(Parents));
+		mSchematicDependencies.Add(Dependency);
+	}
+}
+
+void UFPAResearchSchematic::RefreshText()
+{
+	const FResearchDef* Def = FindResearchDef(GetClass());
+	if (!Def)
+	{
+		return;
+	}
+	const FText About = Def->Effect.Describe();
+	mDescription = FText::Format(LOCTEXT("ResearchDesc", "{0}\n\n{1}\n\nWorks while you wear the FICSIT Exosuit and it has energy."), Def->Flavor, About);
+
 	// What this Mk changes: its line's research before it, and with it.
 	const TCHAR* LineKey = ResearchLineKey(Def->ClassName);
 	FFPAResearchEffect Before;
@@ -795,28 +830,13 @@ void UFPAResearchSchematic::Setup(UClass* InfoUnlockClass)
 	FFPAResearchEffect After = Before;
 	After.Add(Def->Effect);
 	const FText Changes = LineKey ? FFPAContent::GetUpgradeSummary(LineKey, Before, After) : FText::GetEmpty();
-
-	// One info-only reward card, its label saying what this Mk changes (the MAM shows no hover text for info-only cards;
-	// a second card with the module's recipe was tried and looked out of place).
-	mUnlocks.Reset();
-	if (InfoUnlockClass)
+	for (UFGUnlock* Info : mUnlocks)
 	{
-		UFGUnlock* Info = NewObject<UFGUnlock>(this, InfoUnlockClass);
-		KeepResearchObjectAlive(Info);
-		SetReflected(Info, TEXT("mUnlockName"), Changes.IsEmpty() ? mDisplayName : Changes);
-		SetReflected(Info, TEXT("mUnlockDescription"), Def->Effect.Describe());
-		SetReflected(Info, TEXT("mUnlockIconBig"), TObjectPtr<UTexture2D>(Icon));
-		SetReflected(Info, TEXT("mUnlockIconSmall"), TObjectPtr<UTexture2D>(Icon));
-		mUnlocks.Add(Info);
-	}
-
-	mSchematicDependencies.Reset();
-	if (Parents.Num() > 0)
-	{
-		UFPASchematicPurchasedDependency* Dependency = NewObject<UFPASchematicPurchasedDependency>(this);
-		KeepResearchObjectAlive(Dependency);
-		Dependency->SetSchematics(TArray<TSubclassOf<UFGSchematic>>(Parents));
-		mSchematicDependencies.Add(Dependency);
+		if (Info)
+		{
+			SetReflected(Info, TEXT("mUnlockName"), Changes.IsEmpty() ? mDisplayName : Changes);
+			SetReflected(Info, TEXT("mUnlockDescription"), About);
+		}
 	}
 }
 

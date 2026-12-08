@@ -1,4 +1,5 @@
 #include "FPAModuleScreen.h"
+#include "FPASettings.h"
 #include "FPAPowerArmor.h"
 #include "FPAContent.h"
 #include "FGCharacterPlayer.h"
@@ -391,6 +392,8 @@ FString UFPAModuleScreen::MakeSignature() const
 		R.GeneratorRateBoost, R.GeneratorEfficiency, R.SprintSpeed, R.WalkSpeed, R.JumpHeight, R.FallEfficiency,
 		R.ArmorPerPlate, R.ArmorCap, R.GasEfficiency, R.RadiationEfficiency, R.ShieldEfficiency, R.RepairRateBoost, R.BaseCapacity);
 	Signature += FString::Printf(TEXT("|%g,%g,%g"), R.JetpackThrust, R.JetpackFuelEfficiency, R.JetpackRefill);
+	// The mod's settings change the tooltips' numbers too.
+	Signature += FString::Printf(TEXT("|%d,%d"), FFPASettings::GetShown().EnergyLevel, FFPASettings::GetShown().SpeedLevel);
 
 	// Fuel Generator fuels: whether the row shows, each fuel's on/off state and how many are carried.
 	Signature += TEXT("|");

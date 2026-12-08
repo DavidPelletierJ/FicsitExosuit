@@ -220,7 +220,17 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "PowerArmor")
 	FKey BoostKey;
 
+	/** The energy difficulty this suit runs at (FFPASettings): the host's. */
+	int32 GetEnergyLevel() const { return EnergyLevel; }
+
+	/** The keys bound to the suit's actions. Invalid where the player cleared the binding. */
+	static void FindBoundKeys(class APlayerController* PC, FKey& OutModule, FKey& OutView, FKey& OutBoost);
+
 protected:
+	/** The wearer's own speed setting (FFPASettings). */
+	UFUNCTION(Server, Reliable)
+	void Server_SetSpeedLevel(int32 Level);
+
 	UFUNCTION(Server, Reliable)
 	void Server_InstallModule(TSubclassOf<UFPAModuleDescriptor> Module);
 
@@ -255,6 +265,14 @@ protected:
 	float FuelBuffer = 0.f;
 
 private:
+	/** Takes over changes to the mod's settings. */
+	void UpdateSettings();
+
+	/** See FFPASettings. The energy level is the host's; the speed level is the wearer's, known to them and the server. */
+	UPROPERTY(Replicated)
+	int32 EnergyLevel = 1;
+	int32 SpeedLevel = 1;
+
 	/** Makes Modules as long as the slot count (keeping any installed module past the end). */
 	void NormalizeSlots();
 

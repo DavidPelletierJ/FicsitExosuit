@@ -15,7 +15,7 @@ public:
 	UFPADesc_PowerArmor();
 	void SetIcons(class UTexture2D* Small, class UTexture2D* Big);
 
-	/** Appends the suit's upgrade numbers (Module Racks, Power Management) to its description. */
+	/** Rewrites the suit's description: its keys and the mod's settings (FFPASettings), then its upgrade numbers (Module Racks, Power Management). */
 	void SetUpgradeText(const FText& Upgrades);
 };
 
@@ -450,7 +450,7 @@ struct FFPAContent
 	/** What a research changes, e.g. "Top walking speed: 15 m/s → 20 m/s", one line per number. */
 	static FText GetUpgradeSummary(const TCHAR* Line, const struct FFPAResearchEffect& Before, const struct FFPAResearchEffect& After);
 
-	/** Writes every module's (and the suit's) numbers at each Mk into its description. Called at startup after the research setup. */
+	/** Writes every module's (and the suit's) numbers at each Mk into its description. Called at startup after the research setup, and when the settings or keys they mention change. */
 	static void RefreshDescriptions();
 
 	/** Damage types the Gas Filter blocks (the Gas Mask's list). Filled in by InitializeDefaults. */

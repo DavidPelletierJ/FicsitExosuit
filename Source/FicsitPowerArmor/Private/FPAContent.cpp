@@ -1,4 +1,5 @@
 #include "FPAContent.h"
+#include "FPASettings.h"
 #include "FPAPowerArmor.h"
 #include "FicsitPowerArmorModule.h"
 #include "Unlocks/FGUnlockRecipe.h"
@@ -125,10 +126,8 @@ UFPADesc_PowerArmor::UFPADesc_PowerArmor()
 {
 	mUseDisplayNameAndDescription = true;
 	mDisplayName = LOCTEXT("ArmorName", "FICSIT Exosuit");
-	mDescription = LOCTEXT("ArmorDesc",
-		"A powered body suit with its own energy cell. The cell slowly charges itself while worn.\n"
-		"Install modules in the suit's slots to upgrade it.\n\n"
-		"Takes the Body slot, in place of the Hazmat Suit.");
+	// Replaced at startup (SetUpgradeText).
+	mDescription = LOCTEXT("ArmorDesc", "A powered body suit with its own energy cell. The cell slowly charges itself while worn.");
 	mStackSize = EStackSize::SS_ONE;
 	// Normally computed from mStackSize in PostLoad, which never runs for a C++-only item (no asset).
 	// Left at 0, the item fits in no inventory slot ("Not Enough Space in Inventory").
@@ -145,10 +144,41 @@ void UFPADesc_PowerArmor::SetIcons(UTexture2D* Small, UTexture2D* Big)
 
 void UFPADesc_PowerArmor::SetUpgradeText(const FText& Upgrades)
 {
-	mDescription = FText::Format(LOCTEXT("ArmorDescMk", "{0}\n\n{1}"), LOCTEXT("ArmorDescBase",
-		"A powered body suit with its own energy cell. The cell slowly charges itself while worn.\n"
-		"Install modules in the suit's slots to upgrade it.\n\n"
-		"Takes the Body slot, in place of the Hazmat Suit."), Upgrades);
+	const FFPASettings::FShown& Shown = FFPASettings::GetShown();
+	TArray<FText> Sections;
+	Sections.Add(LOCTEXT("ArmorDescIntro", "A powered body suit with its own energy cell. The cell slowly charges itself while worn."));
+
+	// How to open the module screen, with the player's own keys.
+	const FText Keys = Shown.ModuleKey.IsValid()
+		? FText::Format(LOCTEXT("ArmorDescKey", "While wearing it, press {0} to open the module screen and install modules."), Shown.ModuleKey.GetDisplayName())
+		: LOCTEXT("ArmorDescNoKey", "Modules are installed in the module screen, which has no key right now.");
+	const FText ViewKey = Shown.ViewKey.IsValid()
+		? FText::Format(LOCTEXT("ArmorDescViewKey", "Press {0} for third person."), Shown.ViewKey.GetDisplayName()) : FText::GetEmpty();
+	Sections.Add(FText::Format(LOCTEXT("ArmorDescKeys", "{0}{1}{2}\nKeys: Options > Controls > Keybinds > FICSIT Exosuit."), Keys,
+		FText::FromString(ViewKey.IsEmpty() ? TEXT("") : TEXT("\n")), ViewKey));
+
+	Sections.Add(LOCTEXT("ArmorDescSlot", "Takes the Body slot, in place of the Hazmat Suit."));
+
+	// Mod settings that are not at their defaults, as every number below and on the modules includes them.
+	auto Percent = [](float Share) { return FText::AsNumber(FMath::RoundToInt(Share * 100.f)); };
+	TArray<FText> Tuned;
+	if (Shown.EnergyLevel > FFPASettings::MinLevel)
+	{
+		Tuned.Add(FText::Format(LOCTEXT("ArmorDescEnergy", "Energy difficulty {0}: modules use {1}% of the normal energy, charging is at {2}%"),
+			FText::AsNumber(Shown.EnergyLevel), Percent(FFPASettings::EnergyUse(Shown.EnergyLevel)), Percent(FFPASettings::Charging(Shown.EnergyLevel))));
+	}
+	if (Shown.SpeedLevel > FFPASettings::MinLevel)
+	{
+		Tuned.Add(FText::Format(LOCTEXT("ArmorDescSpeed", "Speed reduction {0}: the suit adds {1}% of its normal extra speed"),
+			FText::AsNumber(Shown.SpeedLevel), Percent(FFPASettings::SpeedShare(Shown.SpeedLevel))));
+	}
+	if (Tuned.Num() > 0)
+	{
+		Sections.Add(FText::Format(LOCTEXT("ArmorDescTuned", "Mod settings (included in all numbers):\n{0}"), FText::Join(FText::FromString(TEXT("\n")), Tuned)));
+	}
+
+	Sections.Add(Upgrades);
+	mDescription = FText::Join(FText::FromString(TEXT("\n\n")), Sections);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -232,27 +262,30 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 	}
 
 	// The module's numbers with MAM research applied the same way the suit applies it (FFPASuitStats). Without research
-	// (item descriptions) these are the plain Mk.1 numbers.
+	// (item descriptions) these are the plain Mk.1 numbers. The mod's settings are always included.
 	const FFPAResearchEffect NoResearch;
 	const FFPAResearchEffect& R = InResearch ? *InResearch : NoResearch;
-	const float General = 1.f - FMath::Clamp(R.EnergyCostReduction, 0.f, 0.9f);
+	const FFPASettings::FShown& Shown = FFPASettings::GetShown();
+	const float Charging = FFPASettings::Charging(Shown.EnergyLevel);
+	const float SpeedShare = FFPASettings::SpeedShare(Shown.SpeedLevel);
+	const float General = (1.f - FMath::Clamp(R.EnergyCostReduction, 0.f, 0.9f)) * FFPASettings::EnergyUse(Shown.EnergyLevel);
 	auto Efficient = [](float Efficiency) { return 1.f / (1.f + FMath::Max(Efficiency, 0.f)); };
 	auto Upgraded = [](float Base, float Added) { return Base > 0.f ? Base + Added : Base; };
 
 	const float Capacity = Defaults->CapacityBonus * (1.f + R.BatteryBoost);
-	const float Recharge = Defaults->RechargeBonus * (1.f + R.CapacitorBoost);
+	const float Recharge = Defaults->RechargeBonus * (1.f + R.CapacitorBoost) * Charging;
 	const float PassiveDrain = Defaults->PassiveDrain * General;
-	const float GeneratorRate = Defaults->GeneratorRate * (1.f + R.GeneratorRateBoost);
+	const float GeneratorRate = Defaults->GeneratorRate * (1.f + R.GeneratorRateBoost) * Charging;
 	const float GeneratorShare = FFPAContent::GeneratorEfficiency + R.GeneratorEfficiency;
-	const float SprintAdd = Upgraded(Defaults->SprintSpeedAdd, R.SprintSpeed);
-	const float WalkAdd = Upgraded(Defaults->WalkSpeedAdd, R.WalkSpeed);
+	const float SprintAdd = Upgraded(Defaults->SprintSpeedAdd, R.SprintSpeed) * SpeedShare;
+	const float WalkAdd = Upgraded(Defaults->WalkSpeedAdd, R.WalkSpeed) * SpeedShare;
 	const float SprintDrain = Defaults->DrainWhileSprinting * General;
 	const float JumpBonus = Upgraded(Defaults->JumpHeightBonus, R.JumpHeight);
 	const float JumpCost = Defaults->EnergyPerJump * General;
 	const float JetThrust = Upgraded(Defaults->JetpackThrustBonus, R.JetpackThrust);
 	const float JetDrain = Defaults->DrainWhileThrusting * General;
 	const float FallCost = Defaults->EnergyPerFallMeter * General * Efficient(R.FallEfficiency);
-	const float FlightSpeed = Upgraded(Defaults->FlightSpeed, R.HoverSpeed);
+	const float FlightSpeed = FFPASettings::FlightSpeed(Upgraded(Defaults->FlightSpeed, R.HoverSpeed), Shown.SpeedLevel);
 	const float FlightDrain = Defaults->DrainWhileFlying * General * Efficient(R.HoverEfficiency);
 	const float BoostSpeed = Upgraded(Defaults->BoostSpeed, R.BoostSpeed);
 	const float BoostCost = Defaults->EnergyPerBoost * General;
@@ -290,7 +323,7 @@ FText UFPAModuleDescriptor::GetStatsTextFor(const UFPAModuleDescriptor* Defaults
 		if (InResearch && R.BaseRecharge > 0.f)
 		{
 			Lines.Add(FText::Format(LOCTEXT("StatSuitCharger", "While installed, your Suit Charger research adds {0} MJ/s to the suit's built-in charger"),
-				FormatSigned(R.BaseRecharge, 2)));
+				FormatSigned(R.BaseRecharge * Charging, 2)));
 		}
 	}
 	if (PassiveDrain != 0.f)
@@ -1134,7 +1167,10 @@ namespace
 	TArray<FStatValue> ListStats(const UFPAModuleDescriptor* D, const FFPAResearchEffect& R)
 	{
 		TArray<FStatValue> Stats;
-		const float General = 1.f - FMath::Clamp(R.EnergyCostReduction, 0.f, 0.9f);
+		const FFPASettings::FShown& Shown = FFPASettings::GetShown();
+		const float Charging = FFPASettings::Charging(Shown.EnergyLevel);
+		const float SpeedShare = FFPASettings::SpeedShare(Shown.SpeedLevel);
+		const float General = (1.f - FMath::Clamp(R.EnergyCostReduction, 0.f, 0.9f)) * FFPASettings::EnergyUse(Shown.EnergyLevel);
 		auto Efficient = [](float Efficiency) { return 1.f / (1.f + FMath::Max(Efficiency, 0.f)); };
 		auto Add = [&Stats](const FText& Label, float Value, const TCHAR* Unit, int32 Decimals, float High = -1.f)
 		{
@@ -1155,7 +1191,7 @@ namespace
 		{
 			const AFPAPowerArmor* Suit = GetDefault<AFPAPowerArmor>();
 			Add(LOCTEXT("LsSuitCell", "Suit's own cell (with a Battery Cell installed)"), Suit->BaseMaxEnergy + R.BaseCapacity, MJ, 0);
-			Add(LOCTEXT("LsSuitCharger", "Built-in charger (with a Capacitor installed)"), Suit->BaseRechargeRate + R.BaseRecharge, MJs, 2);
+			Add(LOCTEXT("LsSuitCharger", "Built-in charger (with a Capacitor installed)"), (Suit->BaseRechargeRate + R.BaseRecharge) * Charging, MJs, 2);
 			Add(LOCTEXT("LsEnergyUse", "Energy every module uses"), General * 100.f, Pct, 0);
 			Add(LOCTEXT("LsSlots", "Extra module slots from Module Racks"), (float)R.ExtraSlots, TEXT(""), 0);
 			return Stats;
@@ -1166,20 +1202,20 @@ namespace
 		}
 		if (D->RechargeBonus > 0.f)
 		{
-			Add(LOCTEXT("LsRecharge", "Recharge"), D->RechargeBonus * (1.f + R.CapacitorBoost), MJs, 2);
+			Add(LOCTEXT("LsRecharge", "Recharge"), D->RechargeBonus * (1.f + R.CapacitorBoost) * Charging, MJs, 2);
 		}
 		if (D->GeneratorRate > 0.f)
 		{
-			Add(LOCTEXT("LsGenRate", "Charge rate"), D->GeneratorRate * (1.f + R.GeneratorRateBoost), MJs, 1);
+			Add(LOCTEXT("LsGenRate", "Charge rate"), D->GeneratorRate * (1.f + R.GeneratorRateBoost) * Charging, MJs, 1);
 			Add(LOCTEXT("LsGenShare", "Fuel energy kept"), (FFPAContent::GeneratorEfficiency + R.GeneratorEfficiency) * 100.f, Pct, 0);
 		}
 		if (D->SprintSpeedAdd > 0.f)
 		{
-			Add(LOCTEXT("LsSprint", "Top sprint speed"), (FFPAContent::BaseSprintSpeed + D->SprintSpeedAdd + R.SprintSpeed) / 100.f, Ms, 1);
+			Add(LOCTEXT("LsSprint", "Top sprint speed"), (FFPAContent::BaseSprintSpeed + (D->SprintSpeedAdd + R.SprintSpeed) * SpeedShare) / 100.f, Ms, 1);
 		}
 		if (D->WalkSpeedAdd > 0.f)
 		{
-			Add(LOCTEXT("LsWalk", "Top walking speed"), (FFPAContent::BaseWalkSpeed + D->WalkSpeedAdd + R.WalkSpeed) / 100.f, Ms, 1);
+			Add(LOCTEXT("LsWalk", "Top walking speed"), (FFPAContent::BaseWalkSpeed + (D->WalkSpeedAdd + R.WalkSpeed) * SpeedShare) / 100.f, Ms, 1);
 		}
 		if (D->DrainWhileSprinting > 0.f)
 		{
@@ -1205,7 +1241,7 @@ namespace
 		}
 		if (D->FlightSpeed > 0.f)
 		{
-			const float Top = D->FlightSpeed + R.HoverSpeed;
+			const float Top = FFPASettings::FlightSpeed(D->FlightSpeed + R.HoverSpeed, Shown.SpeedLevel);
 			Add(LOCTEXT("LsFlySprint", "Flying speed, sprinting"), Top / 100.f, Ms, 1);
 			Add(LOCTEXT("LsFly", "Flying speed"), Top * FFPAContent::FlightCruiseShare / 100.f, Ms, 1);
 			Add(LOCTEXT("LsFlyDrain", "Energy while flying"), D->DrainWhileFlying * General * Efficient(R.HoverEfficiency), MJs, 2);
