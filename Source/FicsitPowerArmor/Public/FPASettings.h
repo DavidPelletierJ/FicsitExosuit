@@ -17,6 +17,9 @@ struct FICSITPOWERARMOR_API FFPASettings
 	/** 1 (full speed) to 10: how much of the suit's extra speed is held back. Each player's own. */
 	int32 SpeedLevel = MinLevel;
 
+	/** 1 (normal) to 10: recipes, milestones and research need more of the same items (FFPACosts). */
+	int32 CostLevel = MinLevel;
+
 	/** Where the energy bar sits, as shares of the screen: 0,0 is the top left corner, 1,1 the bottom right. */
 	FVector2D HudPosition = FVector2D(0.02, 0.7);
 
@@ -44,6 +47,9 @@ struct FICSITPOWERARMOR_API FFPASettings
 
 	/** Multiplier on the suit's charging (built-in charger, Capacitors, Fuel Generator): -5% per level. */
 	static float Charging(int32 EnergyLevel) { return 1.f - 0.05f * (Clamp(EnergyLevel) - 1); }
+
+	/** Multiplier on every item amount in the suit's recipes, milestones and research: +50% per level, 5.5x at most. */
+	static float CostFactor(int32 CostLevel) { return 1.f + 0.5f * (Clamp(CostLevel) - 1); }
 
 	/** Share of the suit's extra speed that is left: -10% per level. */
 	static float SpeedShare(int32 SpeedLevel) { return 1.f - 0.1f * (Clamp(SpeedLevel) - 1); }

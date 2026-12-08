@@ -398,6 +398,7 @@ class FICSITPOWERARMOR_API UFPASchematic_PowerArmor : public UFGSchematic
 public:
 	UFPASchematic_PowerArmor();
 	void SetCostAndIcon(const TArray<FItemAmount>& Cost, class UTexture2D* Icon);
+	void SetCost(const TArray<FItemAmount>& Cost) { mCost = Cost; }
 	void SetUnlocks(const TArray<class UFGUnlock*>& Unlocks);
 	void SetDependencies(const TArray<class UFGAvailabilityDependency*>& Dependencies);
 };

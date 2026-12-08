@@ -1,5 +1,6 @@
 #include "FPASettings.h"
 #include "FPAContent.h"
+#include "FPACosts.h"
 #include "FPAPowerArmor.h"
 #include "FPAResearch.h"
 #include "FicsitPowerArmorModule.h"
@@ -21,6 +22,7 @@ namespace
 
 	const TCHAR* EnergyKey = TEXT("EnergyDifficulty");
 	const TCHAR* SpeedKey = TEXT("SpeedReduction");
+	const TCHAR* CostKey = TEXT("CostIncrease");
 	const TCHAR* HudXKey = TEXT("HudHorizontal");
 	const TCHAR* HudYKey = TEXT("HudVertical");
 
@@ -51,6 +53,7 @@ namespace
 		};
 		Settings.EnergyLevel = FFPASettings::Clamp(Read(EnergyKey, Settings.EnergyLevel));
 		Settings.SpeedLevel = FFPASettings::Clamp(Read(SpeedKey, Settings.SpeedLevel));
+		Settings.CostLevel = FFPASettings::Clamp(Read(CostKey, Settings.CostLevel));
 		Settings.HudPosition.X = ReadShare(HudXKey, Settings.HudPosition.X);
 		Settings.HudPosition.Y = ReadShare(HudYKey, Settings.HudPosition.Y);
 		return Settings;
@@ -82,13 +85,14 @@ void FFPASettings::Poll(const UWorld* World)
 	const FFPASettings Before = CurrentSettings;
 	CurrentSettings = ReadSettings(World);
 	if (CurrentSettings.EnergyLevel != Before.EnergyLevel || CurrentSettings.SpeedLevel != Before.SpeedLevel
-		|| CurrentSettings.HudPosition != Before.HudPosition)
+		|| CurrentSettings.CostLevel != Before.CostLevel || CurrentSettings.HudPosition != Before.HudPosition)
 	{
 		UE_LOG(LogFicsitPowerArmor, Log, TEXT("Settings: energy difficulty %d (%.2fx use, %.2fx charging), speed reduction %d (%.0f%% of the extra speed), HUD at %.0f%%, %.0f%%"),
 			CurrentSettings.EnergyLevel, EnergyUse(CurrentSettings.EnergyLevel), Charging(CurrentSettings.EnergyLevel),
 			CurrentSettings.SpeedLevel, SpeedShare(CurrentSettings.SpeedLevel) * 100.f,
 			CurrentSettings.HudPosition.X * 100.0, CurrentSettings.HudPosition.Y * 100.0);
 	}
+	FFPACosts::Update(World, CurrentSettings.CostLevel);
 
 	// Nobody reads item texts on a dedicated server.
 	if (World->GetNetMode() == NM_DedicatedServer)
@@ -189,6 +193,14 @@ void FFPASettings::BuildConfiguration()
 			"Each step up takes off 10% of the speed the suit adds. At 10, you move a little faster than without the suit.\n"
 			"Jumps, the Jetpack and Boost Jets stay the same."),
 		Defaults.SpeedLevel, MinLevel, MaxLevel);
+	AddNumber(ECP_IntegerWidgetType::CPI_Slider, CostKey,
+		LOCTEXT("CfgCostName", "Item cost (1 = normal)"),
+		LOCTEXT("CfgCostTooltip",
+			"How many items the suit, its modules, its HUB milestones and its MAM research need. 1 is the normal cost.\n"
+			"Each step up adds 50% more of the same items. At 10, everything needs 5.5x the items.\n"
+			"Also raises the costs of FICSIT Exosuit Cheap, if you use it. What you already made or unlocked stays yours.\n"
+			"In multiplayer, everyone should use the same setting as the host."),
+		Defaults.CostLevel, MinLevel, MaxLevel);
 	// Number boxes that can be dragged or typed in: SML's slider is too short to hit every value from 0 to 100.
 	AddNumber(ECP_IntegerWidgetType::CPI_Spinbox, HudXKey,
 		LOCTEXT("CfgHudXName", "Energy bar: left to right"),
@@ -206,7 +218,7 @@ UFPAModConfiguration::UFPAModConfiguration()
 {
 	ConfigId.ModReference = ModReference;
 	DisplayName = LOCTEXT("CfgName", "FICSIT Exosuit");
-	Description = LOCTEXT("CfgDescription", "Energy difficulty, suit speed, and where the energy bar sits. Changes apply right away.");
+	Description = LOCTEXT("CfgDescription", "Energy difficulty, suit speed, item costs, and where the energy bar sits. Changes apply right away.");
 }
 
 #undef LOCTEXT_NAMESPACE

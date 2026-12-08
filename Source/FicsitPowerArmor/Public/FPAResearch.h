@@ -101,6 +101,8 @@ public:
 	/** Fills in cost, icon, the reward cards and the dependency on the parent from the table. Called at startup. */
 	void Setup(UClass* InfoUnlockClass);
 
+	void SetCost(const TArray<FItemAmount>& Cost) { mCost = Cost; }
+
 	/** Writes what this research changes into its description and reward card, with the mod's settings included. */
 	void RefreshText();
 

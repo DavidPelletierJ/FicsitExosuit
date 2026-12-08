@@ -79,9 +79,10 @@ Open **Mods** in the main menu or the pause menu and pick **FICSIT Exosuit**. Ch
 |---|---|
 | **Energy difficulty** (1 to 10) | 1 is the normal balance. Each step up makes every module use 10% more energy and the suit charge 5% slower. At 10, modules use 1.9x the energy and the suit charges at 55% |
 | **Speed reduction** (1 to 10) | 1 is full speed. Each step up takes off 10% of the walking, sprinting and flying speed the suit adds. Jumps, the Jetpack and Boost Jets stay the same |
+| **Item cost** (1 to 10) | 1 is the normal cost. Each step up adds 50% more of the same items to every recipe, HUB milestone and MAM research of this mod, up to 5.5x at 10. Works with FICSIT Exosuit Cheap too, on top of its lower costs |
 | **Energy bar position** | Two numbers from 0 to 100 that move the suit's energy bar anywhere on the screen: left to right, and top to bottom. Type them or drag them |
 
-Item tooltips, the module screen and the MAM show the numbers with your settings included. The tables on this page are for both sliders at 1.
+Item tooltips, the module screen and the MAM show the numbers with your settings included. The tables on this page are for all sliders at 1.
 
 ## Good to know
 
@@ -101,6 +102,7 @@ Item tooltips, the module screen and the MAM show the numbers with your settings
 - **1.2.0:** Settings, from player feedback.
   - **Energy difficulty slider:** 1 to 10, for a tougher suit that uses more energy and charges slower. 1 is the same balance as before.
   - **Speed reduction slider:** 1 to 10, if the suit is too fast for you.
+  - **Item cost slider:** 1 to 10, to make recipes, milestones and MAM research need more of the same items. It also works with FICSIT Exosuit Cheap.
   - **Movable energy bar:** put it anywhere on the screen.
   - **The suit's description** now says which keys open the module screen and switch to third person, using your own keybinds.
 - **1.1.0:** Flight.
