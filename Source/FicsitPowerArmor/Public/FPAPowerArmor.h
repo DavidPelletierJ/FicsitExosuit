@@ -383,6 +383,22 @@ private:
 	float LastBoostTime = -1000.f;
 	float ServerLastBoostTime = -1000.f;
 
+	/**
+	 * Server: for a moment after a joined player's dash, their own machine decides where they are. It ran the dash as
+	 * soon as the key went down, the server only once the request arrived, so the two would disagree and the server
+	 * would snap the player back.
+	 */
+	void TrustWearerMoves(float Seconds);
+
+	/** Server: hands movement back to the server once the time is up (or now, if bNow). */
+	void UpdateWearerMoveTrust(bool bNow);
+
+	/** Server: when trusting the wearer's moves ends, the movement component it was set on, and what it had before. */
+	float TrustMovesUntil = -1.f;
+	TWeakObjectPtr<class UFGCharacterMovementComponent> TrustedMovement;
+	bool bTrustPrevIgnoreErrors = false;
+	bool bTrustPrevAcceptPosition = false;
+
 	/** Movement bonuses currently added, and the component they were added to. */
 	TWeakObjectPtr<class UFGCharacterMovementComponent> BonusTarget;
 	float AppliedJumpDelta = 0.f;

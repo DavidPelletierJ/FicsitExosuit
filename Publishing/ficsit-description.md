@@ -2,6 +2,8 @@
 
 A powered exosuit for the pioneer. It has its own energy cell, and it fills up with modules you craft: faster sprinting, higher jumps, a stronger Jetpack, armor, an energy shield, self-repair, gas and radiation protection, and real flight. Six new MAM research trees upgrade every module from Mk.1 to Mk.5.
 
+**Want it earlier and cheaper?** Get the addon [FICSIT Exosuit Cheap](https://ficsit.app/mod/DRt6949FY8NRzE). The suit unlocks at Tier 1, and everything costs about a quarter as much.
+
 ## Getting started
 
 1. In the **HUB, Tier 2**, complete the **FICSIT Exosuit** milestone.
@@ -79,7 +81,7 @@ Open **Mods** in the main menu or the pause menu and pick **FICSIT Exosuit**. Ch
 |---|---|
 | **Energy difficulty** (1 to 10) | 1 is the normal balance. Each step up makes every module use 10% more energy and the suit charge 5% slower. At 10, modules use 1.9x the energy and the suit charges at 55% |
 | **Speed reduction** (1 to 10) | 1 is full speed. Each step up takes off 10% of the walking, sprinting and flying speed the suit adds. Jumps, the Jetpack and Boost Jets stay the same |
-| **Item cost** (1 to 10) | 1 is the normal cost. Each step up adds 50% more of the same items to every recipe, HUB milestone and MAM research of this mod, up to 5.5x at 10. Works with FICSIT Exosuit Cheap too, on top of its lower costs |
+| **Item cost** (1 to 10) | 1 is the normal cost. Each step up adds 50% more of the same items to every recipe, HUB milestone and MAM research of this mod, up to 5.5x at 10. Works with [FICSIT Exosuit Cheap](https://ficsit.app/mod/DRt6949FY8NRzE) too, on top of its lower costs |
 | **Energy bar position** | Two numbers from 0 to 100 that move the suit's energy bar anywhere on the screen: left to right, and top to bottom. Type them or drag them |
 
 Item tooltips, the module screen and the MAM show the numbers with your settings included. The tables on this page are for all sliders at 1.
@@ -94,11 +96,18 @@ Item tooltips, the module screen and the MAM show the numbers with your settings
 
 ## Multiplayer and servers
 
-- Multiplayer and dedicated servers **haven't been tested yet**.
+- Works in multiplayer and on **Windows dedicated servers**. Linux servers aren't supported yet.
+- The **host's** Energy difficulty and Item cost settings count for everyone, so all players get the same balance and costs. Speed reduction is each player's own.
 - On a dedicated server, the mod's recolored icons fall back to the base-game icons.
 
 ## Changelog
 
+- **1.3.0:** Multiplayer and dedicated servers.
+  - **Builds for Windows dedicated servers.**
+  - **Players who join see all their module slots** right away. Before, the suit could show only the slots that had modules in them until it was taken off and put back on.
+  - **The host's settings count for everyone:** Energy difficulty and Item cost now come from the host.
+  - **Dashes and Boost Jets** no longer pull players who joined back to where they started.
+  - Moving modules around in the inventory is handled by the host only, so it can't get out of step.
 - **1.2.0:** Settings, from player feedback.
   - **Energy difficulty slider:** 1 to 10, for a tougher suit that uses more energy and charges slower. 1 is the same balance as before.
   - **Speed reduction slider:** 1 to 10, if the suit is too fast for you.

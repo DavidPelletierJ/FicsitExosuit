@@ -1,6 +1,7 @@
 #include "FPASettings.h"
 #include "FPAContent.h"
 #include "FPACosts.h"
+#include "FPAHostSettings.h"
 #include "FPAPowerArmor.h"
 #include "FPAResearch.h"
 #include "FicsitPowerArmorModule.h"
@@ -92,7 +93,29 @@ void FFPASettings::Poll(const UWorld* World)
 			CurrentSettings.SpeedLevel, SpeedShare(CurrentSettings.SpeedLevel) * 100.f,
 			CurrentSettings.HudPosition.X * 100.0, CurrentSettings.HudPosition.Y * 100.0);
 	}
-	FFPACosts::Update(World, CurrentSettings.CostLevel);
+	// Energy difficulty and item cost are the host's: the server charges the suits and checks what things cost. A joined
+	// player goes by their own settings only until the host's have arrived.
+	int32 HostEnergyLevel = CurrentSettings.EnergyLevel;
+	int32 HostCostLevel = CurrentSettings.CostLevel;
+	if (AFPAHostSettings* Host = AFPAHostSettings::Get(World))
+	{
+		if (World->GetNetMode() == NM_Client)
+		{
+			HostEnergyLevel = Host->GetEnergyLevel();
+			HostCostLevel = Host->GetCostLevel();
+		}
+		else
+		{
+			Host->SetLevels(HostEnergyLevel, HostCostLevel);
+		}
+	}
+	static int32 LoggedHostCost = 0;
+	if (World->GetNetMode() == NM_Client && HostCostLevel != LoggedHostCost)
+	{
+		LoggedHostCost = HostCostLevel;
+		UE_LOG(LogFicsitPowerArmor, Log, TEXT("Host's settings: energy difficulty %d, item cost %d"), HostEnergyLevel, HostCostLevel);
+	}
+	FFPACosts::Update(World, HostCostLevel);
 
 	// Nobody reads item texts on a dedicated server.
 	if (World->GetNetMode() == NM_DedicatedServer)
@@ -102,18 +125,7 @@ void FFPASettings::Poll(const UWorld* World)
 	FShown Wanted = ShownSettings;
 	Wanted.SpeedLevel = CurrentSettings.SpeedLevel;
 	APlayerController* PC = World->GetGameInstance() ? World->GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr;
-	if (World->GetNetMode() != NM_Client)
-	{
-		Wanted.EnergyLevel = CurrentSettings.EnergyLevel;
-	}
-	else if (const AFGCharacterPlayer* Character = PC ? Cast<AFGCharacterPlayer>(PC->GetPawn()) : nullptr)
-	{
-		// The host's level counts, and the suit brings it along.
-		if (const AFPAPowerArmor* Suit = Cast<AFPAPowerArmor>(Character->GetEquipmentInSlot(EEquipmentSlot::ES_BODY)))
-		{
-			Wanted.EnergyLevel = Suit->GetEnergyLevel();
-		}
-	}
+	Wanted.EnergyLevel = HostEnergyLevel;
 	if (PC && PC->GetPawn())
 	{
 		FKey Boost;
@@ -199,7 +211,7 @@ void FFPASettings::BuildConfiguration()
 			"How many items the suit, its modules, its HUB milestones and its MAM research need. 1 is the normal cost.\n"
 			"Each step up adds 50% more of the same items. At 10, everything needs 5.5x the items.\n"
 			"Also raises the costs of FICSIT Exosuit Cheap, if you use it. What you already made or unlocked stays yours.\n"
-			"In multiplayer, everyone should use the same setting as the host."),
+			"In multiplayer, the host's setting counts for everyone."),
 		Defaults.CostLevel, MinLevel, MaxLevel);
 	// Number boxes that can be dragged or typed in: SML's slider is too short to hit every value from 0 to 100.
 	AddNumber(ECP_IntegerWidgetType::CPI_Spinbox, HudXKey,

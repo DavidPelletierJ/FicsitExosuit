@@ -319,6 +319,7 @@ void AFPAPowerArmor::Tick(float DeltaSeconds)
 			bWasFalling = bFalling;
 		}
 
+		UpdateWearerMoveTrust(false);
 		UpdateGridPower(Stats);
 		TickEnergy(DeltaSeconds, Stats);
 		TickRepair(DeltaSeconds, Stats);
@@ -983,7 +984,11 @@ void AFPAPowerArmor::Equip(AFGCharacterPlayer* Character)
 	{
 		SetOwner(Character);
 	}
-	NormalizeSlots();
+	// Only the server sizes the slots. A joined player's machine may not know the milestones yet, and would cut them.
+	if (HasAuthority())
+	{
+		NormalizeSlots();
+	}
 	UE_LOG(LogFicsitPowerArmor, Verbose, TEXT("Exosuit equipped (energy %.1f / %.1f MJ)"), Energy, GetStats().MaxEnergy);
 }
 
@@ -993,6 +998,7 @@ void AFPAPowerArmor::UnEquip()
 	{
 		FlushItemState();
 	}
+	UpdateWearerMoveTrust(true);
 	LeaveThirdPerson();
 	UpdateSuitTint(false);
 	ReleaseFlight();
@@ -1004,6 +1010,7 @@ void AFPAPowerArmor::UnEquip()
 
 void AFPAPowerArmor::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	UpdateWearerMoveTrust(true);
 	LeaveThirdPerson();
 	UpdateSuitTint(false);
 	ReleaseFlight();
@@ -1015,6 +1022,13 @@ void AFPAPowerArmor::EndPlay(const EEndPlayReason::Type EndPlayReason)
 void AFPAPowerArmor::LoadFromItemState_Implementation(const FFGDynamicStruct& ItemState)
 {
 	Super::LoadFromItemState_Implementation(ItemState);
+
+	// The server owns the suit's state, and players who joined get it by replication. Loading it here too would put an
+	// older copy over what the server sent, and the server wouldn't send it again: slots it added for milestones went missing.
+	if (!HasAuthority())
+	{
+		return;
+	}
 
 	const FFPAPowerArmorItemState* State = ItemState.GetValuePtr<FFPAPowerArmorItemState>();
 	Modules = State ? State->Modules : TArray<TSubclassOf<UFPAModuleDescriptor>>();
@@ -1537,9 +1551,54 @@ void AFPAPowerArmor::Server_Boost_Implementation(FVector_NetQuantizeNormal Direc
 	}
 	ServerLastBoostTime = Now;
 	Energy = FMath::Max(Energy - Stats.EnergyPerBoost, 0.f);
+	// The wearer's machine ran this dash already. Until it's over (and a little longer, for the request's trip here),
+	// believe where it says they are. A dash in flight is over once it has slowed down; one in the air, near the cooldown.
+	const float DashSeconds = IsInFlight(Movement) ? FFPAContent::BoostHoldTime + FFPAContent::BoostEaseTime : FFPAContent::BoostCooldown;
+	TrustWearerMoves(DashSeconds + 0.5f);
 	ApplyBoost(FVector(Direction).GetSafeNormal(), Stats.BoostSpeed);
 	UE_LOG(LogFicsitPowerArmor, Log, TEXT("Boost Jets: dash %.0f m/s %s for %.1f MJ"), Stats.BoostSpeed / 100.f,
 		Movement->MovementMode == MOVE_Flying ? TEXT("in flight") : IsInFlight(Movement) ? TEXT("on the Hoverpack") : TEXT("in the air"), Stats.EnergyPerBoost);
+}
+
+void AFPAPowerArmor::TrustWearerMoves(float Seconds)
+{
+	UFGCharacterMovementComponent* Movement = GetWearerMovement();
+	const APawn* Wearer = GetInstigator();
+	const UWorld* World = GetWorld();
+	// The host's own character has no other machine to listen to.
+	if (!HasAuthority() || !Movement || !Wearer || Wearer->IsLocallyControlled() || !World)
+	{
+		return;
+	}
+	if (TrustedMovement.Get() != Movement)
+	{
+		UpdateWearerMoveTrust(true);
+		TrustedMovement = Movement;
+		bTrustPrevIgnoreErrors = Movement->bIgnoreClientMovementErrorChecksAndCorrection;
+		bTrustPrevAcceptPosition = Movement->bServerAcceptClientAuthoritativePosition;
+		Movement->bIgnoreClientMovementErrorChecksAndCorrection = true;
+		Movement->bServerAcceptClientAuthoritativePosition = true;
+	}
+	TrustMovesUntil = FMath::Max(TrustMovesUntil, World->GetTimeSeconds() + Seconds);
+}
+
+void AFPAPowerArmor::UpdateWearerMoveTrust(bool bNow)
+{
+	if (!TrustedMovement.IsValid())
+	{
+		TrustedMovement = nullptr;
+		return;
+	}
+	const UWorld* World = GetWorld();
+	if (!bNow && World && World->GetTimeSeconds() < TrustMovesUntil)
+	{
+		return;
+	}
+	UFGCharacterMovementComponent* Movement = TrustedMovement.Get();
+	Movement->bIgnoreClientMovementErrorChecksAndCorrection = bTrustPrevIgnoreErrors;
+	Movement->bServerAcceptClientAuthoritativePosition = bTrustPrevAcceptPosition;
+	TrustedMovement = nullptr;
+	TrustMovesUntil = -1.f;
 }
 
 void AFPAPowerArmor::ApplyBoost(const FVector& Direction, float Speed)

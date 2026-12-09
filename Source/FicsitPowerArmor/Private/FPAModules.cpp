@@ -1,5 +1,6 @@
 #include "FPAModules.h"
 #include "FPAContent.h"
+#include "FPAHostSettings.h"
 #include "FPAResearch.h"
 #include "FPASettings.h"
 #include "Engine/World.h"
@@ -42,6 +43,7 @@ void UFPAGameWorldModule::PollSettings()
 UFPAGameWorldModule::UFPAGameWorldModule()
 {
 	bRootModule = true;
+	ModSubsystems.Add(AFPAHostSettings::StaticClass());
 	mSchematics.Add(UFPASchematic_PowerArmor::StaticClass());
 	mSchematics.Add(UFPASchematic_PowerArmorMk2::StaticClass());
 	mSchematics.Add(UFPASchematic_PowerArmorMk3::StaticClass());

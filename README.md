@@ -94,11 +94,18 @@ Item tooltips, the module screen and the MAM show the numbers with your settings
 
 ## Multiplayer and servers
 
-- Multiplayer and dedicated servers **haven't been tested yet**.
+- Works in multiplayer and on **Windows dedicated servers**. Linux servers aren't supported yet.
+- The **host's** Energy difficulty and Item cost settings count for everyone, so all players get the same balance and costs. Speed reduction is each player's own.
 - On a dedicated server, the mod's recolored icons fall back to the base-game icons.
 
 ## Changelog
 
+- **1.3.0:** Multiplayer and dedicated servers.
+  - **Builds for Windows dedicated servers.**
+  - **Players who join see all their module slots** right away. Before, the suit could show only the slots that had modules in them until it was taken off and put back on.
+  - **The host's settings count for everyone:** Energy difficulty and Item cost now come from the host.
+  - **Dashes and Boost Jets** no longer pull players who joined back to where they started.
+  - Moving modules around in the inventory is handled by the host only, so it can't get out of step.
 - **1.2.0:** Settings, from player feedback.
   - **Energy difficulty slider:** 1 to 10, for a tougher suit that uses more energy and charges slower. 1 is the same balance as before.
   - **Speed reduction slider:** 1 to 10, if the suit is too fast for you.

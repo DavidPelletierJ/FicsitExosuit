@@ -49,8 +49,9 @@ void FFPAHooks::Install()
 			return;
 		}
 		AFPAPowerArmor* Suit = FindSuitBehindBodySlot(Destination);
-		if (!Suit)
+		if (!Suit || !Suit->HasAuthority())
 		{
+			// Only the server installs modules. On a joined player's machine, leave the game's own handling alone.
 			return;
 		}
 		const int32 Installed = Suit->InstallFromInventoryStack(Source, SourceIndex);
