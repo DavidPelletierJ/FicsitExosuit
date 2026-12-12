@@ -24,7 +24,7 @@ Modules only work while the suit has energy. When it runs dry, they switch off u
 | **Fuel Generator** | Burns fuel from your inventory: 2 MJ/s, keeps 25% of the fuel's energy | up to 10 MJ/s and 45% |
 | **Sprint Servos** | Sprint 20 m/s, walk 10 m/s. Uses 2 MJ/s while sprinting | sprint up to 60 m/s, walk up to 30 m/s |
 | **Jump Boosters** | Jump 2x as high. 0.75 MJ per jump | up to 6x as high |
-| **Jetpack Thrusters** | Your Jetpack pushes 1.5x as hard: it climbs, steers and flies sideways faster. Uses 2 MJ/s while thrusting | up to 3.5x thrust, 1/5 the fuel, 5x faster refill |
+| **Jetpack Thrusters** | Your Jetpack pushes 1.5x as hard: it climbs, steers and flies sideways faster. Its tank also refills in mid-air while you aren't thrusting. Uses 2 MJ/s while thrusting | up to 3.5x thrust, 1/5 the fuel, 5x faster refill |
 | **Fall Dampeners** | Blocks fall damage for 1 MJ per meter fallen | down to 1/5 the energy |
 | **Armor Plating** | Each plate blocks 20% of damage, up to 60% in total | one plate blocks 95% at Mk.5 |
 | **Energy Shield** | Soaks up hits with stored energy: 2.5 MJ per point of damage | down to 1/5 the energy |
@@ -102,6 +102,7 @@ Item tooltips, the module screen and the MAM show the numbers with your settings
 
 ## Changelog
 
+- **1.4.0:** With the Jetpack Thrusters module, your Jetpack's tank refills in mid-air while you aren't thrusting. Before, it only refilled on the ground. It still uses fuel from your inventory.
 - **1.3.0:** Multiplayer and dedicated servers.
   - **Builds for Windows dedicated servers.**
   - **Players who join see all their module slots** right away. Before, the suit could show only the slots that had modules in them until it was taken off and put back on.

@@ -161,6 +161,12 @@ public:
 	/** The worn, powered suit's Jetpack Thrusters numbers, or false if this jetpack gets no boost. */
 	static bool GetJetpackBoost(const class AFGJetPack* Jetpack, FFPASuitStats& OutStats);
 
+	/** Seconds without thrust before the Jetpack starts refilling in mid-air. */
+	static constexpr float JetpackAirRefillDelay = 0.3f;
+
+	/** Server: how long the wearer's Jetpack has been idle. */
+	float JetpackIdleSeconds = 0.f;
+
 	/**
 	 * Server only. Installs module items from an inventory stack into free slots (as many as fit).
 	 * Used when the wearer drags modules onto the suit's equipment slot.

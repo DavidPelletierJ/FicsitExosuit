@@ -1292,6 +1292,36 @@ void AFPAPowerArmor::InstallJetpackHooks()
 				Scope(Jetpack, Delta * Stats.JetpackRefillFactor);
 			}
 		});
+
+	// Refill in mid-air: the game's tick (on the server) only refills the tank while the wearer is neither falling nor
+	// flying. The refill itself has no such check, so run it in exactly those cases. It still takes fuel from the
+	// inventory, and goes through the hook above for the refill speed.
+	SUBSCRIBE_METHOD_VIRTUAL_AFTER(AFGJetPack::Tick, GetMutableDefault<AFGJetPack>(),
+		[](AFGJetPack* Jetpack, const float DeltaTime)
+		{
+			FFPASuitStats Stats;
+			if (!Jetpack->HasAuthority() || !GetJetpackBoost(Jetpack, Stats))
+			{
+				return;
+			}
+			const AFGCharacterPlayer* Wearer = Jetpack->GetInstigatorCharacter();
+			AFPAPowerArmor* Suit = Cast<AFPAPowerArmor>(Wearer->GetEquipmentInSlot(EEquipmentSlot::ES_BODY));
+			const UCharacterMovementComponent* Movement = Wearer->GetCharacterMovement();
+			// Holding the key on an empty tank counts as using it, or every drop refilled would burn right away.
+			if (!Suit || !Movement || Jetpack->mIsThrusting || Jetpack->mWantsToThrust)
+			{
+				if (Suit)
+				{
+					Suit->JetpackIdleSeconds = 0.f;
+				}
+				return;
+			}
+			Suit->JetpackIdleSeconds += DeltaTime;
+			if (Suit->JetpackIdleSeconds >= JetpackAirRefillDelay && (Movement->IsFalling() || Movement->IsFlying()))
+			{
+				Jetpack->RegenerateFuel(DeltaTime);
+			}
+		});
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
